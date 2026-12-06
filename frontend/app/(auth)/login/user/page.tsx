@@ -39,7 +39,9 @@ export default function UserLoginPage() {
         }
         setUser(data.data.user);
         toast.success('Welcome back!', `Hi ${data.data.user.name}!`);
-        router.push('/dashboard');
+        // Return to the page the guard sent us from (same-app paths only)
+        const next = new URLSearchParams(window.location.search).get('next');
+        router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard');
       }
     } catch (err: any) {
       const msg = err.message || '';

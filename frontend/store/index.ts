@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { FareInput } from '@/lib/fare';
 
 interface User {
-  _id: string; // MongoDB ObjectId or Supabase UUID
+  _id: string;
   name: string;
   email: string;
   phone?: string;
@@ -17,6 +18,9 @@ interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  /** true once the startup session check (/auth/me) has finished */
+  authChecked: boolean;
+  setAuthChecked: (checked: boolean) => void;
   setUser: (user: User | null) => void;
   setLoading: (loading: boolean) => void;
   logout: () => void;
@@ -28,6 +32,8 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       isAuthenticated: false,
       isLoading: false,
+      authChecked: false,
+      setAuthChecked: (authChecked) => set({ authChecked }),
       setUser: (user) => set({ user, isAuthenticated: !!user }),
       setLoading: (isLoading) => set({ isLoading }),
       logout: () => set({ user: null, isAuthenticated: false }),
@@ -41,6 +47,12 @@ export const useAuthStore = create<AuthState>()(
 
 interface FareState {
   estimatedFare: number | null;
+  /** inputs of the last estimate, so it can be recomputed with the waiting time read at the end of the ride */
+  fareInput: FareInput | null;
+  /** waiting minutes entered on the scan page (null = use the estimate's waiting time) */
+  meterWaitingMinutes: number | null;
+  setFareInput: (input: FareInput) => void;
+  setMeterWaitingMinutes: (minutes: number | null) => void;
   fareBreakdown: any | null;
   meterReading: number | null;
   pickupAddress: string;
@@ -55,6 +67,10 @@ interface FareState {
 
 export const useFareStore = create<FareState>((set) => ({
   estimatedFare: null,
+  fareInput: null,
+  meterWaitingMinutes: null,
+  setFareInput: (fareInput) => set({ fareInput }),
+  setMeterWaitingMinutes: (meterWaitingMinutes) => set({ meterWaitingMinutes }),
   fareBreakdown: null,
   meterReading: null,
   pickupAddress: '',
@@ -72,6 +88,8 @@ export const useFareStore = create<FareState>((set) => ({
       fareBreakdown: null,
       meterReading: null,
       estimateId: null,
+      fareInput: null,
+      meterWaitingMinutes: null,
     }),
 }));
 

@@ -9,7 +9,7 @@ import { useToast } from '@/components/shared/Toast';
 import { useRouter } from 'next/navigation';
 import { normalizeImageFile, UNSUPPORTED_IMAGE_MESSAGE } from '@/lib/imageUtils';
 import { useTranslation } from 'react-i18next';
-import { getVerdict } from '@/lib/fare';
+import { getVerdict, expectedFareFor } from '@/lib/fare';
 
 const CATEGORIES = [
   'rudeBehavior', 'verbalAbuse', 'harassment', 'refusalToGo',
@@ -25,7 +25,9 @@ export default function NewComplaintPage() {
   const router = useRouter();
   const toast = useToast();
   const { user } = useAuthStore();
-  const { estimatedFare, meterReading, pickupAddress, dropoffAddress } = useFareStore();
+  const { estimatedFare: estimateOnly, fareInput, meterWaitingMinutes, meterReading, pickupAddress, dropoffAddress, distance } = useFareStore();
+  const estimatedFare = expectedFareFor(estimateOnly, fareInput, meterWaitingMinutes);
+  const waitingMinutes = meterWaitingMinutes ?? fareInput?.waitingMinutes;
 
   const [type, setType] = useState<'fare' | 'misconduct'>('fare');
   const [categories, setCategories] = useState<Category[]>([]);
@@ -50,11 +52,6 @@ export default function NewComplaintPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const verdictResult = estimatedFare && meterReading ? getVerdict(estimatedFare, meterReading) : null;
-
-  // Redirect if not logged in (must be a hook/effect, not inline during render)
-  useEffect(() => {
-    if (!user) router.push('/login/user');
-  }, [user, router]);
 
   // Attach camera stream to video element once it renders into DOM
   useEffect(() => {
@@ -192,8 +189,13 @@ export default function NewComplaintPage() {
       formData.append('autoPlate', autoPlate);
       formData.append('description', description);
       if (gpsLocation) formData.append('location', JSON.stringify(gpsLocation));
+      // The server recomputes the verdict, difference and priority from these two fares
       if (estimatedFare) formData.append('expectedFare', estimatedFare.toString());
       if (meterReading) formData.append('actualFare', meterReading.toString());
+      if (waitingMinutes) formData.append('waitingMinutes', waitingMinutes.toString());
+      if (pickupAddress || dropoffAddress) {
+        formData.append('route', JSON.stringify({ pickup: pickupAddress, dropoff: dropoffAddress, distance: distance ?? undefined }));
+      }
       
       let meterImageFound = false;
       images.forEach((img, i) => {
@@ -247,7 +249,8 @@ export default function NewComplaintPage() {
         <div className="space-y-3">
           {imagePreviews.map((prev, i) => (
             <div key={i} className="flex items-center gap-4 p-3 border-2 border-black bg-surface-2 relative">
-              <img src={prev} className="w-16 h-16 object-cover border-2 border-black" />
+              {/* eslint-disable-next-line @next/next/no-img-element -- local data URL preview; next/image cannot optimise it */}
+              <img src={prev} alt={`Evidence ${i + 1}: ${imageLabels[i]}`} className="w-16 h-16 object-cover border-2 border-black" />
               <div className="flex-1">
                 <select 
                   value={imageLabels[i]} 

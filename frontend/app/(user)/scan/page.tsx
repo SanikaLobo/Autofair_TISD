@@ -74,36 +74,8 @@ const preprocessImage = (dataUrl: string): Promise<string> => {
 // ─────────────────────────────────────────────────────────────
 
 import { ocrApi } from '@/lib/api';
-
-// Extract the most likely fare from OCR text.
-// Meters show whole rupees with two decimals ("138.00"), usually read as "13800" or "138.00". A token only counts
-// as the fare if it looks like that: no leading zero (wait-time row), decimals of .00/.50, value in INR 21-5000.
-// Short bare numbers (distance, wait time) and garbled digits are ignored instead of being guessed.
-const extractNumericFromText = (text: string): number | null => {
-  const matches = text.replace(/[^\d.]/g, ' ').trim().match(/\d+(\.\d+)?/g);
-  if (!matches) return null;
-
-  // OCR reads top-to-bottom, so the fare (top row) comes first: return the first token that qualifies.
-  for (const n of matches) {
-    if (/^0\d/.test(n)) continue; // leading zero: wait-time or distance row
-    let num: number;
-    if (n.includes('.')) {
-      const decimals = n.split('.')[1];
-      if (!/^(0|00|5|50)$/.test(decimals)) continue;
-      num = parseFloat(n);
-    } else if (n.length >= 4) {
-      // decimal point missed by OCR (e.g. 13800 -> 138.00); the last two digits must be .00 or .50
-      const decimals = n.slice(-2);
-      if (decimals !== '00' && decimals !== '50') continue;
-      num = parseFloat(n) / 100;
-    } else {
-      continue;
-    }
-    if (num >= 21 && num <= 5000) return num; // valid Mumbai auto fare range
-  }
-
-  return null;
-};
+import { extractFareFromText } from '@/lib/meterText';
+import { waitingChargeFor } from '@/lib/fare';
 
 type OCRResult = { extracted: number | null; conf: number; rawText: string; error?: string; engine?: 'sevenseg' | 'ocrspace' | 'tesseract' };
 
@@ -125,7 +97,7 @@ const runTesseractFallback = async (imageData: string): Promise<OCRResult> => {
     const worker = await tesseractWorkerPromise;
     const { data } = await worker.recognize(imageData);
     const rawText = data.text || '';
-    const extracted = extractNumericFromText(rawText);
+    const extracted = extractFareFromText(rawText);
     // Offline OCR is unreliable on real meters: cap confidence so the passenger is asked to confirm the value
     return { extracted, conf: extracted !== null ? Math.min(55, Math.round(data.confidence || 0)) : 0, rawText, engine: 'tesseract' };
   } catch (err: any) {
@@ -158,7 +130,7 @@ const runSevenSegment = async (imageData: string): Promise<OCRResult | null> => 
     const seg = decodeSevenSegment(gray, width, height);
     console.log('[seven-segment]', seg ? seg.text : 'no confident reading', `${width}x${height}`, `${Math.round(performance.now() - t0)}ms`);
     if (!seg) return null;
-    const extracted = extractNumericFromText(seg.text);
+    const extracted = extractFareFromText(seg.text);
     if (extracted === null) return null;
     return { extracted, conf: Math.round(seg.confidence * 100), rawText: seg.text, engine: 'sevenseg' };
   } catch (err) {
@@ -179,7 +151,7 @@ const runOCRSpace = async (imageData: string): Promise<OCRResult> => {
     }
 
     const rawText = res.text;
-    const extracted = extractNumericFromText(rawText);
+    const extracted = extractFareFromText(rawText);
 
     console.log('[OCR.space API] Raw:', rawText, '| Extracted:', extracted);
 
@@ -202,7 +174,7 @@ const runOCRSpace = async (imageData: string): Promise<OCRResult> => {
 export default function ScanPage() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { setMeterReading } = useFareStore();
+  const { setMeterReading, setMeterWaitingMinutes } = useFareStore();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLVideoElement>(null);
@@ -282,7 +254,7 @@ export default function ScanPage() {
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [mode, isScanningLive]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mode, isScanningLive]);
 
   useEffect(() => {
     // Cloud API is always ready
@@ -416,6 +388,7 @@ export default function ScanPage() {
     setIsManualConfirmed(false);
     setManualValue('');
     setWaitingManual('');
+    setMeterWaitingMinutes(null);
     setOcrResult(null);
     setRawText('');
     setConfidence(0);
@@ -617,13 +590,17 @@ export default function ScanPage() {
 
                 <div className="bg-surface border-[3px] border-black p-4 mb-4">
                   <p className="font-bold text-black uppercase mb-2 flex items-center gap-2">
-                    <Clock className="w-4 h-4" /> Waiting Time (if meter unreadable)
+                    <Clock className="w-4 h-4" /> Waiting time during the ride
                   </p>
                   <div className="flex gap-2 items-center">
                     <input
                       type="number"
                       value={waitingManual}
-                      onChange={(e) => setWaitingManual(e.target.value)}
+                      onChange={(e) => {
+                        setWaitingManual(e.target.value);
+                        const minutes = parseFloat(e.target.value);
+                        setMeterWaitingMinutes(Number.isFinite(minutes) && minutes >= 0 ? minutes : null);
+                      }}
                       placeholder="Minutes waited (0)"
                       min="0"
                       max="120"
@@ -633,7 +610,7 @@ export default function ScanPage() {
                   </div>
                   {waitingManual && parseFloat(waitingManual) > 0 && (
                     <p className="text-xs font-bold text-success mt-1">
-                      ₹{(parseFloat(waitingManual) * 60 / 80).toFixed(2)} waiting charge will be added
+                      ₹{waitingChargeFor(parseFloat(waitingManual))} waiting charge will be added to the expected fare
                     </p>
                   )}
                 </div>

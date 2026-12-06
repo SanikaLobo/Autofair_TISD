@@ -203,3 +203,22 @@ export const generateWhatsAppComplaintText = (data: {
 
   return encodeURIComponent(text);
 };
+
+/**
+ * The fare to compare with the meter. If the passenger entered the waiting time at the end of the ride
+ * (scan page), the estimate is recomputed with it; otherwise the original estimate is used.
+ */
+export const expectedFareFor = (
+  estimatedFare: number | null,
+  fareInput: FareInput | null,
+  meterWaitingMinutes: number | null,
+): number | null => {
+  if (fareInput && meterWaitingMinutes !== null) {
+    return calculateFare({ ...fareInput, waitingMinutes: meterWaitingMinutes }).totalFare;
+  }
+  return estimatedFare;
+};
+
+/** ₹ charged for a waiting time, as the meter counts it (₹1 per full 80 seconds). */
+export const waitingChargeFor = (minutes: number): number =>
+  Math.floor((minutes * 60) / MUMBAI_FARE_RULES.WAITING_INTERVAL) * MUMBAI_FARE_RULES.WAITING_RATE;

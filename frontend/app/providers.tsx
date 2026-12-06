@@ -5,7 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuthStore } from '@/store';
 import { ToastContainer } from '@/components/shared/Toast';
 import '@/lib/i18n'; // Initialize i18n client-side
-import { authApi } from '@/lib/api';
+import { authApi, type ApiError } from '@/lib/api';
+import { loadToken, clearToken } from '@/lib/authToken';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -17,32 +18,40 @@ const queryClient = new QueryClient({
   },
 });
 
+// Checks the saved session once at startup.
+// - valid session (cookie on web, stored token on mobile): refresh the user from the server
+// - 401: clear the saved user and token, so the guard sends the passenger to login
+// - offline: keep the saved user, so the app still opens without a connection
 function AuthInitializer({ children }: { children: React.ReactNode }) {
-  const { user, setLoading } = useAuthStore();
+  const { setUser, setLoading, setAuthChecked, logout } = useAuthStore();
 
   useEffect(() => {
-    // If Zustand persist already has a user, trust it — no re-fetch needed
-    // This is the key fix: no more hardcoded Arjun mock firing on every load
-    if (user) {
-      setLoading(false);
-      return;
-    }
-
-    // If no persisted user, try to restore from backend JWT cookie
     const restore = async () => {
       setLoading(true);
+      await loadToken();
       try {
-        await authApi.getMe();
-        // If getMe succeeds it means the cookie is valid
-        // The interceptor won't return mock data anymore, so this is a real call
-      } catch {
-        // Not authenticated — user stays null, login page will show
+        const data = await authApi.getMe();
+        if (data.success && data.data?.user) setUser(data.data.user);
+      } catch (err) {
+        if ((err as ApiError).status === 401) {
+          await clearToken();
+          logout();
+        }
+      } finally {
+        setLoading(false);
+        setAuthChecked(true);
       }
-      setLoading(false);
     };
-
     restore();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Any 401 later on (expired token, deactivated account) ends the session
+    const onUnauthorized = () => {
+      clearToken();
+      logout();
+    };
+    window.addEventListener('auth:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('auth:unauthorized', onUnauthorized);
+  }, []);
 
   return <>{children}</>;
 }

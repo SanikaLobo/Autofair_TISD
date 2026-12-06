@@ -4,14 +4,16 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, CheckCircle, FileText, Share2, ShieldX, X, ShieldAlert } from 'lucide-react';
 import { useFareStore } from '@/store';
-import { getVerdict } from '@/lib/fare';
+import { getVerdict, expectedFareFor } from '@/lib/fare';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
 export default function VerifyPage() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const { estimatedFare, meterReading, pickupAddress, dropoffAddress } = useFareStore();
+  const { estimatedFare: estimateOnly, fareInput, meterWaitingMinutes, meterReading, pickupAddress, dropoffAddress } = useFareStore();
+  // Includes the waiting time entered on the scan page, when there is one
+  const estimatedFare = expectedFareFor(estimateOnly, fareInput, meterWaitingMinutes);
   
   const [showRightsModal, setShowRightsModal] = useState(false);
 

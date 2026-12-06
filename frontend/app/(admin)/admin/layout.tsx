@@ -51,7 +51,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       socket.off('sos_updated', refresh);
       socket.off('complaint_updated', refresh);
     };
-  }, [socket]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [socket]);
 
   const adminNav = [
     { href: '/admin', icon: LayoutDashboard, label: t('nav.home'), exact: true },

@@ -10,8 +10,8 @@ Status key: `[ ]` todo · `[~]` in progress · `[x]` done and verified · `[!]` 
 | Commit | Phase | Covers | Status |
 |---|---|---|---|
 | 1 | Import and plan | Project files, CLAUDE.md, trackers, rules checklist, open questions | [x] |
-| 2 | Backend hardening | Known bugs, geo + route endpoints, error format, CORS, validation, env, tests | [ ] |
-| 3 | Shared fare logic and frontend fixes | One fare engine + tests, auth restore, route guards, waiting time, complaint verdict/route, demo-mode gate | [ ] |
+| 2 | Backend hardening | Known bugs, geo + route endpoints, error format, CORS, validation, env, tests | [x] |
+| 3 | Shared fare logic and frontend fixes | One fare engine + tests, auth restore, route guards, waiting time, complaint verdict/route, demo-mode gate | [x] |
 | 4 | Mobile-ready, responsive frontend | Static export target, no Next route handlers, responsive pass (same look), touch targets, safe areas | [ ] |
 | 5 | Capacitor shell | Android + iOS projects, secure token storage, Bearer auth, back button, splash, icons | [ ] |
 | 6 | Native features | Camera + live scan, GPS + trip tracker, battery, offline SOS queue, share, haptics, bundled Tesseract | [ ] |
@@ -26,17 +26,27 @@ Status key: `[ ]` todo · `[~]` in progress · `[x]` done and verified · `[!]` 
 - [x] Toolchain check (see CLAUDE.md). No Android SDK, no Xcode, no CocoaPods.
 - [x] Wrote CLAUDE.md, this file, competition/PROGRESS.md, competition/RULES_CHECKLIST.md.
 
-## Known bugs to fix (commits 2–3)
+## Scope change (6 Dec 2026)
 
-- [ ] Session cannot be restored from the cookie alone (`frontend/app/providers.tsx` never saves the `/auth/me` user; expired logins look valid).
-- [ ] Complaints are saved without verdict, fare difference or route, so priority is never high (`complaints/new/page.tsx`, `complaintController.js`).
-- [ ] Scan page "Waiting time" input is never used.
-- [ ] Only `/complaints/new` checks login; `proxy.ts` passes everything through.
-- [ ] Mock-data interceptor in `lib/api.ts` makes failures look like success.
-- [ ] Hard-coded JWT secret fallback (`utils/jwt.js`) and seed admin password (`scripts/seed.js`, README).
-- [ ] Auth rate limit left at 1000; no request validation; Supabase packages unused.
-- [ ] Fare logic duplicated in backend and frontend with no tests.
-- [ ] `PORT` default in `server.js` is 5000 while everything else uses 5001.
+The user asked to focus on a working **Android** app first and pause the competition material
+(commits 7–9 in the table above move to later). iOS stays configured but untested (no Xcode).
+
+## Known bugs (fixed in commits 2–3)
+
+- [x] Session restore: `/auth/me` runs at startup with the cookie (web) or the stored token (mobile); 401 clears the session, offline keeps it.
+- [x] Complaints: the server computes verdict, difference and priority; the form sends route and waiting time.
+- [x] Scan page waiting time recomputes the expected fare (`expectedFareFor` in `lib/fare.ts`).
+- [x] Client-side guard on passenger pages (guests may use fare, scan and verify).
+- [x] Mock data only with `NEXT_PUBLIC_DEMO_MODE=true` (`lib/demoData.ts`).
+- [x] No hard-coded JWT secret in production; seed admin from env.
+- [x] Env-based rate limits, zod validation, unused packages removed.
+- [x] Fare engine parity test (backend runs `frontend/lib/fare.ts` against `backend/utils/fare.js`).
+- [x] `PORT` default is 5001.
+
+## Tests
+
+- Backend: `cd backend && npm test` (35 tests).
+- Frontend: `cd frontend && npm test` (meter text parsing, fare helpers), `npm run lint`, `npm run build`.
 
 ## Risks
 
@@ -57,4 +67,4 @@ Status key: `[ ]` todo · `[~]` in progress · `[x]` done and verified · `[!]` 
 
 ## Next step
 
-Wait for approval of the plan, then commit 2 (backend hardening).
+Commit 4: static mobile build target and responsive pass.

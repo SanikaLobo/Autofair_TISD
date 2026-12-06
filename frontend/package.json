@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test \"lib/*.test.ts\""
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -21,8 +22,6 @@
     "@radix-ui/react-switch": "^1.2.6",
     "@radix-ui/react-tabs": "^1.1.13",
     "@radix-ui/react-toast": "^1.2.15",
-    "@supabase/ssr": "^0.12.4",
-    "@supabase/supabase-js": "^2.109.0",
     "@tanstack/react-query": "^5.100.6",
     "axios": "^1.15.2",
     "class-variance-authority": "^0.7.1",

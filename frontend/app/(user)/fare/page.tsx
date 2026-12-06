@@ -19,7 +19,7 @@ const FareMap = dynamic(() => import('@/components/map/FareMap'), {
 export default function FarePage() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { setEstimate, setRoute } = useFareStore();
+  const { setEstimate, setRoute, setFareInput, setMeterWaitingMinutes } = useFareStore();
 
   const [distance, setDistance] = useState<number>(0);
   const [pickupText, setPickupText] = useState('');
@@ -47,15 +47,18 @@ export default function FarePage() {
       return;
     }
 
-    const fareResult = calculateFare({
-      distance: distance,
+    const input = {
+      distance,
       waitingMinutes: parseFloat(waitingTime) || 0,
       departureTime: new Date(departureTime),
       hasToll,
       tollAmount: parseFloat(tollAmount) || 0,
-    });
+    };
+    const fareResult = calculateFare(input);
 
     setResult(fareResult);
+    setFareInput(input);
+    setMeterWaitingMinutes(null);
     setEstimate(fareResult.totalFare, fareResult.breakdown);
     setRoute(pickupText, dropoffText, distance);
   };
