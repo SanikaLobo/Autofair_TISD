@@ -1,0 +1,5 @@
+# Copy this file to identity-blocklist.txt (git-ignored) and add one string per line.
+# The anonymity check fails if any of these appear in a competition deliverable
+# (case-insensitive): participant names, college, institute, department,
+# GitHub usernames, repository URLs, email addresses, phone numbers.
+# Lines starting with # are ignored.

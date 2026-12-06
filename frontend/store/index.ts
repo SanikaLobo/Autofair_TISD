@@ -1,0 +1,116 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+interface User {
+  _id: string; // MongoDB ObjectId or Supabase UUID
+  name: string;
+  email: string;
+  phone?: string;
+  role: 'user' | 'admin';
+  language: string;
+  emergencyContacts?: Array<{ name: string; phone: string; relationship?: string }>;
+  savedLocations?: Array<{ label: string; address?: string; lat?: number; lng?: number }>;
+}
+
+
+interface AuthState {
+  user: User | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  setUser: (user: User | null) => void;
+  setLoading: (loading: boolean) => void;
+  logout: () => void;
+}
+
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set) => ({
+      user: null,
+      isAuthenticated: false,
+      isLoading: false,
+      setUser: (user) => set({ user, isAuthenticated: !!user }),
+      setLoading: (isLoading) => set({ isLoading }),
+      logout: () => set({ user: null, isAuthenticated: false }),
+    }),
+    {
+      name: 'autofair-auth',
+      partialize: (state) => ({ user: state.user, isAuthenticated: state.isAuthenticated }),
+    }
+  )
+);
+
+interface FareState {
+  estimatedFare: number | null;
+  fareBreakdown: any | null;
+  meterReading: number | null;
+  pickupAddress: string;
+  dropoffAddress: string;
+  distance: number | null;
+  estimateId: string | null;
+  setEstimate: (fare: number, breakdown: any, estimateId?: string) => void;
+  setMeterReading: (reading: number) => void;
+  setRoute: (pickup: string, dropoff: string, distance: number) => void;
+  clearFareState: () => void;
+}
+
+export const useFareStore = create<FareState>((set) => ({
+  estimatedFare: null,
+  fareBreakdown: null,
+  meterReading: null,
+  pickupAddress: '',
+  dropoffAddress: '',
+  distance: null,
+  estimateId: null,
+  setEstimate: (fare, breakdown, estimateId) =>
+    set({ estimatedFare: fare, fareBreakdown: breakdown, estimateId: estimateId || null }),
+  setMeterReading: (reading) => set({ meterReading: reading }),
+  setRoute: (pickup, dropoff, distance) =>
+    set({ pickupAddress: pickup, dropoffAddress: dropoff, distance }),
+  clearFareState: () =>
+    set({
+      estimatedFare: null,
+      fareBreakdown: null,
+      meterReading: null,
+      estimateId: null,
+    }),
+}));
+
+interface SOSState {
+  isSending: boolean;
+  lastSentAt: Date | null;
+  setSending: (sending: boolean) => void;
+  setLastSent: (date: Date) => void;
+}
+
+export const useSOSStore = create<SOSState>((set) => ({
+  isSending: false,
+  lastSentAt: null,
+  setSending: (isSending) => set({ isSending }),
+  setLastSent: (date) => set({ lastSentAt: date }),
+}));
+
+interface ToastMessage {
+  id: string;
+  type: 'success' | 'error' | 'info' | 'warning';
+  title: string;
+  message?: string;
+}
+
+interface UIState {
+  toasts: ToastMessage[];
+  addToast: (toast: Omit<ToastMessage, 'id'>) => void;
+  removeToast: (id: string) => void;
+}
+
+export const useUIStore = create<UIState>((set) => ({
+  toasts: [],
+  addToast: (toast) =>
+    set((state) => ({
+      toasts: [
+        ...state.toasts,
+        { ...toast, id: Math.random().toString(36).substring(2, 9) },
+      ],
+    })),
+  removeToast: (id) =>
+    set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
+}));

@@ -1,0 +1,425 @@
+@import "tailwindcss";
+
+@theme {
+  /* Colors - Neobrutalism Palette */
+  --color-background: #F4EBD0;
+  --color-foreground: #000000;
+  
+  --color-surface: #FFFFFF;
+  --color-surface-2: #F3F4F6;
+  
+  --color-primary: #F59E0B;
+  --color-primary-foreground: #000000;
+  
+  --color-danger: #EF4444;
+  --color-danger-foreground: #FFFFFF;
+  
+  --color-success: #22C55E;
+  --color-success-foreground: #000000;
+  
+  --color-info: #3B82F6;
+  --color-info-foreground: #FFFFFF;
+  
+  --color-muted: #E5E7EB;
+  --color-muted-foreground: #1A1A1A;
+  
+  --color-border: #000000;
+  
+  /* Fonts */
+  --font-display: "Space Grotesk", "Syne", sans-serif;
+  --font-heading: "Space Grotesk", sans-serif;
+  --font-body: "DM Sans", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  /* Border Radius - Sharp */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
+  --radius-full: 9999px;
+
+  /* Neobrutalism Shadows */
+  --shadow-neo-sm: 2px 2px 0px 0px #000000;
+  --shadow-neo: 4px 4px 0px 0px #000000;
+  --shadow-neo-lg: 6px 6px 0px 0px #000000;
+  --shadow-neo-xl: 8px 8px 0px 0px #000000;
+}
+
+@layer base {
+  :root {
+    --background: 48 100% 97%; /* #FFFBF0 */
+    --foreground: 0 0% 0%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 0%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 0%;
+    --primary: 38 92% 50%; /* #F59E0B */
+    --primary-foreground: 0 0% 0%;
+    --secondary: 0 0% 90%;
+    --secondary-foreground: 0 0% 0%;
+    --muted: 0 0% 90%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 217 91% 60%; /* #3B82F6 */
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%; /* #EF4444 */
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 0%;
+    --input: 0 0% 0%;
+    --ring: 0 0% 0%;
+    --radius: 4px;
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+    box-sizing: border-box;
+  }
+
+  html {
+    @apply antialiased;
+    font-family: var(--font-body);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-background);
+    background-image: 
+      linear-gradient(to right, rgba(0,0,0,0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(0,0,0,0.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+    color: var(--color-foreground);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    color: var(--color-foreground);
+  }
+
+  ::selection {
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+  }
+
+  /* Scrollbar styling for brutalism */
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+    border-left: 3px solid #000;
+  }
+  ::-webkit-scrollbar-track {
+    background: #FFFBF0;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #000;
+    border: 2px solid #FFFBF0;
+  }
+}
+
+@layer components {
+  /* Neobrutalism Base Card */
+  .neo-card {
+    background-color: var(--color-surface);
+    border: 3px solid #000;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-neo);
+    transition: all 0.2s ease;
+  }
+
+  .neo-card:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--shadow-neo-lg);
+  }
+
+  /* Buttons */
+  .btn-neo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    border: 3px solid #000;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-neo);
+    transition: all 0.1s ease-out;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .btn-neo:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--shadow-neo-lg);
+  }
+
+  .btn-neo:active {
+    transform: translate(2px, 2px);
+    box-shadow: 0px 0px 0px 0px #000;
+  }
+
+  .btn-neo:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: var(--shadow-neo) !important;
+  }
+
+  /* Button Variants */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    border: 3px solid #000;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-neo);
+    transition: all 0.1s ease-out;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background-color: var(--color-primary);
+    color: var(--color-primary-foreground);
+    padding: 0.75rem 1.5rem;
+    min-height: 48px;
+  }
+
+  .btn-primary:hover, .btn-danger:hover, .btn-success:hover, .btn-ghost:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--shadow-neo-lg);
+  }
+
+  .btn-primary:active, .btn-danger:active, .btn-success:active, .btn-ghost:active {
+    transform: translate(2px, 2px);
+    box-shadow: 0px 0px 0px 0px #000;
+  }
+
+  .btn-primary:disabled, .btn-danger:disabled, .btn-success:disabled, .btn-ghost:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: var(--shadow-neo) !important;
+  }
+
+  .btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    border: 3px solid #000;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-neo);
+    transition: all 0.1s ease-out;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background-color: var(--color-danger);
+    color: var(--color-danger-foreground);
+    padding: 0.75rem 1.5rem;
+    min-height: 48px;
+  }
+
+  .btn-success {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    border: 3px solid #000;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-neo);
+    transition: all 0.1s ease-out;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background-color: var(--color-success);
+    color: var(--color-success-foreground);
+    padding: 0.75rem 1.5rem;
+    min-height: 48px;
+  }
+
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    border: 3px solid #000;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-neo);
+    transition: all 0.1s ease-out;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background-color: var(--color-surface);
+    color: var(--color-foreground);
+    padding: 0.75rem 1.5rem;
+    min-height: 48px;
+  }
+
+  /* Input icon fix to prevent disappearing on focus */
+  .relative:has(> .input-neo) {
+    isolation: isolate;
+  }
+
+  .relative > svg.absolute {
+    z-index: 50 !important;
+    pointer-events: none;
+  }
+
+  /* Input Fields */
+  .input-neo {
+    width: 100%;
+    background-color: var(--color-surface);
+    border: 3px solid #000;
+    border-radius: var(--radius-md);
+    padding: 0.75rem 1rem;
+    color: var(--color-foreground);
+    font-family: var(--font-body);
+    font-weight: 500;
+    min-height: 48px;
+    transition: all 0.2s ease;
+    box-shadow: var(--shadow-neo-sm);
+  }
+
+  .input-neo:focus {
+    outline: none;
+    box-shadow: var(--shadow-neo);
+    transform: translate(-1px, -1px);
+  }
+
+  /* Badges */
+  .badge-neo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.75rem;
+    border: 2px solid #000;
+    border-radius: var(--radius-full);
+    font-size: 0.75rem;
+    font-weight: 800;
+    font-family: var(--font-heading);
+    text-transform: uppercase;
+    box-shadow: 2px 2px 0px 0px #000;
+  }
+
+  .badge-amber {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.75rem;
+    border: 2px solid #000;
+    border-radius: var(--radius-full);
+    font-size: 0.75rem;
+    font-weight: 800;
+    font-family: var(--font-heading);
+    text-transform: uppercase;
+    box-shadow: 2px 2px 0px 0px #000;
+    background-color: var(--color-primary); 
+    color: #000; 
+  }
+
+  .badge-green {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.75rem;
+    border: 2px solid #000;
+    border-radius: var(--radius-full);
+    font-size: 0.75rem;
+    font-weight: 800;
+    font-family: var(--font-heading);
+    text-transform: uppercase;
+    box-shadow: 2px 2px 0px 0px #000;
+    background-color: var(--color-success); 
+    color: #000; 
+  }
+
+  .badge-red {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.75rem;
+    border: 2px solid #000;
+    border-radius: var(--radius-full);
+    font-size: 0.75rem;
+    font-weight: 800;
+    font-family: var(--font-heading);
+    text-transform: uppercase;
+    box-shadow: 2px 2px 0px 0px #000;
+    background-color: var(--color-danger); 
+    color: #FFF; 
+  }
+
+  .badge-blue {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.75rem;
+    border: 2px solid #000;
+    border-radius: var(--radius-full);
+    font-size: 0.75rem;
+    font-weight: 800;
+    font-family: var(--font-heading);
+    text-transform: uppercase;
+    box-shadow: 2px 2px 0px 0px #000;
+    background-color: var(--color-info); 
+    color: #FFF; 
+  }
+
+  .badge-white {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.75rem;
+    border: 2px solid #000;
+    border-radius: var(--radius-full);
+    font-size: 0.75rem;
+    font-weight: 800;
+    font-family: var(--font-heading);
+    text-transform: uppercase;
+    box-shadow: 2px 2px 0px 0px #000;
+    background-color: #FFF; 
+    color: #000; 
+  }
+
+  /* Section label */
+  .section-label {
+    font-size: 0.875rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-foreground);
+    font-family: var(--font-heading);
+    margin-bottom: 0.5rem;
+    display: inline-block;
+  }
+
+  /* Divider */
+  .divider-neo {
+    height: 3px;
+    width: 100%;
+    background-color: #000;
+    margin: 1.5rem 0;
+  }
+}
+
+/* Background utilities */
+.bg-grid-pattern {
+  background-size: 40px 40px;
+  background-image: 
+    linear-gradient(to right, rgba(0,0,0,0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0,0,0,0.1) 1px, transparent 1px);
+}

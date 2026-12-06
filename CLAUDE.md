@@ -1,0 +1,86 @@
+# AutoFair app: project guide
+
+AutoFair helps Mumbai auto-rickshaw passengers check fares against the official tariff, read the meter,
+assert their rights politely in English / Hindi / Marathi, file complaints and send SOS alerts. RTO admins
+handle complaints and SOS on a web panel. This repo turns the existing web app into:
+
+1. an installable mobile app (Android + iOS) built with **Capacitor** around the existing Next.js frontend, and
+2. a research entry for **Avishkar 2026-27**, Category 1 (Humanities, Languages and Fine Arts), Level 1 (UG).
+
+Source of truth after any restart: this file + `MOBILE_PROGRESS.md` + `competition/PROGRESS.md`.
+
+## Layout
+
+```
+backend/        Express 4 + MongoDB (Mongoose 8) + Socket.IO, port 5001
+  controllers/  auth, fare, complaint, sos, user, ocr
+  routes/       /api/auth|users|complaints|fare|sos|ocr|admin
+  scripts/      seed.js (admin user), ocr-eval/ (synthetic meter images + accuracy runner)
+frontend/       Next.js 16 App Router, React 19, TS, Tailwind 4, Zustand, React Query, Leaflet, i18next
+  app/(user)/   dashboard, fare, fare/verify, scan, complaints, complaints/new, history, profile
+  app/(admin)/  admin panel (web only, not shipped in the mobile bundle)
+  app/(auth)/   login/user, login/admin, register
+  lib/          api.ts (Axios), fare.ts (fare engine), sevenSegment.ts (meter reader), geo.ts, imageUtils.ts
+  locales/      en.json, hi.json, mr.json
+competition/    Avishkar deliverables: rules checklist, research, poster, model, podium, speaking
+docs/           screenshots
+```
+
+## Commands
+
+```bash
+# backend
+cd backend && npm install && cp .env.example .env   # set JWT_SECRET, OCR_SPACE_API_KEY
+npm run seed && npm run dev                          # http://localhost:5001, GET /health
+# frontend
+cd frontend && npm install && cp .env.example .env.local
+npm run dev                                          # http://localhost:3000
+npm run build && npm run lint
+```
+
+Mobile, test and competition commands are added here as each commit lands.
+
+## Fare rules (mirrored in backend/controllers/fareController.js and frontend/lib/fare.ts)
+
+₹26 for the first 1.5 km, ₹17.14/km after, ₹1 per 80 s waiting, +25% night (00:00–05:00) on
+base+distance+waiting, tolls added after, total rounded up; range ±10%.
+Verdict on (meter − estimate)/estimate: ≤10% fair, ≤20% slightly_high, ≤40% suspicious, >40% likely_overcharged.
+These rates must be verified against the current official notification (commit 8) before any public claim.
+
+## Meter scanning
+
+Crop (centre 72% × 45%, 2× upscale) → on-device seven-segment reader → OCR.space via `POST /api/ocr/scan`
+→ Tesseract.js → manual entry. Live mode reads every ~0.5 s and accepts after 3 readings within ₹2.
+A fare token is accepted only if: no leading zero, decimals .00/.50, ₹21–₹5000; "13800" → 138.00.
+
+## Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | New repo `Autofair_app`, fresh history, files copied from the team repo at commit `f501e2a` | Clean ~10-commit, phase-by-phase history |
+| D2 | One branch, `main` (the prompt suggested `mobile-app` and `avishkar`) | Empty repo, one owner, 10 phase commits; branches add no safety here |
+| D3 | Capacitor wraps a static export of the Next.js frontend (`BUILD_TARGET=mobile`) | Reuses all UI code; no Expo / React Native |
+| D4 | Admin panel stays web-only; excluded from the mobile export | Lower risk, smaller bundle, admins use a laptop |
+| D5 | Native auth uses a Bearer token in Keychain/Keystore-backed storage; web keeps the HttpOnly cookie | WebView cookies are unreliable across `capacitor://` / `https://localhost` |
+| D6 | Geocoding and route distance move from Next route handlers to Express | Static export cannot run route handlers |
+| D7 | Offline mock data only when `NEXT_PUBLIC_DEMO_MODE=true`; always off in normal and release builds | Mock data currently hides real failures |
+| D8 | "Avishkar Demo Mode" is explicit and labelled, never silently on; SOS in demo mode is simulated | Judges must never be misled; no real contact is messaged |
+| D9 | Same visual design (neo-brutalist, yellow/black, Syne + DM Sans); mobile work is a responsive pass, not a redesign | User asked for the exact same UI, mobile-friendly |
+
+## Rules for every change
+
+- Never commit `.env`, keystores, passwords, or `competition/identity-blocklist.txt`.
+- No AI attribution in commits or PRs.
+- Competition deliverables carry **no** names, college, department, GitHub usernames or this repo URL.
+  Run `scripts/anonymity_check` before every export (added in commit 8).
+- Never fabricate data, survey results, quotes, accuracy numbers or citations. Missing data stays as
+  `[[TO COLLECT]]`; layout-only numbers are labelled `ILLUSTRATIVE – NOT REAL DATA` and never exported.
+- Never claim something works without running it. If it cannot be run here, say so and list the manual steps.
+- The web app must keep building (`npm run build`, `npm run lint`) after every phase.
+- Ask before paid services, sign-ups, installing large toolchains, or scope changes.
+
+## Machine toolchain (checked 6 Dec 2026)
+
+Node 22.23.4, npm, MongoDB (`mongod`), Python 3.12 + python-pptx 1.0.2, JDK 25 and 26 (no JDK 21),
+`gh` logged in. **Missing:** Android SDK / Android Studio, Xcode (only Command Line Tools), CocoaPods,
+ClamAV, exiftool, qpdf, Ghostscript.

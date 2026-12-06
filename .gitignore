@@ -1,0 +1,49 @@
+# dependencies
+**/node_modules/
+.pnp
+.pnp.*
+
+# testing
+**/coverage/
+
+# next.js
+frontend/.next/
+frontend/out/
+
+# production
+**/build/
+**/dist/
+
+# misc
+.DS_Store
+*.pem
+*.log
+.pnpm-debug.log*
+
+# env files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+backend/.env
+
+# typescript
+*.tsbuildinfo
+frontend/next-env.d.ts
+
+# ide
+.vscode/
+.idea/
+
+# competition: real identity strings stay local only
+competition/identity-blocklist.txt
+
+# mobile signing and native build output
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+keystore.properties
+android/app/release/
+ios/App/Pods/
