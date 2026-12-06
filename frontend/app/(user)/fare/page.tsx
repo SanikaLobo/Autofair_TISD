@@ -22,6 +22,7 @@ export default function FarePage() {
   const { setEstimate, setRoute, setFareInput, setMeterWaitingMinutes } = useFareStore();
 
   const [distance, setDistance] = useState<number>(0);
+  const [approximate, setApproximate] = useState(false);
   const [pickupText, setPickupText] = useState('');
   const [dropoffText, setDropoffText] = useState('');
   
@@ -35,8 +36,9 @@ export default function FarePage() {
   const [tollAmount, setTollAmount] = useState('');
   const [result, setResult] = useState<ReturnType<typeof calculateFare> | null>(null);
 
-  const handleRouteCalculated = useCallback((distKm: number, pickupAddr: string, dropoffAddr: string) => {
+  const handleRouteCalculated = useCallback((distKm: number, pickupAddr: string, dropoffAddr: string, isApprox: boolean) => {
     setDistance(distKm);
+    setApproximate(isApprox);
     setPickupText(pickupAddr);
     setDropoffText(dropoffAddr);
   }, []);
@@ -98,7 +100,7 @@ export default function FarePage() {
       </div>
 
       {/* Map Section */}
-      <div className="neo-card p-6 bg-white">
+      <div className="neo-card p-4 sm:p-6 bg-white">
         <FareMap onRouteCalculated={handleRouteCalculated} />
         
         {distance > 0 && (
@@ -108,13 +110,18 @@ export default function FarePage() {
             <span className="text-primary text-xl ml-auto">{distance.toFixed(2)} km</span>
           </div>
         )}
+        {distance > 0 && approximate && (
+          <p className="mt-2 text-xs font-bold text-black/70" role="note">
+            Road routing is unavailable right now, so this is an approximate distance. Use the GPS trip tracker below for a measured distance.
+          </p>
+        )}
 
-        <TripTracker onUseDistance={(km) => setDistance(km)} />
+        <TripTracker onUseDistance={(km) => { setDistance(km); setApproximate(false); }} />
       </div>
 
       {/* Manual Adjustments Form */}
-      <div className="neo-card p-6 bg-white space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+      <div className="neo-card p-4 sm:p-6 bg-white space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1">
             <label className="section-label">{t('fare.waitingTime')}</label>
             <div className="relative">

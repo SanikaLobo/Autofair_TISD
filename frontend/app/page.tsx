@@ -1,11 +1,22 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useAuthStore } from '@/store';
+import { IS_MOBILE_BUILD } from '@/lib/platform';
 import { motion } from 'framer-motion';
 import { User, ShieldAlert, ArrowRight } from 'lucide-react';
 
 export default function RoleSelectScreen() {
+  const router = useRouter();
+  const { user } = useAuthStore();
+
+  // The phone app is for passengers: skip this screen once signed in
+  useEffect(() => {
+    if (IS_MOBILE_BUILD && user && user.role !== 'admin') router.replace('/dashboard');
+  }, [user, router]);
+
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4 relative overflow-hidden">
       {/* Background Grid Pattern */}
@@ -28,7 +39,7 @@ export default function RoleSelectScreen() {
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className={`grid gap-6 ${IS_MOBILE_BUILD ? 'max-w-md mx-auto' : 'md:grid-cols-2'}`}>
           {/* Passenger Role */}
           <Link href="/login/user" className="group">
             <motion.div
@@ -49,7 +60,8 @@ export default function RoleSelectScreen() {
             </motion.div>
           </Link>
 
-          {/* Admin Role */}
+          {/* Admin Role (web only: the admin panel is not part of the phone app) */}
+          {!IS_MOBILE_BUILD && (
           <Link href="/login/admin" className="group">
             <motion.div
               whileHover={{ y: -4, x: -4 }}
@@ -68,6 +80,7 @@ export default function RoleSelectScreen() {
               </div>
             </motion.div>
           </Link>
+          )}
         </div>
       </motion.div>
     </div>

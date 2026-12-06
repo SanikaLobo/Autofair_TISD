@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
+import { geoApi, type Place } from '@/lib/api';
 import 'leaflet/dist/leaflet.css';
 
 // Fix Leaflet default icon paths in Next.js
@@ -32,7 +33,8 @@ const customDropoffIcon = new L.Icon({
 });
 
 interface FareMapProps {
-  onRouteCalculated: (distanceKm: number, pickupAddr: string, dropoffAddr: string) => void;
+  /** approximate = the routing service was down and the distance is a straight-line estimate */
+  onRouteCalculated: (distanceKm: number, pickupAddr: string, dropoffAddr: string, approximate: boolean) => void;
 }
 
 // Component to handle map centering
@@ -52,8 +54,8 @@ export default function FareMap({ onRouteCalculated }: FareMapProps) {
   const [pickupText, setPickupText] = useState('');
   const [dropoffText, setDropoffText] = useState('');
   
-  const [pickupSuggestions, setPickupSuggestions] = useState<any[]>([]);
-  const [dropoffSuggestions, setDropoffSuggestions] = useState<any[]>([]);
+  const [pickupSuggestions, setPickupSuggestions] = useState<Place[]>([]);
+  const [dropoffSuggestions, setDropoffSuggestions] = useState<Place[]>([]);
 
   const [mapCenter, setMapCenter] = useState<[number, number]>([19.0760, 72.8777]); // Default Mumbai
   const [mapZoom, setMapZoom] = useState(12);
@@ -70,21 +72,13 @@ export default function FareMap({ onRouteCalculated }: FareMapProps) {
         setMapCenter([latitude, longitude]);
         setMapZoom(14);
         
-        // Reverse geocode via internal Next.js proxy (no port/CORS issues)
+        // Name the current location (backend proxies the geocoder)
         if (isReverseGeocodingRef.current) return;
         isReverseGeocodingRef.current = true;
 
         try {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 8000);
-          
-          const res = await fetch(`/api/geo/reverse?lat=${latitude}&lon=${longitude}`, { signal: controller.signal });
-          clearTimeout(timeoutId);
-          
-          if (!res.ok) throw new Error('Failed to fetch reverse geocode');
-          const data = await res.json();
-          const addr = data.display_name?.split(',')[0] || data.name || 'Current Location';
-          setPickupText(addr);
+          const data = await geoApi.reverse(latitude, longitude);
+          setPickupText(data.display_name?.split(',')[0] || 'Current Location');
         } catch (e) {
           console.warn('Reverse geocode failed, using "Current Location"', e);
           setPickupText('Current Location');
@@ -111,9 +105,7 @@ export default function FareMap({ onRouteCalculated }: FareMapProps) {
     
     searchTimeoutRef.current = setTimeout(async () => {
       try {
-        // Use internal Next.js proxy to avoid port/CORS issues
-        const res = await fetch(`/api/geo/search?q=${encodeURIComponent(query)}`);
-        const data = await res.json();
+        const data = await geoApi.search(query);
         if (isPickup) setPickupSuggestions(data);
         else setDropoffSuggestions(data);
       } catch (e) {
@@ -122,7 +114,7 @@ export default function FareMap({ onRouteCalculated }: FareMapProps) {
     }, 500); // 500ms debounce
   };
 
-  const selectAddress = (item: any, isPickup: boolean) => {
+  const selectAddress = (item: Place, isPickup: boolean) => {
     const lat = parseFloat(item.lat);
     const lon = parseFloat(item.lon);
     
@@ -144,27 +136,17 @@ export default function FareMap({ onRouteCalculated }: FareMapProps) {
 
     const fetchRoute = async () => {
       try {
-        // OSRM expects lng,lat
-        const url = `https://router.project-osrm.org/route/v1/driving/${pickup[1]},${pickup[0]};${dropoff[1]},${dropoff[0]}?overview=full&geometries=geojson`;
-        const res = await fetch(url);
-        const data = await res.json();
+        // Road distance from the backend (falls back to an approximate distance if routing is down)
+        const route = await geoApi.route(pickup, dropoff);
+        setRouteLine(route.coordinates);
+        onRouteCalculated(route.distanceKm, pickupText, dropoffText, route.source === 'straight_line');
 
-        if (data.routes && data.routes.length > 0) {
-          const route = data.routes[0];
-          // OSRM returns GeoJSON line string (lng, lat)
-          const coords = route.geometry.coordinates.map((c: [number, number]) => [c[1], c[0]] as [number, number]);
-          setRouteLine(coords);
-          
-          const distanceKm = route.distance / 1000;
-          onRouteCalculated(distanceKm, pickupText, dropoffText);
-
-          // Adjust map to fit bounds
-          const bounds = L.latLngBounds([pickup, dropoff]);
-          setMapCenter([bounds.getCenter().lat, bounds.getCenter().lng]);
-          setMapZoom(13); // approximation
-        }
+        // Centre the map between the two points
+        const bounds = L.latLngBounds([pickup, dropoff]);
+        setMapCenter([bounds.getCenter().lat, bounds.getCenter().lng]);
+        setMapZoom(13);
       } catch (e) {
-        console.error('OSRM fetch failed', e);
+        console.error('Route lookup failed', e);
       }
     };
 
@@ -226,7 +208,14 @@ export default function FareMap({ onRouteCalculated }: FareMapProps) {
       </div>
 
       <div className="h-64 md:h-80 w-full border-[3px] border-black shadow-neo-lg rounded-md overflow-hidden relative z-0">
-        <MapContainer center={mapCenter} zoom={mapZoom} style={{ height: '100%', width: '100%' }}>
+        {/* On touch screens one finger scrolls the page, not the map; zoom with the +/− buttons or two fingers */}
+        <MapContainer
+          center={mapCenter}
+          zoom={mapZoom}
+          style={{ height: '100%', width: '100%' }}
+          scrollWheelZoom={false}
+          dragging={!L.Browser.mobile}
+        >
           <TileLayer
             attribution='&copy; <a href="https://osm.org/copyright">OpenStreetMap</a>'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

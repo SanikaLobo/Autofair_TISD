@@ -9,13 +9,16 @@
     "sos": "SOS",
     "logout": "Logout",
     "admin": "Admin Panel",
-    "language": "Language"
+    "language": "Language",
+    "fare": "Fare",
+    "scan": "Scan"
   },
   "home": {
     "tagline": "Protecting Passengers from Auto Fare Fraud",
     "subtitle": "Estimate fares, scan meters, report overcharging",
     "getStarted": "Get Started",
-    "quickActions": "Quick Actions"
+    "quickActions": "Quick Actions",
+    "greeting": "Hi"
   },
   "fare": {
     "title": "Estimate Fare",

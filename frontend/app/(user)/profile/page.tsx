@@ -196,7 +196,7 @@ export default function ProfilePage() {
               placeholder={t('profile.contactName')}
               className="input-neo text-sm py-2"
             />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input
                 value={contact.phone}
                 onChange={(e) => updateContact(i, 'phone', e.target.value)}

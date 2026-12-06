@@ -85,6 +85,7 @@
   }
 
   body {
+    -webkit-tap-highlight-color: transparent;
     background-color: var(--color-background);
     background-image: 
       linear-gradient(to right, rgba(0,0,0,0.05) 1px, transparent 1px),
@@ -132,9 +133,11 @@
     transition: all 0.2s ease;
   }
 
-  .neo-card:hover {
-    transform: translate(-2px, -2px);
-    box-shadow: var(--shadow-neo-lg);
+  @media (hover: hover) {
+    .neo-card:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: var(--shadow-neo-lg);
+    }
   }
 
   /* Buttons */
@@ -154,9 +157,11 @@
     letter-spacing: 0.05em;
   }
 
-  .btn-neo:hover {
-    transform: translate(-2px, -2px);
-    box-shadow: var(--shadow-neo-lg);
+  @media (hover: hover) {
+    .btn-neo:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: var(--shadow-neo-lg);
+    }
   }
 
   .btn-neo:active {
@@ -192,9 +197,11 @@
     min-height: 48px;
   }
 
-  .btn-primary:hover, .btn-danger:hover, .btn-success:hover, .btn-ghost:hover {
-    transform: translate(-2px, -2px);
-    box-shadow: var(--shadow-neo-lg);
+  @media (hover: hover) {
+    .btn-primary:hover, .btn-danger:hover, .btn-success:hover, .btn-ghost:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: var(--shadow-neo-lg);
+    }
   }
 
   .btn-primary:active, .btn-danger:active, .btn-success:active, .btn-ghost:active {
@@ -282,6 +289,7 @@
   /* Input Fields */
   .input-neo {
     width: 100%;
+    font-size: 16px; /* 16px or more stops phones zooming into the field on focus */
     background-color: var(--color-surface);
     border: 3px solid #000;
     border-radius: var(--radius-md);
@@ -422,4 +430,14 @@
   background-image: 
     linear-gradient(to right, rgba(0,0,0,0.1) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(0,0,0,0.1) 1px, transparent 1px);
+}
+
+/* ── Mobile: safe areas (notch, status bar, gesture bar) and touch ─────────── */
+@layer utilities {
+  .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
+
+button, a, [role="button"], input[type="checkbox"], select {
+  touch-action: manipulation; /* no double-tap zoom delay */
 }

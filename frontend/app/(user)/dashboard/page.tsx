@@ -60,8 +60,8 @@ export default function DashboardPage() {
         </div>
 
         {/* Heading */}
-        <h1 className="font-display text-4xl font-black uppercase mb-3">
-          {t('common.next')}, <span className="text-primary">{user?.name?.split(' ')[0] || t('auth.passenger')}?</span>
+        <h1 className="font-display text-3xl sm:text-4xl font-black uppercase mb-3 break-words">
+          {t('home.greeting')}, <span className="text-primary">{user?.name?.split(' ')[0] || t('auth.passenger')}</span>
         </h1>
 
         {/* Subtitle pill — full width row, black text */}
@@ -114,7 +114,7 @@ export default function DashboardPage() {
       {/* Official Tariff */}
       <div>
         <h2 className="section-label text-xl mb-3">Official Tariff</h2>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4">
           {stats.map((stat) => (
             <div
               key={stat.label}

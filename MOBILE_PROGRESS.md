@@ -12,7 +12,7 @@ Status key: `[ ]` todo · `[~]` in progress · `[x]` done and verified · `[!]` 
 | 1 | Import and plan | Project files, CLAUDE.md, trackers, rules checklist, open questions | [x] |
 | 2 | Backend hardening | Known bugs, geo + route endpoints, error format, CORS, validation, env, tests | [x] |
 | 3 | Shared fare logic and frontend fixes | One fare engine + tests, auth restore, route guards, waiting time, complaint verdict/route, demo-mode gate | [x] |
-| 4 | Mobile-ready, responsive frontend | Static export target, no Next route handlers, responsive pass (same look), touch targets, safe areas | [ ] |
+| 4 | Mobile-ready, responsive frontend | Static export target, no Next route handlers, responsive pass (same look), touch targets, safe areas | [x] |
 | 5 | Capacitor shell | Android + iOS projects, secure token storage, Bearer auth, back button, splash, icons | [ ] |
 | 6 | Native features | Camera + live scan, GPS + trip tracker, battery, offline SOS queue, share, haptics, bundled Tesseract | [ ] |
 | 7 | Avishkar Demo Mode and humanities features | Labelled offline demo, polite-script player with TTS, pictorial tariff card, driver view, "why this fare", accessibility, masked civic view | [ ] |
@@ -43,6 +43,17 @@ The user asked to focus on a working **Android** app first and pause the competi
 - [x] Fare engine parity test (backend runs `frontend/lib/fare.ts` against `backend/utils/fare.js`).
 - [x] `PORT` default is 5001.
 
+## Commit 4: what changed
+
+- `npm run build:mobile` (`BUILD_TARGET=mobile`) makes a static export in `frontend/out`; it refuses to build without `NEXT_PUBLIC_API_URL`.
+- Geo route handlers and `proxy.ts` removed; the map calls `/api/geo/*` on Express. Auth guarding is done client-side by `RequireAuth`.
+- Phone layout (checked at 375 px, no sideways scroll on dashboard, fare, scan, complaints, profile, register):
+  safe-area padding, a 5-tab bottom bar with short labels, compact language switcher in the header,
+  hover effects only on devices that hover, 16 px inputs (no iOS zoom), 44 px touch targets,
+  one-column forms on narrow screens, map no longer steals one-finger scroll.
+- Language switch now saves to the profile through the API (the old call used a wrong URL).
+- On the mobile build the home page hides the Admin entry and sends signed-in passengers to the dashboard.
+
 ## Tests
 
 - Backend: `cd backend && npm test` (35 tests).
@@ -67,4 +78,4 @@ The user asked to focus on a working **Android** app first and pause the competi
 
 ## Next step
 
-Commit 4: static mobile build target and responsive pass.
+Commit 5: Capacitor Android shell (secure token storage, back button, status bar, debug cleartext to 10.0.2.2), then run it in the emulator.

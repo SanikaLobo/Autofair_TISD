@@ -18,7 +18,7 @@ backend/        Express 4 + MongoDB (Mongoose 8) + Socket.IO, port 5001
   scripts/      seed.js (admin user), ocr-eval/ (synthetic meter images + accuracy runner)
 frontend/       Next.js 16 App Router, React 19, TS, Tailwind 4, Zustand, React Query, Leaflet, i18next
   app/(user)/   dashboard, fare, fare/verify, scan, complaints, complaints/new, history, profile
-  app/(admin)/  admin panel (web only, not shipped in the mobile bundle)
+  app/(admin)/  admin panel (web only; in the mobile export but not linked)
   app/(auth)/   login/user, login/admin, register
   lib/          api.ts (Axios), fare.ts (fare engine), sevenSegment.ts (meter reader), geo.ts, imageUtils.ts
   locales/      en.json, hi.json, mr.json
@@ -38,7 +38,14 @@ npm run dev                                          # http://localhost:3000
 npm run build && npm run lint
 ```
 
-Mobile, test and competition commands are added here as each commit lands.
+# tests
+cd backend && npm test                               # needs mongod; MONGOMS_SYSTEM_BINARY=/opt/homebrew/bin/mongod
+cd frontend && npm test
+# mobile static export (emulator reaches the host at 10.0.2.2)
+cd frontend && NEXT_PUBLIC_API_URL=http://10.0.2.2:5001/api npm run build:mobile   # -> frontend/out
+```
+
+More mobile commands are added here as each commit lands.
 
 ## Fare rules (mirrored in backend/controllers/fareController.js and frontend/lib/fare.ts)
 
@@ -60,7 +67,7 @@ A fare token is accepted only if: no leading zero, decimals .00/.50, ₹21–₹
 | D1 | New repo `Autofair_app`, fresh history, files copied from the team repo at commit `f501e2a` | Clean ~10-commit, phase-by-phase history |
 | D2 | One branch, `main` (the prompt suggested `mobile-app` and `avishkar`) | Empty repo, one owner, 10 phase commits; branches add no safety here |
 | D3 | Capacitor wraps a static export of the Next.js frontend (`BUILD_TARGET=mobile`) | Reuses all UI code; no Expo / React Native |
-| D4 | Admin panel stays web-only; excluded from the mobile export | Lower risk, smaller bundle, admins use a laptop |
+| D4 | Admin panel stays web-only: its pages are still in the static export but never linked in the app | Lower risk, admins use a laptop; Next cannot drop a route group from an export without moving files |
 | D5 | Native auth uses a Bearer token in Keychain/Keystore-backed storage; web keeps the HttpOnly cookie | WebView cookies are unreliable across `capacitor://` / `https://localhost` |
 | D6 | Geocoding and route distance move from Next route handlers to Express | Static export cannot run route handlers |
 | D7 | Offline mock data only when `NEXT_PUBLIC_DEMO_MODE=true`; always off in normal and release builds | Mock data currently hides real failures |

@@ -79,9 +79,9 @@ export default function VerifyPage() {
       )}
 
       {/* Comparison Details */}
-      <div className="neo-card p-6 bg-white border-[3px] border-black">
+      <div className="neo-card p-4 sm:p-6 bg-white border-[3px] border-black">
         <h3 className="section-label text-xl mb-4">{t('verification.title')}</h3>
-        <div className="grid grid-cols-2 gap-4 mb-6">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-6">
           <div className="border-2 border-black p-4 bg-surface text-center">
             <p className="font-bold uppercase text-xs mb-1">{t('verification.expectedFare')}</p>
             <p className="font-display font-black text-3xl">₹{estimatedFare}</p>

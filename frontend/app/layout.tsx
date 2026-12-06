@@ -4,7 +4,6 @@ import { Providers } from "./providers";
 import { SocketProvider } from "./SocketProvider";
 
 export const metadata: Metadata = {
-// ... existing metadata
   title: {
     default: "AutoFair — Auto-Rickshaw Fare Verification, Mumbai",
     template: "%s | AutoFair",
@@ -39,8 +38,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  themeColor: "#0A0A0F",
+  viewportFit: "cover", // draw under the notch; the layout pads itself with safe-area insets
+  themeColor: "#FFFFFF",
 };
 
 export default function RootLayout({

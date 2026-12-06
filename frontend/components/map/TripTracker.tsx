@@ -58,21 +58,21 @@ export default function TripTracker({ onUseDistance }: { onUseDistance: (km: num
   return (
     <div className="mt-4 p-3 border-2 border-black bg-white space-y-2">
       <div className="flex items-center gap-2 font-bold">
-        <Navigation className="w-5 h-5 text-primary" />
-        <span>Track trip with GPS (optional)</span>
-        <span className="ml-auto text-primary text-xl">{km.toFixed(2)} km</span>
+        <Navigation className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
+        <span className="min-w-0 leading-tight">Track trip with GPS <span className="text-black/60 text-sm">(optional)</span></span>
+        <span className="ml-auto text-primary text-xl whitespace-nowrap tabular-nums" aria-live="polite">{km.toFixed(2)} km</span>
       </div>
-      <div className="flex gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {!tracking ? (
-          <button type="button" onClick={start} className="btn-primary flex-1">Start tracking</button>
+          <button type="button" onClick={start} className="btn-primary px-2 text-sm">Start tracking</button>
         ) : (
-          <button type="button" onClick={stop} className="btn-danger flex-1">Stop</button>
+          <button type="button" onClick={stop} className="btn-danger px-2 text-sm">Stop</button>
         )}
         <button
           type="button"
           disabled={km <= 0}
           onClick={() => onUseDistance(Math.round(km * 100) / 100)}
-          className="btn-primary flex-1 disabled:opacity-50"
+          className="btn-primary px-2 text-sm disabled:opacity-50"
         >
           Use GPS distance
         </button>

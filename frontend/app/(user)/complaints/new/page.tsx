@@ -319,7 +319,8 @@ export default function NewComplaintPage() {
                 <button
                   key={cat}
                   onClick={() => toggleCategory(cat)}
-                  className={`px-3 py-1 text-xs font-bold uppercase border-2 border-black transition-all ${
+                  aria-pressed={categories.includes(cat)}
+                  className={`min-h-11 px-3 py-2 text-xs font-bold uppercase border-2 border-black transition-all ${
                     categories.includes(cat) ? 'bg-primary text-black' : 'bg-white hover:bg-surface-2'
                   }`}
                 >
