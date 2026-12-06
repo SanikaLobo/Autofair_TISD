@@ -91,9 +91,9 @@ A fare token is accepted only if: no leading zero, decimals .00/.50, ₹21–₹
 | D8 | "Avishkar Demo Mode" is explicit and labelled, never silently on; SOS in demo mode is simulated | Judges must never be misled; no real contact is messaged |
 | D9 | Same visual design (neo-brutalist, yellow/black, Syne + DM Sans); mobile work is a responsive pass, not a redesign | User asked for the exact same UI, mobile-friendly |
 | D10 | App ID `com.autofair.mumbai` | `in.autofair.*` is not a valid Java package (`in` is a keyword) |
-| D11 | Debug builds allow http to 10.0.2.2/localhost only (debug network security config + `CAP_DEV`); release is https-only | Local testing without weakening release builds |
+| D11 | Debug builds allow http (debug network security config + `CAP_DEV`): 10.0.2.2 on the emulator, the Mac's Wi-Fi address on a real phone; release is https-only | Local testing on emulator and phone without weakening release builds |
 | D12 | Night surcharge is judged in IST, not the device/server zone | A UTC server or a phone set to another zone would charge night fares wrongly |
-| D13 | Route distance = A* shortest road distance on our own Mumbai road graph (OpenStreetMap, downloaded once); OSRM, then straight line ×1.3, only as fallbacks | User asked for a path-finding shortest distance; public Overpass is too busy to query per ride. Autos cannot use motorways/sea links, so those are left out. Shortest ≠ fastest: a driver on a longer main road can look "slightly high" |
+| D13 | Route distance = A* shortest road distance on our own Mumbai road graph (OpenStreetMap, downloaded once); OSRM, then straight line ×1.3, only as fallbacks | User asked for a path-finding shortest distance; public Overpass is too busy to query per ride. Autos cannot use motorways/sea links, so those are left out. Shortest ≠ fastest: a driver on a longer main road can look "slightly high"; kept on purpose (user decision, 7 Dec 2026) |
 
 ## Rules for every change
 
