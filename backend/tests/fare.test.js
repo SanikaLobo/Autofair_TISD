@@ -1,0 +1,91 @@
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { calculateFare, getVerdict } = require('../utils/fare');
+const { startDb, stopDb, api, registerUser } = require('./helpers');
+
+before(startDb);
+after(stopDb);
+
+// Local time on a fixed day, so the night window does not depend on when tests run
+const at = (h, m = 0) => new Date(2026, 0, 15, h, m);
+
+test('base fare covers exactly 1.5 km', () => {
+  assert.equal(calculateFare({ distance: 1.5 }).totalFare, 26);
+  assert.equal(calculateFare({ distance: 0.4 }).totalFare, 26);
+});
+
+test('distance beyond 1.5 km is charged at ₹17.14/km and rounded up', () => {
+  // 26 + 1.0 × 17.14 = 43.14 → 44
+  assert.equal(calculateFare({ distance: 2.5 }).totalFare, 44);
+});
+
+test('waiting is ₹1 per full 80 seconds', () => {
+  assert.equal(calculateFare({ distance: 1, waitingMinutes: 79 / 60 }).breakdown.waitingCharge, 0);
+  assert.equal(calculateFare({ distance: 1, waitingMinutes: 80 / 60 }).breakdown.waitingCharge, 1);
+  assert.equal(calculateFare({ distance: 1, waitingMinutes: 10 }).breakdown.waitingCharge, 7); // 600 s / 80 = 7.5
+});
+
+test('night surcharge applies from 00:00 up to but not including 05:00', () => {
+  assert.equal(calculateFare({ distance: 1, departureTime: at(0, 0) }).isNightSurcharge, true);
+  assert.equal(calculateFare({ distance: 1, departureTime: at(4, 59) }).isNightSurcharge, true);
+  assert.equal(calculateFare({ distance: 1, departureTime: at(5, 0) }).isNightSurcharge, false);
+  assert.equal(calculateFare({ distance: 1, departureTime: at(23, 59) }).isNightSurcharge, false);
+  // 26 × 1.25 = 32.5 → 33
+  assert.equal(calculateFare({ distance: 1, departureTime: at(1) }).totalFare, 33);
+});
+
+test('tolls are added after the night surcharge', () => {
+  // (26 × 1.25) + 20 = 52.5 → 53
+  const r = calculateFare({ distance: 1, departureTime: at(1), hasToll: true, tollAmount: 20 });
+  assert.equal(r.breakdown.tollCharge, 20);
+  assert.equal(r.totalFare, 53);
+  assert.equal(calculateFare({ distance: 1, hasToll: false, tollAmount: 20 }).breakdown.tollCharge, 0);
+});
+
+test('fare range is ±10%', () => {
+  const r = calculateFare({ distance: 1 });
+  assert.equal(r.fareRangeMin, 23);
+  assert.equal(r.fareRangeMax, 29);
+});
+
+test('verdict boundaries at 10%, 20% and 40%', () => {
+  assert.equal(getVerdict(100, 80).verdict, 'fair'); // below estimate
+  assert.equal(getVerdict(100, 110).verdict, 'fair');
+  assert.equal(getVerdict(100, 110.5).verdict, 'slightly_high');
+  assert.equal(getVerdict(100, 120).verdict, 'slightly_high');
+  assert.equal(getVerdict(100, 121).verdict, 'suspicious');
+  assert.equal(getVerdict(100, 140).verdict, 'suspicious');
+  assert.equal(getVerdict(100, 141).verdict, 'likely_overcharged');
+  assert.equal(getVerdict(100, 141).isOvercharged, true);
+});
+
+test('POST /api/fare/estimate is public and validates input', async () => {
+  const ok = await api().post('/api/fare/estimate').send({
+    pickup: { address: 'Bandra Station' }, dropoff: { address: 'Andheri East' }, distance: 2.5,
+  });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.data.totalFare, 44);
+  assert.equal(ok.body.data.estimateId, undefined); // not saved for guests
+
+  const bad = await api().post('/api/fare/estimate').send({ pickup: { address: 'A' }, dropoff: { address: 'B' }, distance: 0 });
+  assert.equal(bad.status, 400);
+  assert.equal(bad.body.code, 'VALIDATION_ERROR');
+});
+
+test('POST /api/fare/estimate saves the estimate for a logged-in user', async () => {
+  const { token } = await registerUser();
+  const res = await api().post('/api/fare/estimate').set('Authorization', `Bearer ${token}`)
+    .send({ pickup: { address: 'A' }, dropoff: { address: 'B' }, distance: 3 });
+  assert.equal(res.status, 200);
+  assert.ok(res.body.data.estimateId);
+});
+
+test('POST /api/fare/verify needs login and returns the verdict', async () => {
+  const anon = await api().post('/api/fare/verify').send({ expectedFare: 100, actualFare: 150 });
+  assert.equal(anon.status, 401);
+  const { token } = await registerUser();
+  const res = await api().post('/api/fare/verify').set('Authorization', `Bearer ${token}`).send({ expectedFare: 100, actualFare: 150 });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.data.verdict, 'likely_overcharged');
+  assert.equal(res.body.data.differencePercent, 50);
+});

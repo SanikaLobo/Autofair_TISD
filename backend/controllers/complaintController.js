@@ -1,111 +1,82 @@
 const Complaint = require('../models/Complaint');
 const SosAlert = require('../models/SosAlert');
-const FareEstimate = require('../models/FareEstimate');
 const RideHistory = require('../models/RideHistory');
 const { StatusLog } = require('../models/Logs');
+const { getVerdict } = require('../utils/fare');
+
+// The form uses camelCase category ids; the database stores snake_case.
+const CATEGORY_MAP = {
+  rudeBehavior: 'rude_behavior',
+  verbalAbuse: 'verbal_abuse',
+  refusalToGo: 'refusal_to_go',
+  unsafeDriving: 'unsafe_driving',
+  routeManipulation: 'route_manipulation',
+  physicalThreat: 'physical_threat',
+  badAttitude: 'bad_attitude',
+  overcharging: 'overcharging',
+  harassment: 'harassment',
+  other: 'other',
+};
+const SAFETY_CATEGORIES = ['physical_threat', 'harassment', 'unsafe_driving'];
+
+// Priority is decided here, never trusted from the client.
+const decidePriority = (verdict, categories) => {
+  if (categories.some((c) => SAFETY_CATEGORIES.includes(c))) return 'high';
+  if (verdict === 'likely_overcharged') return 'high';
+  if (verdict === 'suspicious') return 'normal';
+  return 'low';
+};
 
 // @desc    Create a new complaint
-// @route   POST /api/complaints
+// @route   POST /api/complaints   (multipart: meterImage, images[], fields validated by schemas.complaint)
 // @access  Protected
 const createComplaint = async (req, res) => {
   try {
     const {
-      type, categories, description, meterImage, ocrValue, ocrConfidence,
-      isManuallyVerified, expectedFare, actualFare, difference, differencePercent,
-      verdict, location, route, autoPlate, images,
+      type, description, autoPlate, location, route,
+      expectedFare, actualFare, waitingMinutes, ocrValue, ocrConfidence, isManuallyVerified,
     } = req.body;
 
-    if (!type) {
-      return res.status(400).json({ success: false, message: 'Complaint type is required.' });
-    }
+    const categories = (req.body.categories || [])
+      .map((c) => CATEGORY_MAP[c] || c)
+      .filter((c) => Object.values(CATEGORY_MAP).includes(c));
 
-    // Map frontend camelCase to backend snake_case
-    const categoryMap = {
-      rudeBehavior: 'rude_behavior',
-      verbalAbuse: 'verbal_abuse',
-      refusalToGo: 'refusal_to_go',
-      unsafeDriving: 'unsafe_driving',
-      routeManipulation: 'route_manipulation',
-      physicalThreat: 'physical_threat',
-      badAttitude: 'bad_attitude',
-      overcharging: 'overcharging',
-      harassment: 'harassment',
-      other: 'other'
-    };
+    // Fare figures are recomputed on the server from the two fares the passenger confirmed
+    const fare = expectedFare && actualFare ? getVerdict(expectedFare, actualFare) : null;
 
-    let rawCategories = categories;
-    if (typeof categories === 'string') {
-      try {
-        rawCategories = JSON.parse(categories);
-      } catch (e) {
-        rawCategories = [categories];
-      }
-    }
-    
-    const parsedCategories = (Array.isArray(rawCategories) ? rawCategories : [])
-      .map(cat => categoryMap[cat] || cat);
-
-    let parsedLocation = location;
-    if (typeof location === 'string') {
-      try {
-        parsedLocation = JSON.parse(location);
-      } catch (e) {
-        parsedLocation = undefined;
-      }
-    }
-
-    let parsedRoute = route;
-    if (typeof route === 'string') {
-      try {
-        parsedRoute = JSON.parse(route);
-      } catch (e) {
-        parsedRoute = undefined;
-      }
-    }
-
-    const complaintData = {
+    const complaint = await Complaint.create({
       userId: req.user._id,
       type,
-      categories: Array.isArray(parsedCategories) ? parsedCategories : [],
+      categories,
       description,
-      meterImage: req.processedFile || meterImage,
-      images: req.processedFiles || images || [],
+      meterImage: req.processedFile,
+      images: req.processedFiles || [],
       ocrValue,
       ocrConfidence,
       isManuallyVerified,
-      expectedFare,
-      actualFare,
-      difference,
-      differencePercent,
-      verdict,
-      location: parsedLocation,
-      route: parsedRoute,
+      expectedFare: fare?.expectedFare,
+      actualFare: fare?.actualFare,
+      difference: fare?.difference,
+      differencePercent: fare?.differencePercent,
+      verdict: fare?.verdict ?? null,
+      waitingMinutes,
+      location,
+      route,
       autoPlate,
       status: 'pending',
-      priority: verdict === 'likely_overcharged' ? 'high' : 'normal',
-    };
-
-    console.log('Saving complaint with data:', { 
-      type, 
-      categories: complaintData.categories, 
-      hasMeterImage: !!complaintData.meterImage,
-      numImages: complaintData.images.length 
+      priority: decidePriority(fare?.verdict, categories),
     });
 
-    const complaint = await Complaint.create(complaintData);
-    console.log('Complaint created successfully:', complaint._id);
-
-    // Create ride history entry
     await RideHistory.create({
       userId: req.user._id,
       complaintId: complaint._id,
-      verdict,
+      verdict: complaint.verdict,
       route: route ? { pickup: route.pickup, dropoff: route.dropoff } : undefined,
       totalFare: actualFare,
-      meterReading: ocrValue,
+      meterReading: ocrValue ?? actualFare,
     });
 
-    // Emit socket event for real-time admin notification
+    // Real-time notification for admins
     const io = req.app.get('io');
     if (io) {
       io.to('admins').emit('new_complaint', {
@@ -119,14 +90,10 @@ const createComplaint = async (req, res) => {
       });
     }
 
-    return res.status(201).json({
-      success: true,
-      message: 'Complaint submitted successfully.',
-      data: { complaint },
-    });
+    return res.status(201).json({ success: true, message: 'Complaint submitted successfully.', data: { complaint } });
   } catch (error) {
     console.error('Create complaint error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to submit complaint.' });
+    return res.status(500).json({ success: false, message: 'Failed to submit complaint.', code: 'SERVER_ERROR' });
   }
 };
 

@@ -40,6 +40,7 @@ const complaintSchema = new mongoose.Schema({
   actualFare: { type: Number },
   difference: { type: Number },
   differencePercent: { type: Number },
+  waitingMinutes: { type: Number },
   verdict: {
     type: String,
     enum: ['fair', 'slightly_high', 'suspicious', 'likely_overcharged', null],

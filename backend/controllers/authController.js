@@ -33,7 +33,7 @@ const register = async (req, res) => {
     const user = await User.create({
       name: name.trim(),
       email: email.toLowerCase().trim(),
-      phone: phone?.trim(),
+      phone: phone || undefined,
       passwordHash: password,
       language: language || 'en',
       role: 'user',

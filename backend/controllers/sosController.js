@@ -6,13 +6,14 @@ const { StatusLog } = require('../models/Logs');
 // @access  Protected
 const createSOS = async (req, res) => {
   try {
-    const { location, batteryPercent, reason, reasonText } = req.body;
+    const { location, batteryPercent, reason, reasonText, clientId } = req.body;
 
-    if (!location || !location.lat || !location.lng) {
-      return res.status(400).json({
-        success: false,
-        message: 'Location coordinates are required for SOS.',
-      });
+    // A queued SOS retried after the network came back: return the one already stored
+    if (clientId) {
+      const existing = await SosAlert.findOne({ clientId, userId: req.user._id });
+      if (existing) {
+        return res.status(200).json({ success: true, message: 'SOS alert already received.', data: { sos: existing } });
+      }
     }
 
     const sos = await SosAlert.create({
@@ -21,6 +22,7 @@ const createSOS = async (req, res) => {
       batteryPercent,
       reason: reason || null,
       reasonText,
+      clientId,
     });
 
     // Emit high-priority socket event

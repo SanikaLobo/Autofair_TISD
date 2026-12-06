@@ -3,19 +3,19 @@ const User = require('../models/User');
 
 const protect = async (req, res, next) => {
   try {
+    // Mobile app: "Authorization: Bearer <token>". Web app: HttpOnly cookie.
     let token;
-
-    // Get token from cookie first, then Authorization header
-    if (req.cookies && req.cookies.autofair_token) {
-      token = req.cookies.autofair_token;
-    } else if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
+    if (req.headers.authorization?.startsWith('Bearer ')) {
       token = req.headers.authorization.split(' ')[1];
+    } else if (req.cookies?.autofair_token) {
+      token = req.cookies.autofair_token;
     }
 
     if (!token) {
       return res.status(401).json({
         success: false,
         message: 'Not authenticated. Please log in.',
+        code: 'UNAUTHENTICATED',
       });
     }
 
@@ -26,6 +26,7 @@ const protect = async (req, res, next) => {
       return res.status(401).json({
         success: false,
         message: 'User not found or account deactivated.',
+        code: 'UNAUTHENTICATED',
       });
     }
 
@@ -33,12 +34,12 @@ const protect = async (req, res, next) => {
     next();
   } catch (error) {
     if (error.name === 'JsonWebTokenError') {
-      return res.status(401).json({ success: false, message: 'Invalid token.' });
+      return res.status(401).json({ success: false, message: 'Invalid token.', code: 'UNAUTHENTICATED' });
     }
     if (error.name === 'TokenExpiredError') {
-      return res.status(401).json({ success: false, message: 'Token expired. Please log in again.' });
+      return res.status(401).json({ success: false, message: 'Token expired. Please log in again.', code: 'UNAUTHENTICATED' });
     }
-    return res.status(500).json({ success: false, message: 'Authentication error.' });
+    return res.status(500).json({ success: false, message: 'Authentication error.', code: 'SERVER_ERROR' });
   }
 };
 
@@ -48,6 +49,7 @@ const restrictTo = (...roles) => {
       return res.status(403).json({
         success: false,
         message: 'You do not have permission to perform this action.',
+        code: 'FORBIDDEN',
       });
     }
     next();

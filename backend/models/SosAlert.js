@@ -40,6 +40,7 @@ const sosAlertSchema = new mongoose.Schema({
   },
   resolvedAt: { type: Date },
   whatsappShared: { type: Boolean, default: false },
+  clientId: { type: String }, // idempotency key from the app's offline queue
 }, {
   timestamps: true,
 });
@@ -56,5 +57,6 @@ sosAlertSchema.pre('save', function (next) {
 sosAlertSchema.index({ userId: 1, createdAt: -1 });
 sosAlertSchema.index({ status: 1, priority: -1 });
 sosAlertSchema.index({ createdAt: -1 });
+sosAlertSchema.index({ clientId: 1 }, { unique: true, sparse: true });
 
 module.exports = mongoose.model('SosAlert', sosAlertSchema);

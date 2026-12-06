@@ -1,9 +1,11 @@
 const express = require('express');
-const router = express.Router();
 const { protect } = require('../middleware/auth');
+const { validate, schemas } = require('../middleware/validate');
 const { createSOS, getMySOS } = require('../controllers/sosController');
 
-router.post('/', protect, createSOS);
+const router = express.Router();
+
+router.post('/', protect, validate(schemas.sos), createSOS);
 router.get('/my', protect, getMySOS);
 
 module.exports = router;

@@ -1,34 +1,38 @@
 require('dotenv').config({ path: require('path').join(__dirname, '../.env') });
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 
+// Creates the first admin account. Credentials come from the environment,
+// never from the code: SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD (min 8 characters).
 const seedAdmin = async () => {
+  const email = (process.env.SEED_ADMIN_EMAIL || '').toLowerCase().trim();
+  const password = process.env.SEED_ADMIN_PASSWORD || '';
+
+  if (!email || password.length < 8) {
+    console.error('❌ Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD (min 8 characters) in backend/.env first.');
+    process.exit(1);
+  }
+
   try {
     await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/autofair');
     console.log('Connected to MongoDB');
 
-    // Check if admin already exists
-    const existing = await User.findOne({ email: 'admin@autofair.in' });
+    const existing = await User.findOne({ email });
     if (existing) {
       console.log('✅ Admin already exists:', existing.email);
       process.exit(0);
     }
 
-    const admin = await User.create({
+    await User.create({
       name: 'AutoFair Admin',
-      email: 'admin@autofair.in',
-      passwordHash: 'Admin@AutoFair2024',
+      email,
+      passwordHash: password, // hashed by the User model's pre-save hook
       role: 'admin',
       language: 'en',
       isActive: true,
     });
 
-    console.log('✅ Admin seeded successfully!');
-    console.log('   Email: admin@autofair.in');
-    console.log('   Password: Admin@AutoFair2024');
-    console.log('   Role: admin');
-
+    console.log(`✅ Admin created: ${email}`);
     process.exit(0);
   } catch (error) {
     console.error('❌ Seeding error:', error.message);

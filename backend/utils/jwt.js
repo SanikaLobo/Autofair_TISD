@@ -1,32 +1,30 @@
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'autofair-super-secret-key-change-in-production';
+const isProduction = process.env.NODE_ENV === 'production';
+
+// In production the server must not start without a real secret.
+// In development a fixed value is used so the app runs out of the box.
+if (!process.env.JWT_SECRET && isProduction) {
+  throw new Error('JWT_SECRET must be set when NODE_ENV=production.');
+}
+const JWT_SECRET = process.env.JWT_SECRET || 'autofair-dev-only-secret';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
-const signToken = (payload) => {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
-};
+const signToken = (payload) => jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
 
-const verifyToken = (token) => {
-  return jwt.verify(token, JWT_SECRET);
-};
+const verifyToken = (token) => jwt.verify(token, JWT_SECRET);
 
+// Sets the HttpOnly cookie used by the web app and returns the token,
+// which the mobile app stores securely and sends as "Authorization: Bearer".
 const createAndSendToken = (user, res) => {
-  const payload = {
-    id: user._id,
-    role: user.role,
-    email: user.email,
-  };
-  const token = signToken(payload);
+  const token = signToken({ id: user._id, role: user.role, email: user.email });
 
-  const cookieOptions = {
+  res.cookie('autofair_token', token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+    secure: isProduction,
+    sameSite: isProduction ? 'strict' : 'lax',
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-  };
-
-  res.cookie('autofair_token', token, cookieOptions);
+  });
 
   return token;
 };

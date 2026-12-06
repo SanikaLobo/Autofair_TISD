@@ -1,18 +1,23 @@
 const express = require('express');
-const router = express.Router();
+const rateLimit = require('express-rate-limit');
 const { register, login, logout, getMe } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
-const rateLimit = require('express-rate-limit');
+const { validate, schemas } = require('../middleware/validate');
 
+const router = express.Router();
+
+// Brute-force protection for login and register (override with AUTH_RATE_LIMIT)
 const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 1000, // Increased for dev testing
-  message: { success: false, message: 'Too many requests. Please try again in 15 minutes.' },
+  windowMs: 15 * 60 * 1000,
+  max: Number(process.env.AUTH_RATE_LIMIT) || (process.env.NODE_ENV === 'production' ? 20 : 200),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many attempts. Please try again in 15 minutes.', code: 'RATE_LIMITED' },
 });
 
-router.post('/register', authLimiter, register);
-router.post('/login', authLimiter, login);
-router.post('/logout', protect, logout);
+router.post('/register', authLimiter, validate(schemas.register), register);
+router.post('/login', authLimiter, validate(schemas.login), login);
+router.post('/logout', logout);
 router.get('/me', protect, getMe);
 
 module.exports = router;

@@ -240,7 +240,7 @@ Autofair_TISD/
 │   ├── 📂 utils/
 │   │   └── jwt.js                     # Token signing/verification + cookie options
 │   ├── server.js                      # App entry: Express + Socket.io setup
-│   ├── test_complaint.js              # API integration test script
+│   ├── tests/                         # API tests (node --test)
 │   ├── .env.example                   # Environment variable template
 │   └── package.json
 │
@@ -395,29 +395,19 @@ npm run dev
 
 ---
 
-### 5. Default Admin Credentials
+### 5. Admin Account
 
-After running `npm run seed` in the backend:
-
-```
-Email:    admin@autofair.in
-Password: Admin@AutoFair2024
-```
-
-> ⚠️ **Change this password immediately in production.** The seed script does nothing if the admin already exists.
+Set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `backend/.env`, then run `npm run seed` in `backend/`.
+The script does nothing if that admin already exists. No password is stored in the code.
 
 ---
 
-### 6. Run Integration Test
+### 6. Run the Tests
 
 ```bash
 cd backend
-node test_complaint.js
-# → Registers a test user (if needed), logs in, submits a complaint
-# → Prints the response
+npm test   # API tests on an in-memory MongoDB, plus a check that the app and server fare engines agree
 ```
-
-> ⚠️ The script needs the backend running and writes a test user and complaint to the connected database.
 
 ---
 
@@ -425,33 +415,18 @@ node test_complaint.js
 
 ### Backend — `backend/.env`
 
-```env
-# Server
-PORT=5001
-NODE_ENV=development
-
-# Database
-MONGODB_URI=mongodb://localhost:27017/autofair
-
-# Auth
-JWT_SECRET=your_super_secret_jwt_key_here
-JWT_EXPIRES_IN=7d
-
-# Frontend URL (for CORS)
-FRONTEND_URL=http://localhost:3000
-
-# Cloud OCR (get a free key at https://ocr.space/ocrapi)
-OCR_SPACE_API_KEY=your_ocr_space_key
-```
+See [`backend/.env.example`](backend/.env.example) for the full list with comments.
 
 | Variable | Notes |
 |---|---|
-| `PORT` | API port (default used in docs: `5001`) |
+| `PORT`, `HOST` | API port (default `5001`) and bind address (default `0.0.0.0`, so phones on the same network can reach it) |
 | `MONGODB_URI` | Falls back to `mongodb://localhost:27017/autofair` if unset |
-| `JWT_SECRET` | **Always set this.** If unset, the server falls back to a built-in development value |
+| `JWT_SECRET` | **Required in production**: the server refuses to start without it. Development uses a fixed dev-only value |
 | `JWT_EXPIRES_IN` | Token lifetime (default `7d`) |
-| `FRONTEND_URL` | Allowed CORS origin (`http://localhost:3000` is always allowed as well) |
-| `OCR_SPACE_API_KEY` | Required for the cloud OCR stage; if missing, `/api/ocr/scan` returns `503` and the app uses its on-device and offline stages |
+| `FRONTEND_URL`, `CORS_ORIGINS` | Allowed browser origins. The mobile app origins (`https://localhost`, `capacitor://localhost`) are always allowed |
+| `OCR_SPACE_API_KEY` | Optional cloud OCR stage; if missing, `/api/ocr/scan` returns `503` and the app uses its on-device and offline stages |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | First admin account for `npm run seed` |
+| `AUTH_RATE_LIMIT`, `GLOBAL_RATE_LIMIT`, `GEO_RATE_LIMIT` | Optional overrides for the rate limits |
 
 ### Frontend — `frontend/.env.local`
 
@@ -672,19 +647,17 @@ The app supports **3 languages** via `i18next` + `react-i18next`:
 
 ## 🧪 Testing
 
-### Integration Test (Backend API)
-
-The file `backend/test_complaint.js` runs a short lifecycle test:
-
-1. **Registers** a test user (`user@test.com`) if needed
-2. **Logs in** and retrieves the session cookie
-3. **Submits** a fare complaint via multipart form data
-4. **Prints** the response
+### Backend API tests
 
 ```bash
 cd backend
-node test_complaint.js
+npm test
 ```
+
+Runs on Node's built-in test runner with an in-memory MongoDB: auth (cookie and Bearer), fare rules and
+verdict boundaries, complaints (server-side verdict and priority), SOS (validation, retry de-duplication),
+map endpoints (with the routing fallback), the production `JWT_SECRET` check, and a parity check that
+`frontend/lib/fare.ts` and `backend/utils/fare.js` give identical results.
 
 ### Frontend Lint Check
 
