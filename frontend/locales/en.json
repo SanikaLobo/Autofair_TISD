@@ -1,8 +1,8 @@
 {
   "nav": {
     "home": "Home",
-    "estimateFare": "Estimate Fare",
-    "scanMeter": "Scan Meter",
+    "estimateFare": "Estimate fare",
+    "scanMeter": "Scan meter",
     "complaints": "Complaints",
     "profile": "Profile",
     "history": "History",
@@ -11,23 +11,34 @@
     "admin": "Admin Panel",
     "language": "Language",
     "fare": "Fare",
-    "scan": "Scan"
+    "scan": "Scan",
+    "checkFare": "Check fare",
+    "back": "Back"
   },
   "home": {
     "tagline": "Protecting Passengers from Auto Fare Fraud",
     "subtitle": "Estimate fares, scan meters, report overcharging",
     "getStarted": "Get Started",
     "quickActions": "Quick Actions",
-    "greeting": "Hi"
+    "greeting": "Hi",
+    "recent": "Recent",
+    "seeAll": "See all",
+    "tariff": "Official tariff",
+    "checkFareHint": "Before or during your ride",
+    "scanHint": "At the end of the ride",
+    "noRecent": "Your fare checks will appear here",
+    "first": "first 1.5 km",
+    "perKm": "per km after",
+    "night": "night, 12–5 am"
   },
   "fare": {
-    "title": "Estimate Fare",
+    "title": "Estimate fare",
     "pickup": "Pickup Location",
     "destination": "Destination",
     "pickupPlaceholder": "Enter pickup location",
     "destinationPlaceholder": "Enter destination",
     "detectLocation": "Detect My Location",
-    "calculate": "Calculate Fare",
+    "calculate": "Calculate fare",
     "baseFare": "Base Fare",
     "distanceCharge": "Distance Charge",
     "waitingCharge": "Waiting Charge",
@@ -41,11 +52,11 @@
     "departureTime": "Departure Time"
   },
   "scan": {
-    "title": "Scan Meter",
+    "title": "Scan meter",
     "subtitle": "Scan your meter reading after the ride ends",
-    "uploadImage": "Upload Image",
-    "takePhoto": "Take Photo",
-    "liveVideo": "Live Video Scan",
+    "uploadImage": "Upload a photo",
+    "takePhoto": "Take a photo",
+    "liveVideo": "Live scan",
     "scanning": "Scanning...",
     "detectedValue": "Detected Value",
     "confidence": "Confidence",
@@ -53,23 +64,27 @@
     "editValue": "Edit Value",
     "confirm": "Confirm Reading",
     "retake": "Retake",
-    "instructions": "Point camera at the meter display clearly"
+    "instructions": "Point camera at the meter display clearly",
+    "typeReading": "Type the meter reading",
+    "photoHint": "Best for most meters",
+    "readerNote": "The digits are read on your phone first, and online only if needed."
   },
   "verification": {
-    "title": "Fare Verification",
+    "title": "Fare check",
     "expectedFare": "Expected Fare",
-    "actualFare": "Scanned Fare",
+    "actualFare": "Meter fare",
     "difference": "Difference",
     "verdict": "Verdict",
     "fair": "Fair",
-    "slightlyHigh": "Slightly High",
+    "slightlyHigh": "Slightly high",
     "suspicious": "Suspicious",
-    "overcharged": "Likely Overcharged",
+    "overcharged": "Likely overcharged",
     "disclaimer": "This is an estimate-based comparison, not a legal determination",
-    "fileComplaint": "File Complaint",
+    "fileComplaint": "File a complaint",
     "downloadReceipt": "Download Receipt",
     "sendToRTO": "Send to RTO",
-    "shareWhatsApp": "Share on WhatsApp"
+    "shareWhatsApp": "Share on WhatsApp",
+    "whatToSay": "What to say to the driver"
   },
   "complaint": {
     "title": "File a Complaint",
@@ -213,5 +228,11 @@
     "minutes": "minutes",
     "darkMode": "Dark Mode",
     "lightMode": "Light Mode"
+  },
+  "flow": {
+    "route": "Route",
+    "meter": "Meter",
+    "result": "Result",
+    "next": "Next: check the meter"
   }
 }

@@ -22,20 +22,17 @@ export default function HistoryPage() {
   return (
     <div className="space-y-6 max-w-2xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div>
-        <h1 className="font-display text-3xl font-black uppercase mb-1">{t('history.title')}</h1>
-        <p className="text-black font-bold bg-white inline-block px-2 border-2 border-black shadow-neo-sm">
-          {t('home.subtitle')}
-        </p>
+        <h1 className="text-[28px] font-normal leading-tight mb-1">{t('history.title')}</h1>
       </div>
 
       {isLoading && <LoadingGrid />}
       {isError && <ErrorState onRetry={refetch} />}
 
       {!isLoading && !isError && history.length === 0 && (
-        <div className="neo-card p-12 bg-white text-center border-[3px] border-black shadow-[6px_6px_0px_0px_#000]">
-          <History className="w-16 h-16 mx-auto mb-4 text-black opacity-50" />
-          <h2 className="font-display font-black text-2xl uppercase mb-2">{t('history.empty')}</h2>
-          <p className="font-bold text-muted-foreground">{t('history.emptySubtitle')}</p>
+        <div className="card p-12 text-center">
+          <History className="w-16 h-16 mx-auto mb-4 text-foreground opacity-50" />
+          <h2 className="font-display font-semibold text-2xl mb-2">{t('history.empty')}</h2>
+          <p className="font-semibold text-muted-foreground">{t('history.emptySubtitle')}</p>
         </div>
       )}
 
@@ -65,20 +62,20 @@ export default function HistoryPage() {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.05 }}
-                className={`neo-card p-4 border-[3px] border-black ${bgClass} shadow-[4px_4px_0px_0px_#000] hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_#000] transition-all`}
+                className={`card p-4 ${bgClass} shadow-soft transition-all`}
               >
                 <div className="flex items-start gap-4">
-                  <div className="p-3 bg-white border-2 border-black shadow-neo-sm">
+                  <div className="p-3 bg-white rounded-2xl">
                     {icon}
                   </div>
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <span className="font-display font-black uppercase tracking-tight text-lg">
+                      <span className="font-display font-semibold text-lg">
                         {title}
                       </span>
                       {entry.verdict && (
-                        <span className={`px-2 py-0.5 border-2 border-black font-bold text-[10px] uppercase ${
+                        <span className={`px-2 py-0.5 border border-line rounded-xl font-semibold text-[10px] uppercase ${
                           entry.verdict === 'fair' ? 'bg-success text-black' :
                           entry.verdict === 'slightly_high' ? 'bg-warning text-black' :
                           'bg-danger text-white'
@@ -89,7 +86,7 @@ export default function HistoryPage() {
                     </div>
 
                     {(entry.route?.pickup || entry.route?.dropoff) && (
-                      <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground truncate mb-2">
+                      <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground truncate mb-2">
                         <span>{entry.route.pickup || '?'}</span>
                         <ArrowRight className="w-4 h-4 flex-shrink-0" />
                         <span>{entry.route.dropoff || '?'}</span>
@@ -98,14 +95,14 @@ export default function HistoryPage() {
 
                     <div className="flex items-center gap-4 mt-2">
                       {entry.totalFare && (
-                        <span className="font-black text-black bg-white px-2 py-0.5 border-2 border-black">
+                        <span className="font-semibold text-foreground bg-white px-2 py-0.5 border border-line rounded-xl">
                           ₹{entry.totalFare}
                         </span>
                       )}
                       {entry.complaintId?.status && (
                         <StatusBadge status={entry.complaintId.status} />
                       )}
-                      <span className="text-xs font-bold text-muted-foreground ml-auto">
+                      <span className="text-xs font-semibold text-muted-foreground ml-auto">
                         {format(new Date(entry.createdAt), 'dd MMM yy, hh:mm a')}
                       </span>
                     </div>

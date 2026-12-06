@@ -88,14 +88,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <div className="min-h-screen bg-background flex font-sans">
       {/* Admin Sidebar - Desktop */}
-      <aside className="hidden lg:flex flex-col fixed left-0 top-0 h-full w-64 bg-black text-white border-r-[4px] border-black z-40 shadow-[4px_0_0_0_#000]">
+      <aside className="hidden lg:flex flex-col fixed left-0 top-0 h-full w-64 bg-ink text-white border-r border-line z-40 shadow-soft">
         <div className="flex items-center gap-3 p-6 border-b-4 border-white/20">
           <div className="w-10 h-10 bg-danger border-2 border-white flex items-center justify-center">
             <ShieldAlert className="w-6 h-6 text-white" />
           </div>
           <div>
-            <span className="font-display font-black text-xl tracking-wider uppercase">AutoFair</span>
-            <p className="text-xs font-bold text-danger uppercase">{t('admin.portal')}</p>
+            <span className="font-display font-semibold text-xl">AutoFair</span>
+            <p className="text-xs font-semibold text-danger uppercase">{t('admin.portal')}</p>
           </div>
         </div>
 
@@ -108,10 +108,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-3 px-4 py-3 font-bold uppercase transition-all ${
+                className={`flex items-center gap-3 px-4 py-3 font-semibold uppercase transition-all ${
                   isActive
-                    ? 'bg-primary text-black border-2 border-primary translate-x-2'
-                    : 'text-white hover:bg-white/10 border-2 border-transparent hover:border-white/20'
+                  ? 'bg-primary text-black border-2 border-primary translate-x-2'
+                  : 'text-white hover:bg-white/10 border-2 border-transparent hover:border-white/20'
                 }`}
               >
                 <item.icon className="w-5 h-5" />
@@ -126,12 +126,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
              <LanguageSwitcher />
           </div>
           <div className="bg-white/10 p-3 border-2 border-white/20">
-            <p className="text-xs font-black uppercase truncate text-primary">{user.name}</p>
+            <p className="text-xs font-semibold uppercase truncate text-primary">{user.name}</p>
             <p className="text-[10px] font-medium truncate opacity-70">{user.email}</p>
           </div>
           <button
             onClick={handleLogout}
-            className="flex items-center justify-center gap-2 w-full py-3 bg-danger border-2 border-danger font-bold uppercase text-sm hover:bg-red-700 transition-colors shadow-[2px_2px_0_0px_rgba(255,255,255,0.3)]"
+            className="flex items-center justify-center gap-2 w-full py-3 bg-danger border-2 border-danger font-semibold uppercase text-sm hover:bg-red-700 transition-colors shadow-soft"
           >
             <LogOut className="w-4 h-4" />
             {t('nav.logout')}
@@ -140,10 +140,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </aside>
 
       {/* Mobile Header */}
-      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-black text-white border-b-4 border-black px-4 py-3 flex items-center justify-between">
+      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-ink text-white border-b-4 border-line px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <ShieldAlert className="w-6 h-6 text-danger" />
-          <span className="font-display font-black text-lg uppercase tracking-wider">{t('admin.portal')}</span>
+          <span className="font-display font-semibold text-lg">{t('admin.portal')}</span>
         </div>
         <button onClick={() => setMenuOpen(!menuOpen)} className="p-1 border-2 border-white">
           {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -152,7 +152,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Mobile Menu */}
       {menuOpen && (
-        <div className="lg:hidden fixed inset-0 z-40 bg-black pt-20 px-4 flex flex-col">
+        <div className="lg:hidden fixed inset-0 z-40 bg-ink pt-20 px-4 flex flex-col">
           <div className="mb-6 flex justify-center">
             <LanguageSwitcher />
           </div>
@@ -162,13 +162,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 key={item.href}
                 href={item.href}
                 onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-3 px-4 py-4 bg-white/5 border-2 border-white/20 text-white font-bold uppercase text-sm"
+                className="flex items-center gap-3 px-4 py-4 bg-white/5 border-2 border-white/20 text-white font-semibold uppercase text-sm"
               >
                 <item.icon className="w-5 h-5" />
                 {item.label}
               </Link>
             ))}
-            <button onClick={handleLogout} className="w-full mt-4 py-4 bg-danger text-white border-2 border-danger font-bold uppercase text-sm flex items-center justify-center gap-2">
+            <button onClick={handleLogout} className="w-full mt-4 py-4 bg-danger text-white border-2 border-danger font-semibold uppercase text-sm flex items-center justify-center gap-2">
               <LogOut className="w-5 h-5" />
               {t('nav.logout')}
             </button>
@@ -178,7 +178,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Main Content */}
       <main className="lg:ml-64 flex-1 bg-background min-h-screen relative overflow-x-hidden">
-        <div className="absolute inset-0 bg-grid-pattern opacity-50 pointer-events-none" />
+        <div className="absolute inset-0 opacity-50 pointer-events-none" />
         <div className="max-w-7xl mx-auto px-6 pt-24 lg:pt-8 pb-12 relative z-10">
           {children}
         </div>

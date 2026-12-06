@@ -223,24 +223,21 @@ export default function NewComplaintPage() {
   return (
     <div className="space-y-6 max-w-2xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div>
-        <h1 className="font-display text-3xl font-black uppercase mb-1">{t('complaint.title')}</h1>
-        <p className="text-black font-bold bg-white inline-block px-2 border-2 border-black shadow-neo-sm">
-          {t('home.subtitle')}
-        </p>
+        <h1 className="text-[28px] font-normal leading-tight mb-1">{t('complaint.title')}</h1>
       </div>
 
       {/* Step 1: Evidence */}
-      <div className="neo-card p-6 bg-white border-[3px] border-black">
-        <h2 className="section-label text-xl mb-4">1. Attach Evidence</h2>
+      <div className="card p-6">
+        <h2 className="section-label mb-4">1. Attach Evidence</h2>
         
         <div className="grid grid-cols-2 gap-4 mb-6">
-          <button onClick={startCamera} className="btn-primary h-24 flex-col bg-warning text-black border-black shadow-neo-sm">
+          <button onClick={startCamera} className="btn-primary h-24 flex-col bg-warning text-foreground border-line shadow-soft">
             <Camera className="w-8 h-8" />
-            <span className="text-xs font-black uppercase mt-2">{t('scan.takePhoto')}</span>
+            <span className="text-xs font-semibold uppercase mt-2">{t('scan.takePhoto')}</span>
           </button>
-          <button onClick={() => fileInputRef.current?.click()} className="btn-ghost h-24 flex-col border-black shadow-neo-sm">
+          <button onClick={() => fileInputRef.current?.click()} className="btn-ghost h-24 flex-col border-line shadow-soft">
             <Upload className="w-8 h-8" />
-            <span className="text-xs font-black uppercase mt-2">{t('scan.uploadImage')}</span>
+            <span className="text-xs font-semibold uppercase mt-2">{t('scan.uploadImage')}</span>
           </button>
           <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileUpload} />
         </div>
@@ -248,9 +245,9 @@ export default function NewComplaintPage() {
         {/* Evidence Preview */}
         <div className="space-y-3">
           {imagePreviews.map((prev, i) => (
-            <div key={i} className="flex items-center gap-4 p-3 border-2 border-black bg-surface-2 relative">
+            <div key={i} className="flex items-center gap-4 p-3 border border-line rounded-xl bg-surface-2 relative">
               {/* eslint-disable-next-line @next/next/no-img-element -- local data URL preview; next/image cannot optimise it */}
-              <img src={prev} alt={`Evidence ${i + 1}: ${imageLabels[i]}`} className="w-16 h-16 object-cover border-2 border-black" />
+              <img src={prev} alt={`Evidence ${i + 1}: ${imageLabels[i]}`} className="w-16 h-16 object-cover border border-line rounded-xl" />
               <div className="flex-1">
                 <select 
                   value={imageLabels[i]} 
@@ -259,7 +256,7 @@ export default function NewComplaintPage() {
                     newLabels[i] = e.target.value as EvidenceLabel;
                     setImageLabels(newLabels);
                   }}
-                  className="bg-transparent font-bold uppercase text-xs focus:outline-none"
+                  className="bg-transparent font-semibold uppercase text-xs focus:outline-none"
                 >
                   <option>Meter Reading</option>
                   <option>Auto Plate</option>
@@ -275,8 +272,8 @@ export default function NewComplaintPage() {
       </div>
 
       {/* Step 2: Details */}
-      <div className="neo-card p-6 bg-white border-[3px] border-black">
-        <h2 className="section-label text-xl mb-4">2. View Details</h2>
+      <div className="card p-6">
+        <h2 className="section-label mb-4">2. View Details</h2>
 
         <div className="space-y-6">
           {/* Complaint Type */}
@@ -287,8 +284,8 @@ export default function NewComplaintPage() {
                 <button
                   key={t_}
                   onClick={() => setType(t_)}
-                  className={`flex-1 py-3 border-[3px] border-black font-bold uppercase transition-all ${
-                    type === t_ ? 'bg-black text-white shadow-none translate-y-[2px] translate-x-[2px]' : 'bg-surface hover:bg-surface-2 shadow-neo-sm'
+                  className={`flex-1 py-3 border border-line rounded-xl font-semibold uppercase transition-all ${
+                    type === t_ ? 'bg-ink text-white shadow-none' : 'bg-surface hover:bg-surface-2 shadow-soft'
                   }`}
                 >
                   {t_ === 'fare' ? 'Fare Dispute' : 'Misconduct'}
@@ -298,29 +295,29 @@ export default function NewComplaintPage() {
           </div>
 
           {verdictResult && (
-            <div className={`${verdictResult.isOvercharged ? 'bg-danger' : 'bg-success'} text-white p-4 border-[3px] border-black shadow-neo`}>
-              <p className="font-black uppercase mb-2">
+            <div className={`${verdictResult.isOvercharged ? 'bg-danger' : 'bg-success'} text-white p-4 rounded-2xl`}>
+              <p className="font-semibold uppercase mb-2">
                 {t(`verification.${verdictResult.verdict === 'fair' ? 'fair' : 
                    verdictResult.verdict === 'slightly_high' ? 'slightlyHigh' : 
                    verdictResult.verdict === 'suspicious' ? 'suspicious' : 'overcharged'}`)}
               </p>
               <div className="grid grid-cols-2 gap-4">
-                <div><p className="text-xs font-bold opacity-80">{t('verification.expectedFare')}</p><p className="font-display text-2xl font-black">₹{estimatedFare}</p></div>
-                <div><p className="text-xs font-bold opacity-80">{t('verification.actualFare')}</p><p className="font-display text-2xl font-black">₹{meterReading}</p></div>
+                <div><p className="text-xs font-semibold opacity-80">{t('verification.expectedFare')}</p><p className="font-display text-2xl font-semibold">₹{estimatedFare}</p></div>
+                <div><p className="text-xs font-semibold opacity-80">{t('verification.actualFare')}</p><p className="font-display text-2xl font-semibold">₹{meterReading}</p></div>
               </div>
             </div>
           )}
 
           <div>
             <p className="section-label">{t('complaint.type')} *</p>
-            {errors.categories && <p className="text-xs font-bold text-danger mb-2">{errors.categories}</p>}
+            {errors.categories && <p className="text-xs font-semibold text-danger mb-2">{errors.categories}</p>}
             <div className="flex flex-wrap gap-2">
               {CATEGORIES.map((cat) => (
                 <button
                   key={cat}
                   onClick={() => toggleCategory(cat)}
                   aria-pressed={categories.includes(cat)}
-                  className={`min-h-11 px-3 py-2 text-xs font-bold uppercase border-2 border-black transition-all ${
+                  className={`min-h-11 px-3 py-2 text-xs font-semibold uppercase border border-line rounded-xl transition-all ${
                     categories.includes(cat) ? 'bg-primary text-black' : 'bg-white hover:bg-surface-2'
                   }`}
                 >
@@ -336,7 +333,7 @@ export default function NewComplaintPage() {
               value={autoPlate}
               onChange={(e) => setAutoPlate(e.target.value.toUpperCase())}
               placeholder="e.g. MH 02 AB 1234"
-              className={`input-neo ${errors.autoPlate ? 'border-danger' : ''}`}
+              className={`field ${errors.autoPlate ? 'border-danger' : ''}`}
             />
           </div>
 
@@ -345,7 +342,7 @@ export default function NewComplaintPage() {
             <textarea 
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className={`input-neo min-h-[120px] py-3 ${errors.description ? 'border-danger' : ''}`}
+              className={`field min-h-[120px] py-3 ${errors.description ? 'border-danger' : ''}`}
               placeholder="Describe what happened..."
             />
           </div>
@@ -353,7 +350,7 @@ export default function NewComplaintPage() {
           <div>
             <button 
               onClick={captureLocation}
-              className={`w-full py-3 border-[3px] border-black font-bold uppercase flex items-center justify-center gap-2 transition-all ${
+              className={`w-full py-3 border border-line rounded-xl font-semibold uppercase flex items-center justify-center gap-2 transition-all ${
                 locationCaptured ? 'bg-success text-black' : 'bg-white hover:bg-surface-2'
               }`}
             >
@@ -367,7 +364,7 @@ export default function NewComplaintPage() {
       <button 
         onClick={handleSubmit}
         disabled={isLoading}
-        className="btn-primary w-full h-16 text-xl shadow-[4px_4px_0px_0px_#000]"
+        className="btn-primary w-full h-16 text-xl shadow-soft"
       >
         <FileText className="w-6 h-6 mr-2" />
         {isLoading ? t('complaint.submitting') : 'SUBMIT COMPLAINT'}
@@ -376,14 +373,14 @@ export default function NewComplaintPage() {
       {/* Camera Modal */}
       <AnimatePresence>
         {showCamera && (
-          <div className="fixed inset-0 z-[100] bg-black flex flex-col">
+          <div className="fixed inset-0 z-[100] bg-ink flex flex-col">
             <div className="flex-1 relative flex items-center justify-center">
               <video ref={cameraRef} autoPlay playsInline className="w-full h-full object-cover" />
               <button onClick={stopCamera} className="absolute top-4 right-4 p-2 bg-white/20 rounded-full">
                 <X className="w-6 h-6 text-white" />
               </button>
             </div>
-            <div className="p-8 bg-black flex justify-center">
+            <div className="p-8 bg-ink flex justify-center">
               <button 
                 onClick={capturePhoto}
                 className="w-20 h-20 bg-white rounded-full border-[6px] border-white/30 flex items-center justify-center"

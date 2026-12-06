@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Camera, Upload, Check, Zap, Info, ChevronRight, Video, Clock } from 'lucide-react';
+import { Camera, Upload, Check, Zap, Info, ChevronRight, Video, Clock, Keyboard } from 'lucide-react';
 import { useFareStore } from '@/store';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -14,9 +14,9 @@ import { decodeSevenSegment } from '@/lib/sevenSegment';
 // ─────────────────────────────────────────────────────────────
 
 /**
- * Crop the center region of a canvas (where meter digits typically live).
- * Returns a new offscreen canvas with just that region, scaled up 2×.
- */
+  * Crop the center region of a canvas (where meter digits typically live).
+    * Returns a new offscreen canvas with just that region, scaled up 2×.
+      */
 const extractROI = (source: HTMLCanvasElement): HTMLCanvasElement => {
   const { width, height } = source;
 
@@ -36,8 +36,8 @@ const extractROI = (source: HTMLCanvasElement): HTMLCanvasElement => {
 };
 
 /**
- * Full pre-processing: ROI crop only (OCR.space works best on raw RGB images)
- */
+  * Full pre-processing: ROI crop only (OCR.space works best on raw RGB images)
+    */
 const preprocessFrame = (video: HTMLVideoElement): string => {
   const raw = document.createElement('canvas');
   raw.width = video.videoWidth || 640;
@@ -49,8 +49,8 @@ const preprocessFrame = (video: HTMLVideoElement): string => {
 };
 
 /**
- * Pre-process an uploaded/captured image dataURL
- */
+  * Pre-process an uploaded/captured image dataURL
+    */
 const preprocessImage = (dataUrl: string): Promise<string> => {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -77,6 +77,7 @@ import { ocrApi } from '@/lib/api';
 import { IS_MOBILE_BUILD } from '@/lib/platform';
 import { extractFareFromText } from '@/lib/meterText';
 import { waitingChargeFor } from '@/lib/fare';
+import { FlowSteps } from '@/components/shared/FlowSteps';
 
 type OCRResult = { extracted: number | null; conf: number; rawText: string; error?: string; engine?: 'sevenseg' | 'ocrspace' | 'tesseract' };
 
@@ -199,6 +200,7 @@ export default function ScanPage() {
   const [confidence, setConfidence] = useState<number>(0);
   const [rawText, setRawText] = useState('');
   const [isManualConfirmed, setIsManualConfirmed] = useState(false);
+  const [typedOnly, setTypedOnly] = useState(false); // passenger chose to type the reading, no photo
   const [manualValue, setManualValue] = useState('');
   const [waitingManual, setWaitingManual] = useState('');
   const [ocrError, setOcrError] = useState<string | null>(null);
@@ -394,8 +396,20 @@ export default function ScanPage() {
   const finalReading = isManualConfirmed ? parseFloat(manualValue) : ocrResult;
   const isLowConfidence = confidence < 60 || finalReading === null;
 
+  const chooseOtherWay = (way: 'live' | 'upload' | 'type') => {
+    if (way === 'live') startCamera(true);
+    else if (way === 'upload') fileInputRef.current?.click();
+    else {
+      setTypedOnly(true);
+      setOcrResult(null);
+      setConfidence(0);
+      setMode('result');
+    }
+  };
+
   const resetAll = () => {
     setMode('idle');
+    setTypedOnly(false);
     setOcrError(null);
     setIsManualConfirmed(false);
     setManualValue('');
@@ -407,10 +421,11 @@ export default function ScanPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="space-y-5 max-w-xl mx-auto animate-in fade-in slide-in-from-bottom-2 duration-300">
       <div>
-        <h1 className="font-display text-3xl font-black uppercase mb-1">{t('scan.title')}</h1>
-        <p className="text-black font-bold bg-white inline-block px-2 border-2 border-black shadow-neo-sm">
+        <FlowSteps step={2} />
+        <h1 className="text-[28px] font-normal leading-tight mb-1 mt-4">{t('scan.title')}</h1>
+        <p className="text-sm text-muted-foreground">
           {t('scan.subtitle')}
         </p>
       </div>
@@ -419,32 +434,39 @@ export default function ScanPage() {
         {/* ─── IDLE MODE ─────────────────────────────────── */}
         {mode === 'idle' && (
           <motion.div key="idle" className="space-y-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <button onClick={() => fileInputRef.current?.click()} className="neo-card p-6 bg-white border-[3px] border-black flex flex-col items-center group hover:-translate-y-1 transition-transform">
-                <Upload className="w-8 h-8 mb-3 text-black" />
-                <span className="font-bold uppercase text-sm">{t('scan.uploadImage')}</span>
-              </button>
+            {/* Main way: a photo of the meter */}
+            <button onClick={() => startCamera(false)} className="card-dark w-full p-5 flex items-center gap-4 text-left active:scale-[0.98] transition-transform">
+              <span className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center shrink-0">
+                <Camera className="w-6 h-6" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-lg font-semibold text-primary">{t('scan.takePhoto')}</span>
+                <span className="block text-xs text-white/60">{t('scan.photoHint')}</span>
+              </span>
+              <ChevronRight className="w-5 h-5 ml-auto text-white/50 shrink-0" aria-hidden="true" />
+            </button>
 
-              <button onClick={() => startCamera(false)} className="neo-card p-6 bg-info text-white border-[3px] border-black flex flex-col items-center group hover:-translate-y-1 transition-transform">
-                <Camera className="w-8 h-8 mb-3 text-white" />
-                <span className="font-bold uppercase text-sm">{t('scan.takePhoto')}</span>
-              </button>
-
-              <button onClick={() => startCamera(true)} className="neo-card p-6 bg-success border-[3px] border-black flex flex-col items-center group hover:-translate-y-1 transition-transform">
-                <Video className="w-8 h-8 mb-3 text-black" />
-                <span className="font-bold uppercase text-sm">{t('scan.liveVideo')}</span>
-              </button>
+            {/* Other ways */}
+            <div className="card divide-y divide-line px-2">
+              {([
+                { way: 'live', icon: Video, label: t('scan.liveVideo') },
+                { way: 'upload', icon: Upload, label: t('scan.uploadImage') },
+                { way: 'type', icon: Keyboard, label: t('scan.typeReading') },
+              ] as const).map((option) => (
+                <button key={option.way} onClick={() => chooseOtherWay(option.way)} className="w-full flex items-center gap-3 px-3 min-h-14 text-left">
+                  <span className="w-9 h-9 rounded-full bg-surface-2 flex items-center justify-center shrink-0">
+                    <option.icon className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <span className="text-sm font-medium">{option.label}</span>
+                  <ChevronRight className="w-4 h-4 ml-auto text-muted-foreground" aria-hidden="true" />
+                </button>
+              ))}
             </div>
 
-            <div className="bg-white border-[3px] border-black p-4">
-              <p className="font-bold text-sm uppercase flex items-center gap-2">
-                <Zap className="w-4 h-4 text-success" />
-                ✅ Reader ready: on-device digit reader, OCR.space Engine 2 and offline fallback
-              </p>
-              <p className="text-xs font-bold text-muted-foreground mt-1">
-                Meter digits are read on your device first; if that fails, OCR.space Engine 2 (cloud) and then offline OCR are used.
-              </p>
-            </div>
+            <p className="text-xs text-muted-foreground flex gap-2">
+              <Zap className="w-4 h-4 shrink-0" aria-hidden="true" />
+              {t('scan.readerNote')}
+            </p>
 
             <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileUpload} />
           </motion.div>
@@ -452,7 +474,7 @@ export default function ScanPage() {
 
         {/* ─── CAMERA MODES ──────────────────────────────── */}
         {mode === 'photo' && (
-          <motion.div key="camera" className="neo-card p-0 overflow-hidden bg-black border-[3px] border-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div key="camera" className="card p-0 overflow-hidden bg-ink" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             {/* The whole camera frame at its own shape, so the green box marks exactly the area that is read */}
             {/* Capped at 55% of the screen height so the buttons stay in view; the box hugs the video */}
             <div className="relative overflow-hidden w-fit mx-auto">
@@ -463,24 +485,24 @@ export default function ScanPage() {
                   className="border-4 border-success rounded-md"
                   style={{ width: '72%', height: '45%', boxShadow: '0 0 0 4000px rgba(0,0,0,0.55)' }}
                 >
-                  <div className="absolute top-2 left-2 text-success font-mono font-bold text-xs bg-black/70 px-2 py-0.5 rounded">
-                    📍 AIM METER SCREEN HERE
+                  <div className="absolute top-2 left-2 text-success font-mono font-semibold text-xs bg-black/70 px-2 py-0.5 rounded">
+                    Aim at the meter
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Buttons sit below the picture so they never cover the meter */}
-            <div className="flex gap-3 p-3 bg-white border-t-[3px] border-black">
-              <button onClick={() => { stopCamera(); setMode('idle'); }} className="btn-ghost flex-1 bg-white border-[3px] border-black uppercase font-bold">
+            <div className="flex gap-3 p-3 bg-surface">
+              <button onClick={() => { stopCamera(); setMode('idle'); }} className="btn-ghost flex-1">
                 {t('common.cancel')}
               </button>
               {torchSupported && (
-                <button onClick={toggleTorch} className="btn-ghost bg-white border-[3px] border-black uppercase font-bold px-3" aria-pressed={torchOn}>
+                <button onClick={toggleTorch} className="btn-ghost px-3" aria-pressed={torchOn}>
                   🔦 {torchOn ? 'Flash on' : 'Flash'}
                 </button>
               )}
-              <button onClick={capturePhoto} className="btn-primary flex-1">
+              <button onClick={capturePhoto} className="btn-dark flex-1">
                 {t('scan.takePhoto')}
               </button>
             </div>
@@ -490,22 +512,22 @@ export default function ScanPage() {
         {/* ─── LIVE SCAN MODE ──────────────────────────────── */}
         {mode === 'live' && (
           <motion.div key="live" className="space-y-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <div className="relative w-full max-w-md mx-auto neo-card overflow-hidden bg-black aspect-[3/4] md:aspect-video flex items-center justify-center border-[3px] border-black shadow-[8px_8px_0px_0px_#000]">
+            <div className="relative w-full max-w-md mx-auto card overflow-hidden bg-ink aspect-[3/4] md:aspect-video flex items-center justify-center">
               <video ref={cameraRef} autoPlay playsInline className="w-full h-full object-cover" />
-              <div className="absolute top-2 left-2 text-success font-mono font-bold text-xs bg-black/70 px-2 py-0.5 rounded">
+              <div className="absolute top-2 left-2 text-success font-mono font-semibold text-xs bg-black/70 px-2 py-0.5 rounded">
                 Reading… {liveProgress}/{REQUIRED_CONSECUTIVE_FRAMES} matching frames
               </div>
               {torchSupported && (
-                <button onClick={toggleTorch} className="absolute top-2 right-2 bg-white border-[3px] border-black px-2 py-1 text-xs font-bold uppercase" aria-pressed={torchOn}>
+                <button onClick={toggleTorch} className="absolute top-2 right-2 bg-surface rounded-full px-3 py-1.5 text-xs font-semibold" aria-pressed={torchOn}>
                   🔦 {torchOn ? 'Flash on' : 'Flash'}
                 </button>
               )}
-              <div className="absolute inset-0 border-[6px] border-black/30 pointer-events-none">
-                <div className="absolute top-[28%] left-[14%] w-[72%] h-[45%] border-4 border-dashed border-success/70 bg-success/10 backdrop-blur-[1px]" />
+              <div className="absolute inset-0 pointer-events-none">
+                <div className="absolute top-[28%] left-[14%] w-[72%] h-[45%] border-4 border-dashed border-primary/80 rounded-xl" />
               </div>
             </div>
             <div className="flex gap-4">
-              <button onClick={resetAll} className="btn-ghost flex-1 border-[3px] border-black uppercase font-bold text-black">
+              <button onClick={resetAll} className="btn-ghost flex-1">
                 {t('common.cancel')}
               </button>
               <button 
@@ -534,9 +556,9 @@ export default function ScanPage() {
                     setMode('live');
                   }
                 }}
-                className="btn-success flex-[2] text-lg py-4 border-[3px] border-black shadow-[4px_4px_0px_0px_#000] uppercase font-black tracking-wider flex items-center justify-center gap-2"
+                className="btn-dark flex-[2]"
               >
-                <Camera className="w-6 h-6" /> SCAN METER
+                <Camera className="w-5 h-5" /> {t('scan.title')}
               </button>
             </div>
           </motion.div>
@@ -546,27 +568,28 @@ export default function ScanPage() {
         {mode === 'result' && (
           <motion.div key="result" className="space-y-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             {processing ? (
-              <div className="neo-card p-12 bg-white flex flex-col items-center border-[3px] border-black shadow-[6px_6px_0px_0px_#000]">
+              <div className="card p-12 flex flex-col items-center text-center">
                 <Zap className="w-12 h-12 text-primary animate-pulse mb-4" />
-                <h2 className="font-display font-black text-2xl uppercase">{t('scan.scanning')}</h2>
-                <p className="font-bold text-muted-foreground">Running OCR.space AI...</p>
-                <div className="mt-4 w-full bg-gray-200 rounded-full h-2 border-2 border-black overflow-hidden">
+                <h2 className="text-2xl font-normal">{t('scan.scanning')}</h2>
+                <p className="text-sm text-muted-foreground">Reading the digits…</p>
+                <div className="mt-4 w-full bg-surface-2 rounded-full h-2 overflow-hidden">
                   <div className="bg-primary h-2 rounded-full animate-pulse w-3/4" />
                 </div>
               </div>
             ) : (
-              <div className="neo-card p-6 bg-white border-[3px] border-black shadow-[6px_6px_0px_0px_#000]">
-                <div className="flex justify-between items-center mb-6">
-                  <span className="font-display font-black text-xl uppercase">{t('scan.detectedValue')}</span>
-                  <span className={`badge-neo ${confidence >= 60 ? 'badge-green' : 'badge-red'}`}>
+              <div className="card p-5 sm:p-6">
+                {!typedOnly && (<>
+                <div className="flex justify-between items-center mb-4">
+                  <span className="section-label mb-0">{t('scan.detectedValue')}</span>
+                  <span className={`pill ${confidence >= 60 ? 'pill-green' : 'pill-red'}`}>
                     {t('scan.confidence')}: {Math.round(confidence)}%
                   </span>
                 </div>
 
-                <div className="bg-black rounded-lg p-6 flex justify-center mb-6 border-4 border-gray-800 shadow-inner relative overflow-hidden">
+                <div className="bg-ink rounded-2xl p-6 flex justify-center mb-5 relative overflow-hidden">
                   <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[length:100%_4px] pointer-events-none" />
                   <span
-                    className="font-mono text-5xl md:text-7xl font-bold text-red-500 drop-shadow-[0_0_10px_rgba(239,68,68,0.8)] tracking-widest z-10"
+                    className="font-mono text-5xl md:text-7xl font-semibold text-primary z-10"
                     style={{ fontFamily: 'JetBrains Mono, monospace' }}
                   >
                     {finalReading !== null ? finalReading.toFixed(2) : '---.-'}
@@ -574,21 +597,22 @@ export default function ScanPage() {
                 </div>
 
                 {rawText && (
-                  <div className="bg-gray-100 border-2 border-black p-2 mb-4 font-mono text-xs text-black overflow-x-auto">
-                    <span className="font-bold text-black">OCR RAW:</span> {rawText.trim() || '(empty)'}
+                  <div className="rounded-xl bg-surface-2 p-2 mb-4 font-mono text-xs text-muted-foreground overflow-x-auto">
+                    Read: {rawText.trim() || '(empty)'}
                   </div>
                 )}
+                </>)}
 
                 {ocrError && (
-                  <div className="bg-danger/10 border-[3px] border-danger p-3 mb-4">
-                    <p className="font-bold text-danger text-sm uppercase">{ocrError}</p>
+                  <div className="rounded-2xl bg-danger/10 p-3 mb-4">
+                    <p className="text-danger text-sm">{ocrError}</p>
                   </div>
                 )}
 
                 {(isLowConfidence && !isManualConfirmed) && (
-                  <div className="bg-warning p-4 border-[3px] border-black mb-6">
-                    <p className="font-bold text-black uppercase mb-2 flex items-center gap-2">
-                      <Info className="w-5 h-5" /> {t('scan.confirmManually')}
+                  <div className="rounded-2xl bg-primary/35 p-4 mb-4">
+                    <p className="font-medium mb-2 flex items-center gap-2">
+                      <Info className="w-5 h-5" /> {typedOnly ? t('scan.typeReading') : t('scan.confirmManually')}
                     </p>
                     <div className="flex gap-2">
                       <input
@@ -596,17 +620,26 @@ export default function ScanPage() {
                         value={manualValue}
                         onChange={(e) => setManualValue(e.target.value)}
                         placeholder="Enter meter fare (₹)"
-                        className="input-neo bg-white"
+                        inputMode="decimal"
+                        autoFocus={typedOnly}
+                        className="field bg-surface"
                       />
-                      <button onClick={handleManualConfirm} className="btn-primary w-24">
+                      <button onClick={handleManualConfirm} className="btn-dark w-20 shrink-0" aria-label={t('common.confirm')}>
                         <Check className="w-5 h-5" />
                       </button>
                     </div>
                   </div>
                 )}
 
-                <div className="bg-surface border-[3px] border-black p-4 mb-4">
-                  <p className="font-bold text-black uppercase mb-2 flex items-center gap-2">
+                {typedOnly && isManualConfirmed && finalReading !== null && (
+                  <button onClick={() => setIsManualConfirmed(false)} className="w-full flex items-baseline justify-between mb-4 px-1 text-left" aria-label={t('common.edit')}>
+                    <span className="section-label mb-0">{t('verification.actualFare')}</span>
+                    <span className="text-3xl font-semibold">₹{finalReading.toFixed(2)}</span>
+                  </button>
+                )}
+
+                <div className="rounded-2xl bg-surface-2 p-4 mb-4">
+                  <p className="font-medium mb-2 flex items-center gap-2">
                     <Clock className="w-4 h-4" /> Waiting time during the ride
                   </p>
                   <div className="flex gap-2 items-center">
@@ -621,27 +654,27 @@ export default function ScanPage() {
                       placeholder="Minutes waited (0)"
                       min="0"
                       max="120"
-                      className="input-neo bg-white flex-1"
+                      className="field bg-surface flex-1"
                     />
-                    <span className="font-bold text-sm">min</span>
+                    <span className="text-sm text-muted-foreground">min</span>
                   </div>
                   {waitingManual && parseFloat(waitingManual) > 0 && (
-                    <p className="text-xs font-bold text-success mt-1">
+                    <p className="text-xs text-success mt-1">
                       ₹{waitingChargeFor(parseFloat(waitingManual))} waiting charge will be added to the expected fare
                     </p>
                   )}
                 </div>
 
-                <div className="flex gap-3 pt-4 border-t-[3px] border-black">
-                  <button onClick={resetAll} className="btn-ghost flex-1 border-[3px] border-black text-black uppercase font-bold">
-                    {t('scan.retake')}
+                <div className="flex gap-3 pt-2">
+                  <button onClick={resetAll} className="btn-ghost flex-1">
+                    {typedOnly ? t('common.back') : t('scan.retake')}
                   </button>
                   {finalReading !== null && (
                     <button
                       onClick={() => router.push('/fare/verify')}
-                      className="btn-success flex-1 border-[3px] border-black shadow-[4px_4px_0px_0px_#000] uppercase font-bold"
+                      className="btn-dark flex-1"
                     >
-                      {t('fare.calculate')} <ChevronRight className="w-5 h-5 ml-1" />
+                      {t('flow.result')} <ChevronRight className="w-5 h-5" />
                     </button>
                   )}
                 </div>

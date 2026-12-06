@@ -15,8 +15,9 @@ const path = require('path');
 
 // ROAD_GRAPH_FILE can point elsewhere (tests set it to a missing file to use OSRM only)
 const GRAPH_FILE = process.env.ROAD_GRAPH_FILE || path.join(__dirname, '..', 'data', 'road-graph.json');
-const MAX_SNAP_METRES = 300; // a point further than this from any road is not on our map
+const MAX_SNAP_METRES = 1000; // a pin further than this from any road is not on our map (a lake or park centre can be ~1 km in)
 const CELL = 0.002; // grid cell for finding the nearest road point (~220 m)
+const REACH = Math.ceil(MAX_SNAP_METRES / 200); // cells to look in each direction (a cell is at least ~200 m wide here)
 
 const toRad = (d) => (d * Math.PI) / 180;
 const metres = (lat1, lon1, lat2, lon2) => {
@@ -105,8 +106,8 @@ const createGraph = ({ bbox, nodes, edges }) => {
     const r0 = Math.floor(p.lat / CELL);
     const c0 = Math.floor(p.lon / CELL);
     const found = [];
-    for (let dr = -2; dr <= 2; dr++) {
-      for (let dc = -2; dc <= 2; dc++) {
+    for (let dr = -REACH; dr <= REACH; dr++) {
+      for (let dc = -REACH; dc <= REACH; dc++) {
         for (const i of grid.get(`${r0 + dr},${c0 + dc}`) || []) {
           const d = metres(p.lat, p.lon, lat[i], lon[i]);
           if (d <= MAX_SNAP_METRES) found.push([d, i]);

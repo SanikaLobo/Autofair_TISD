@@ -20,7 +20,7 @@ export default function RoleSelectScreen() {
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4 relative overflow-hidden">
       {/* Background Grid Pattern */}
-      <div className="absolute inset-0 bg-grid-pattern opacity-50 pointer-events-none" />
+      <div className="absolute inset-0 opacity-50 pointer-events-none" />
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -28,13 +28,13 @@ export default function RoleSelectScreen() {
         className="w-full max-w-3xl relative z-10"
       >
         <div className="text-center mb-12">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-primary border-[3px] border-black shadow-neo rounded-lg mb-6">
-            <span className="text-black font-display font-bold text-2xl">AF</span>
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-primary rounded-full mb-6">
+            <span className="text-foreground font-display font-semibold text-2xl">AF</span>
           </div>
-          <h1 className="font-display text-4xl md:text-6xl font-black mb-4 uppercase tracking-tight">
+          <h1 className="font-display text-4xl md:text-6xl font-semibold mb-4">
             AutoFair
           </h1>
-          <p className="text-lg md:text-xl font-bold bg-white inline-block px-4 py-2 border-2 border-black shadow-neo-sm">
+          <p className="text-lg md:text-xl font-semibold bg-white inline-block px-4 py-2 rounded-2xl">
             Select Your Role to Continue
           </p>
         </div>
@@ -45,16 +45,16 @@ export default function RoleSelectScreen() {
             <motion.div
               whileHover={{ y: -4, x: -4 }}
               whileTap={{ y: 2, x: 2, boxShadow: "0px 0px 0px 0px #000" }}
-              className="neo-card p-8 h-full bg-white flex flex-col items-center text-center transition-all"
+              className="card p-8 h-full flex flex-col items-center text-center transition-all"
             >
-              <div className="w-20 h-20 bg-success border-[3px] border-black shadow-neo-sm flex items-center justify-center rounded-full mb-6 group-hover:scale-110 transition-transform">
-                <User className="w-10 h-10 text-black" />
+              <div className="w-20 h-20 bg-success rounded-2xl flex items-center justify-center rounded-full mb-6 group-hover:scale-110 transition-transform">
+                <User className="w-10 h-10 text-foreground" />
               </div>
-              <h2 className="font-display text-2xl font-bold mb-3 uppercase">Passenger</h2>
+              <h2 className="font-display text-2xl font-semibold mb-3">Passenger</h2>
               <p className="font-medium text-muted-foreground mb-6">
                 Estimate fares, verify meter readings, and report misconduct safely.
               </p>
-              <div className="mt-auto flex items-center gap-2 font-bold uppercase tracking-wider text-sm">
+              <div className="mt-auto flex items-center gap-2 font-semibold uppercase tracking-wider text-sm">
                 Continue as Passenger <ArrowRight className="w-4 h-4" />
               </div>
             </motion.div>
@@ -66,16 +66,16 @@ export default function RoleSelectScreen() {
             <motion.div
               whileHover={{ y: -4, x: -4 }}
               whileTap={{ y: 2, x: 2, boxShadow: "0px 0px 0px 0px #000" }}
-              className="neo-card p-8 h-full bg-white flex flex-col items-center text-center transition-all"
+              className="card p-8 h-full flex flex-col items-center text-center transition-all"
             >
-              <div className="w-20 h-20 bg-danger border-[3px] border-black shadow-neo-sm flex items-center justify-center rounded-full mb-6 group-hover:scale-110 transition-transform">
+              <div className="w-20 h-20 bg-danger rounded-2xl flex items-center justify-center rounded-full mb-6 group-hover:scale-110 transition-transform">
                 <ShieldAlert className="w-10 h-10 text-white" />
               </div>
-              <h2 className="font-display text-2xl font-bold mb-3 uppercase">RTO Admin</h2>
+              <h2 className="font-display text-2xl font-semibold mb-3">RTO Admin</h2>
               <p className="font-medium text-muted-foreground mb-6">
                 Monitor SOS alerts, resolve complaints, and track fraud hotspots.
               </p>
-              <div className="mt-auto flex items-center gap-2 font-bold uppercase tracking-wider text-sm text-danger">
+              <div className="mt-auto flex items-center gap-2 font-semibold uppercase tracking-wider text-sm text-danger">
                 Continue as Admin <ArrowRight className="w-4 h-4" />
               </div>
             </motion.div>

@@ -25,12 +25,9 @@ export default function ComplaintsPage() {
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-3xl font-black uppercase mb-1">{t('nav.complaints')}</h1>
-          <p className="text-black font-bold bg-white inline-block px-2 border-2 border-black shadow-neo-sm">
-            {t('home.subtitle')}
-          </p>
+          <h1 className="text-[28px] font-normal leading-tight mb-1">{t('nav.complaints')}</h1>
         </div>
-        <Link href="/complaints/new" className="btn-primary py-2.5 px-4 text-sm flex items-center gap-2 shadow-[2px_2px_0px_0px_#000]">
+        <Link href="/complaints/new" className="btn-dark h-11 min-h-11 px-4 text-sm whitespace-nowrap">
           <Plus className="w-4 h-4" />
           {t('complaint.title')}
         </Link>
@@ -40,10 +37,10 @@ export default function ComplaintsPage() {
       {isError && <ErrorState onRetry={refetch} />}
 
       {!isLoading && !isError && complaints.length === 0 && (
-        <div className="neo-card p-12 bg-white text-center border-[3px] border-black shadow-[6px_6px_0px_0px_#000]">
-          <FileText className="w-16 h-16 mx-auto mb-4 text-black opacity-50" />
-          <h2 className="font-display font-black text-2xl uppercase mb-2">{t('complaint.none')}</h2>
-          <p className="font-bold text-muted-foreground mb-6">Your complaints will appear here after submission.</p>
+        <div className="card p-12 text-center">
+          <FileText className="w-16 h-16 mx-auto mb-4 text-foreground opacity-50" />
+          <h2 className="font-display font-semibold text-2xl mb-2">{t('complaint.none')}</h2>
+          <p className="font-semibold text-muted-foreground mb-6">Your complaints will appear here after submission.</p>
           <Link href="/complaints/new" className="btn-primary inline-flex items-center gap-2">
             <Plus className="w-4 h-4" />
             File First Complaint
@@ -63,10 +60,10 @@ export default function ComplaintsPage() {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
-              className="neo-card p-4 bg-white border-[3px] border-black shadow-[4px_4px_0px_0px_#000] hover:-translate-y-1 transition-all group"
+              className="card p-4 transition-all group"
             >
               <div className="flex items-start gap-4">
-                <div className={`p-3 border-2 border-black shadow-neo-sm flex-shrink-0 ${
+                <div className={`p-3 rounded-2xl flex-shrink-0 ${
                   complaint.type === 'sos' ? 'bg-danger' :
                   complaint.type === 'fare' ? 'bg-primary' : 'bg-warning'
                 }`}>
@@ -77,8 +74,8 @@ export default function ComplaintsPage() {
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap mb-2">
-                    <span className="font-display font-black uppercase tracking-tight text-lg">
-                      {complaint.type} Complaint
+                    <span className="inline-block font-semibold text-lg first-letter:uppercase">
+                      {complaint.type} complaint
                     </span>
                     <StatusBadge status={complaint.status} />
                     <PriorityBadge priority={complaint.priority} />
@@ -86,8 +83,8 @@ export default function ComplaintsPage() {
 
                   {complaint.verdict && (
                     <div className="flex items-center gap-2 mb-2">
-                      <span className="text-xs font-bold uppercase opacity-70">Verdict:</span>
-                      <span className={`px-2 py-0.5 border-2 border-black font-bold text-[10px] uppercase ${
+                      <span className="text-xs font-semibold uppercase opacity-70">Verdict:</span>
+                      <span className={`px-2 py-0.5 border border-line rounded-xl font-semibold text-[10px] uppercase ${
                         complaint.verdict === 'fair' ? 'bg-success text-black' :
                         complaint.verdict === 'slightly_high' ? 'bg-warning text-black' :
                         'bg-danger text-white'
@@ -99,24 +96,24 @@ export default function ComplaintsPage() {
 
                   {complaint.actualFare && complaint.expectedFare && (
                     <div className="flex gap-4 mb-2">
-                      <div className="text-xs font-bold uppercase bg-surface px-2 border-2 border-black">
+                      <div className="text-xs font-semibold uppercase bg-surface px-2 border border-line rounded-xl">
                         Expected: ₹{complaint.expectedFare}
                       </div>
-                      <div className="text-xs font-bold uppercase bg-surface px-2 border-2 border-black">
+                      <div className="text-xs font-semibold uppercase bg-surface px-2 border border-line rounded-xl">
                         Charged: ₹{complaint.actualFare}
                       </div>
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between mt-3 pt-3 border-t-2 border-black/5">
-                    <p className="text-xs font-mono font-bold uppercase tracking-wider">{complaint.autoPlate || 'NO PLATE'}</p>
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase">
+                  <div className="flex items-center justify-between mt-3 pt-3 border-t border-line/5">
+                    <p className="text-xs font-mono font-semibold uppercase tracking-wider">{complaint.autoPlate || 'NO PLATE'}</p>
+                    <p className="text-[10px] font-semibold text-muted-foreground uppercase">
                       {format(new Date(complaint.createdAt), 'dd MMM yyyy, hh:mm a')}
                     </p>
                   </div>
                 </div>
 
-                <ChevronRight className="w-5 h-5 text-black mt-2 group-hover:translate-x-1 transition-transform flex-shrink-0" />
+                <ChevronRight className="w-5 h-5 text-foreground mt-2 group-hover:translate-x-1 transition-transform flex-shrink-0" />
               </div>
             </motion.div>
           ))}

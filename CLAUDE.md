@@ -89,7 +89,7 @@ A fare token is accepted only if: no leading zero, decimals .00/.50, ₹21–₹
 | D6 | Geocoding and route distance move from Next route handlers to Express | Static export cannot run route handlers |
 | D7 | Offline mock data only when `NEXT_PUBLIC_DEMO_MODE=true`; always off in normal and release builds | Mock data currently hides real failures |
 | D8 | "Avishkar Demo Mode" is explicit and labelled, never silently on; SOS in demo mode is simulated | Judges must never be misled; no real contact is messaged |
-| D9 | Same visual design (neo-brutalist, yellow/black, Syne + DM Sans); mobile work is a responsive pass, not a redesign | User asked for the exact same UI, mobile-friendly |
+| D9 | Soft minimal design (warm off-white, white and charcoal cards, one yellow accent, DM Sans, rounded corners) replaced the neo-brutalist look on 7 Dec 2026, at the user's request. One navigation: bottom bar Home · History · [Check fare] · Complaints · Profile; SOS fixed in the top bar; fare check is one guided flow Route → Meter → Result; sign-out only on Profile | Easier to learn and use one-handed (HMI: one primary action, consistent places, labels on every icon, emergency control always visible) |
 | D10 | App ID `com.autofair.mumbai` | `in.autofair.*` is not a valid Java package (`in` is a keyword) |
 | D11 | Debug builds allow http (debug network security config + `CAP_DEV`): 10.0.2.2 on the emulator, the Mac's Wi-Fi address on a real phone; release is https-only | Local testing on emulator and phone without weakening release builds |
 | D12 | Night surcharge is judged in IST, not the device/server zone | A UTC server or a phone set to another zone would charge night fares wrongly |

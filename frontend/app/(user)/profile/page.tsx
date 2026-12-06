@@ -107,38 +107,35 @@ export default function ProfilePage() {
   return (
     <div className="space-y-6 max-w-xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div>
-        <h1 className="font-display text-3xl font-black uppercase mb-1">{t('profile.title')}</h1>
-        <p className="text-black font-bold bg-white inline-block px-2 border-2 border-black shadow-neo-sm">
-          {t('home.subtitle')}
-        </p>
+        <h1 className="text-[28px] font-normal leading-tight mb-1">{t('profile.title')}</h1>
       </div>
 
       {/* Header Card */}
-      <div className="neo-card p-6 bg-white border-[3px] border-black flex items-center gap-6 shadow-[6px_6px_0px_0px_#000]">
-        <div className="w-20 h-20 bg-primary border-4 border-black flex items-center justify-center shadow-neo-sm">
-          <span className="font-display font-black text-4xl text-black">
+      <div className="card p-6 flex items-center gap-6">
+        <div className="w-20 h-20 rounded-full bg-primary flex items-center justify-center shrink-0">
+          <span className="font-display font-semibold text-4xl text-foreground">
             {(user?.name || 'U').charAt(0).toUpperCase()}
           </span>
         </div>
         <div>
-          <h2 className="font-display font-black text-2xl uppercase tracking-tight">{user?.name}</h2>
-          <p className="font-bold text-muted-foreground mb-2">{user?.email}</p>
-          <span className="badge-neo bg-black text-white px-3 py-1 font-bold text-xs uppercase tracking-widest">
+          <h2 className="font-display font-semibold text-2xl">{user?.name}</h2>
+          <p className="font-semibold text-muted-foreground mb-2">{user?.email}</p>
+          <span className="pill bg-ink text-white px-3 py-1 font-semibold text-xs uppercase tracking-widest">
             {user?.role}
           </span>
         </div>
       </div>
 
       {/* Personal Info */}
-      <div className="neo-card p-6 bg-white border-[3px] border-black space-y-4">
-        <h3 className="section-label text-xl">{t('admin.analytics')}</h3>
+      <div className="card p-6 space-y-4">
+        <h3 className="section-label">{t('admin.analytics')}</h3>
         
         <div className="space-y-1">
           <label className="section-label">{t('profile.name')}</label>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="input-neo"
+            className="field"
             placeholder={t('auth.name')}
           />
         </div>
@@ -148,7 +145,7 @@ export default function ProfilePage() {
           <input
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="input-neo"
+            className="field"
             placeholder={t('auth.phone')}
             type="tel"
           />
@@ -156,36 +153,36 @@ export default function ProfilePage() {
       </div>
 
       {/* Language */}
-      <div className="neo-card p-6 bg-white border-[3px] border-black space-y-4">
+      <div className="card p-6 space-y-4">
         <div className="flex items-center gap-2 mb-2">
-          <Globe className="w-6 h-6 text-primary" />
-          <h3 className="section-label text-xl mb-0">{t('profile.language')}</h3>
+          <Globe className="w-5 h-5 text-muted-foreground" />
+          <h3 className="section-label mb-0">{t('profile.language')}</h3>
         </div>
         <LanguageSwitcher />
       </div>
 
       {/* Emergency Contacts (SOS) */}
-      <div className="neo-card p-6 bg-warning border-[3px] border-black space-y-4 shadow-[6px_6px_0px_0px_#000]">
+      <div className="card p-6 space-y-4">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-6 h-6 text-black" />
-            <h3 className="section-label text-xl mb-0 text-black">{t('profile.emergencyContacts')}</h3>
+            <AlertTriangle className="w-5 h-5 text-danger" />
+            <h3 className="section-label mb-0 text-foreground">{t('profile.emergencyContacts')}</h3>
           </div>
-          <button onClick={addContact} className="btn-primary p-2 border-[3px] border-black shadow-[2px_2px_0px_0px_#000]">
-            <Plus className="w-5 h-5 text-black" />
+          <button onClick={addContact} className="w-10 h-10 rounded-full bg-primary flex items-center justify-center" aria-label="Add contact">
+            <Plus className="w-5 h-5 text-foreground" />
           </button>
         </div>
 
         {emergencyContacts.length === 0 && (
-          <div className="bg-white p-4 border-[3px] border-black font-bold text-center">
+          <div className="bg-surface-2 p-4 rounded-2xl text-sm text-muted-foreground text-center">
             {t('profile.noContacts')}
           </div>
         )}
 
         {emergencyContacts.map((contact, i) => (
-          <div key={i} className="bg-white p-4 border-[3px] border-black space-y-3 relative shadow-[2px_2px_0px_0px_#000]">
+          <div key={i} className="bg-surface-2 p-4 rounded-2xl space-y-3 relative">
             <div className="flex items-center justify-between">
-              <span className="font-black uppercase tracking-wider text-sm bg-black text-white px-2 py-0.5">{t('nav.sos')} {i + 1}</span>
+              <span className="pill bg-ink text-white">{t('nav.sos')} {i + 1}</span>
               <button onClick={() => removeContact(i)} className="text-danger hover:text-red-700 transition-colors">
                 <Trash2 className="w-5 h-5" />
               </button>
@@ -194,21 +191,21 @@ export default function ProfilePage() {
               value={contact.name}
               onChange={(e) => updateContact(i, 'name', e.target.value)}
               placeholder={t('profile.contactName')}
-              className="input-neo text-sm py-2"
+              className="field bg-surface text-sm py-2"
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input
                 value={contact.phone}
                 onChange={(e) => updateContact(i, 'phone', e.target.value)}
                 placeholder={t('profile.contactPhone')}
-                className="input-neo text-sm py-2 font-mono"
+                className="field bg-surface text-sm py-2 font-mono"
                 type="tel"
               />
               <input
                 value={contact.relationship}
                 onChange={(e) => updateContact(i, 'relationship', e.target.value)}
                 placeholder="Relationship"
-                className="input-neo text-sm py-2"
+                className="field bg-surface text-sm py-2"
               />
             </div>
           </div>
@@ -218,39 +215,39 @@ export default function ProfilePage() {
       <button
         onClick={() => saveProfile()}
         disabled={isPending}
-        className="btn-primary w-full h-16 text-xl shadow-[4px_4px_0px_0px_#000] mb-8 uppercase font-bold"
+        className="btn-dark w-full h-14 mb-8"
       >
-        <Save className="w-6 h-6 mr-2" />
+        <Save className="w-5 h-5" />
         {isPending ? t('common.loading') : t('profile.save')}
       </button>
 
       {/* Danger Zone */}
-      <div className="neo-card p-6 bg-surface-2 border-[3px] border-black space-y-4 mt-8">
-        <h3 className="section-label text-xl text-danger flex items-center gap-2">
-          <AlertTriangle className="w-5 h-5" /> {t('sos.title')}
+      <div className="card p-6 space-y-3 mt-8">
+        <h3 className="section-label">
+          {t('nav.profile')}
         </h3>
 
-        <button onClick={handleLogout} className="w-full py-4 bg-white border-[3px] border-black font-bold uppercase tracking-wider hover:bg-surface transition-colors flex items-center justify-center shadow-[4px_4px_0px_0px_#000]">
-          <LogOut className="w-5 h-5 mr-2" />
+        <button onClick={handleLogout} className="btn-ghost w-full">
+          <LogOut className="w-5 h-5" />
           {t('nav.logout')}
         </button>
 
         {!showDeleteConfirm ? (
           <button
             onClick={() => setShowDeleteConfirm(true)}
-            className="w-full py-4 bg-danger text-white border-[3px] border-black font-bold uppercase tracking-wider hover:bg-red-600 transition-colors flex items-center justify-center shadow-[4px_4px_0px_0px_#000]"
+            className="w-full min-h-12 rounded-full text-danger font-semibold flex items-center justify-center gap-2"
           >
-            <Trash2 className="w-5 h-5 mr-2" />
+            <Trash2 className="w-5 h-5" />
             {t('common.delete')} ACCOUNT
           </button>
         ) : (
-          <div className="bg-white p-4 border-[3px] border-black">
-            <p className="font-bold text-danger uppercase mb-4 text-center">{t('common.confirm')}?</p>
+          <div className="bg-surface-2 p-4 rounded-2xl">
+            <p className="font-semibold text-danger mb-4 text-center">{t('common.confirm')}?</p>
             <div className="flex gap-3">
-              <button onClick={() => setShowDeleteConfirm(false)} className="btn-ghost flex-1 border-[3px] border-black uppercase font-bold">
+              <button onClick={() => setShowDeleteConfirm(false)} className="btn-ghost flex-1">
                 {t('common.cancel')}
               </button>
-              <button onClick={handleDeleteAccount} className="btn-danger flex-1 shadow-[2px_2px_0px_0px_#000] uppercase font-bold">
+              <button onClick={handleDeleteAccount} className="btn-danger flex-1">
                 {t('common.yes')}, {t('common.delete')}
               </button>
             </div>

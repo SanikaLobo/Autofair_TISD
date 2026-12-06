@@ -129,6 +129,7 @@ export default function FareMap({ onRouteCalculated }: FareMapProps) {
     pickupFollowsMe.current = false;
     setPickup([parseFloat(place.lat), parseFloat(place.lon)]);
     setPickupText(place.display_name);
+    setLocationError(null); // a typed pickup is all we needed the location for
     rememberPlace(place);
   };
 
@@ -193,15 +194,15 @@ export default function FareMap({ onRouteCalculated }: FareMapProps) {
             type="button"
             onClick={swap}
             aria-label="Swap pickup and dropoff"
-            className="absolute right-3 top-[5.55rem] z-20 w-9 h-9 flex items-center justify-center bg-white border-2 border-black rounded-full shadow-neo-sm"
+            className="absolute right-3 top-[5.55rem] z-20 w-10 h-10 flex items-center justify-center bg-ink text-white rounded-full shadow-lift"
           >
             <ArrowUpDown className="w-4 h-4" />
           </button>
         )}
       </div>
-      {locationError && <p className="text-xs font-bold text-danger">{locationError}</p>}
+      {locationError && <p className="text-xs text-danger">{locationError}</p>}
 
-      <div className="h-64 md:h-80 w-full border-[3px] border-black shadow-neo-lg rounded-md overflow-hidden relative z-0">
+      <div className="h-64 md:h-80 w-full rounded-3xl overflow-hidden relative z-0">
         {/* On touch screens one finger scrolls the page, not the map; zoom with the +/− buttons or two fingers */}
         <MapContainer
           center={[19.076, 72.8777]}
@@ -231,7 +232,7 @@ export default function FareMap({ onRouteCalculated }: FareMapProps) {
         </MapContainer>
       </div>
       {route && (
-        <p className="text-xs font-bold text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {ROUTE_NOTE[route.source]} · {route.distanceKm.toFixed(2)} km
         </p>
       )}

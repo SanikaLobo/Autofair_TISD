@@ -131,13 +131,14 @@ export function PlaceInput({
     }
   };
 
-  const ring = tone === 'pickup' ? 'border-success focus:shadow-[4px_4px_0px_0px_#22C55E]' : 'border-danger focus:shadow-[4px_4px_0px_0px_#EF4444]';
+  const dot = tone === 'pickup' ? 'bg-success' : 'bg-danger'; // green = from, red = to
   const showList = open && (options.length > 0 || searching || typing);
 
   return (
     <div className={`relative ${showList ? 'z-[1002]' : 'z-10'}`}>
       <label className="section-label" htmlFor={`${listId}-input`}>{label}</label>
       <div className="relative">
+        <span className={`absolute left-4 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full ${dot} z-[1]`} aria-hidden="true" />
         <input
           id={`${listId}-input`}
           type="text"
@@ -153,14 +154,14 @@ export function PlaceInput({
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className={`input-neo ${ring} ${onUseCurrentLocation ? 'pr-12' : ''}`}
+          className={`field pl-10 ${onUseCurrentLocation ? 'pr-12' : ''}`}
         />
         {onUseCurrentLocation && (
           <button
             type="button"
             onClick={onUseCurrentLocation}
             aria-label="Use my current location"
-            className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center"
+            className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-muted-foreground"
           >
             {locating ? <Loader2 className="w-5 h-5 animate-spin" /> : <Crosshair className="w-5 h-5" />}
           </button>
@@ -168,10 +169,10 @@ export function PlaceInput({
       </div>
 
       {showList && (
-        <ul id={listId} role="listbox" className="absolute z-[1001] w-full bg-white border-[3px] border-black mt-1 max-h-72 overflow-y-auto shadow-[4px_4px_0px_0px_#000]">
-          {searching && !typing && <li className="p-3 text-sm font-bold text-muted-foreground">Searching…</li>}
+        <ul id={listId} role="listbox" className="absolute z-[1001] w-full bg-surface rounded-2xl mt-2 max-h-72 overflow-y-auto shadow-lift py-1">
+          {searching && !typing && <li className="px-4 py-3 text-sm text-muted-foreground">Searching…</li>}
           {typing && options.length === 0 && !searching && (
-            <li className="p-3 text-sm font-bold text-muted-foreground">No places found. Try another name or area.</li>
+            <li className="px-4 py-3 text-sm text-muted-foreground">No places found. Try another name or area.</li>
           )}
           {options.map((o, i) => {
             const Icon = ICONS[o.kind];
@@ -180,7 +181,7 @@ export function PlaceInput({
             return (
               <React.Fragment key={`${o.kind}-${i}`}>
                 {showHeading && (
-                  <li role="presentation" className="px-3 pt-2 pb-1 text-[11px] font-black uppercase tracking-wide text-muted-foreground bg-surface-2">
+                  <li role="presentation" className="px-4 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     {heading}
                   </li>
                 )}
@@ -190,11 +191,11 @@ export function PlaceInput({
                   // mousedown (not click) so the input does not lose focus and close the list first
                   onMouseDown={(e) => { e.preventDefault(); choose(o); }}
                   onMouseEnter={() => setActive(i)}
-                  className={`flex items-start gap-3 p-3 min-h-11 border-b-2 border-black cursor-pointer ${i === active ? 'bg-primary' : 'bg-white'}`}
+                  className={`flex items-start gap-3 px-4 py-3 min-h-11 cursor-pointer ${i === active ? 'bg-primary/40' : ''}`}
                 >
-                  <Icon className="w-4 h-4 mt-0.5 shrink-0" />
+                  <Icon className="w-4 h-4 mt-0.5 shrink-0 text-muted-foreground" />
                   <span className="min-w-0">
-                    <span className="block text-sm font-bold truncate">{o.title}</span>
+                    <span className="block text-sm font-medium truncate">{o.title}</span>
                     {o.subtitle && <span className="block text-xs text-muted-foreground truncate">{o.subtitle}</span>}
                   </span>
                 </li>

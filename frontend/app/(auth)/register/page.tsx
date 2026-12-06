@@ -70,7 +70,7 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-12 relative bg-background">
-      <div className="absolute inset-0 bg-grid-pattern opacity-50 pointer-events-none" />
+      <div className="absolute inset-0 opacity-50 pointer-events-none" />
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -78,34 +78,31 @@ export default function RegisterPage() {
         className="w-full max-w-md relative z-10"
       >
         <div className="flex justify-between items-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 font-bold hover:underline">
+          <Link href="/" className="inline-flex items-center gap-2 font-semibold hover:underline">
             <ArrowLeft className="w-4 h-4" /> {t('common.back')}
           </Link>
           <LanguageSwitcher />
         </div>
 
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-success border-[3px] border-black shadow-neo rounded-lg mb-6">
-            <span className="text-black font-display font-bold text-2xl">AF</span>
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-success rounded-2xl mb-6">
+            <span className="text-foreground font-display font-semibold text-2xl">AF</span>
           </div>
-          <h1 className="font-display text-3xl font-black mb-2 uppercase">{t('auth.register')}</h1>
-          <p className="text-muted-foreground font-bold bg-white inline-block px-3 py-1 border-2 border-black shadow-neo-sm">
-            {t('home.subtitle')}
-          </p>
+          <h1 className="text-[28px] font-normal leading-tight mb-2">{t('auth.register')}</h1>
         </div>
 
-        <div className="neo-card p-8 bg-white border-[3px] border-black shadow-[6px_6px_0px_0px_#000]">
+        <div className="card p-8">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1">
               <label className="section-label">{t('auth.name')} *</label>
               <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-black" />
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground" />
                 <input
                   type="text"
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
-                  className="input-neo pl-11"
+                  className="field pl-11"
                   placeholder="Your full name"
                   required
                 />
@@ -115,13 +112,13 @@ export default function RegisterPage() {
             <div className="space-y-1">
               <label className="section-label">{t('auth.email')} *</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-black" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground" />
                 <input
                   type="email"
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  className="input-neo pl-11"
+                  className="field pl-11"
                   placeholder="you@example.com"
                   required
                 />
@@ -131,13 +128,13 @@ export default function RegisterPage() {
             <div className="space-y-1">
               <label className="section-label">{t('auth.phone')}</label>
               <div className="relative">
-                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-black" />
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground" />
                 <input
                   type="tel"
                   name="phone"
                   value={formData.phone}
                   onChange={handleChange}
-                  className="input-neo pl-11"
+                  className="field pl-11"
                   placeholder="10-digit mobile number"
                 />
               </div>
@@ -147,13 +144,13 @@ export default function RegisterPage() {
               <div className="space-y-1">
                 <label className="section-label">{t('auth.password')} *</label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-black" />
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground" />
                   <input
                     type="password"
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
-                    className="input-neo pl-11"
+                    className="field pl-11"
                     placeholder="Min 8 characters"
                     required
                     minLength={8}
@@ -164,13 +161,13 @@ export default function RegisterPage() {
               <div className="space-y-1">
                 <label className="section-label">{t('common.confirm')} *</label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-black" />
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground" />
                   <input
                     type="password"
                     name="confirmPassword"
                     value={formData.confirmPassword}
                     onChange={handleChange}
-                    className="input-neo pl-11"
+                    className="field pl-11"
                     placeholder="••••••••"
                     required
                     minLength={6}
@@ -182,7 +179,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="btn-success w-full h-14 text-lg mt-4 uppercase font-bold"
+              className="btn-success w-full h-14 text-lg mt-4 font-semibold"
             >
               {isLoading ? (
                 t('common.loading')
@@ -195,9 +192,9 @@ export default function RegisterPage() {
             </button>
           </form>
 
-          <div className="mt-8 text-center border-t-[3px] border-black pt-6">
-            <span className="font-bold text-muted-foreground">{t('auth.login')} </span>
-            <Link href="/login/user" className="font-black text-primary hover:underline uppercase tracking-wide">
+          <div className="mt-8 text-center border-t border-line pt-6">
+            <span className="font-semibold text-muted-foreground">{t('auth.login')} </span>
+            <Link href="/login/user" className="font-semibold text-foreground underline underline-offset-4">
               {t('auth.loginButton')}
             </Link>
           </div>

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The app cream background (color-background in globals.css), behind the logo while the app starts -->
-    <color name="splash_background">#F4EBD0</color>
+    <!-- The app background (color-background in globals.css), behind the logo while the app starts -->
+    <color name="splash_background">#F3EFEA</color>
+    <!-- Behind the status and navigation bars; same as the app background (globals.css) -->
+    <color name="app_background">#F3EFEA</color>
 </resources>

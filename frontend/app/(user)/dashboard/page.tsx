@@ -1,132 +1,131 @@
 'use client';
 
+// Home: who you are and the official tariff (yellow card), the two main jobs, and recent checks.
 import React from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
-import { Calculator, Camera, FileText, TrendingUp } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { format } from 'date-fns';
+import { ArrowUpRight, Calculator, Camera, FileText } from 'lucide-react';
 import { useAuthStore } from '@/store';
-import { SOSButton } from '@/components/complaint/SOSButton';
+import { userApi } from '@/lib/api';
 import { useTranslation } from 'react-i18next';
+
+const VERDICT_PILL: Record<string, string> = {
+  fair: 'pill-green',
+  slightly_high: 'pill-amber',
+  suspicious: 'pill-red',
+  likely_overcharged: 'pill-red',
+};
+const VERDICT_KEY: Record<string, string> = {
+  fair: 'fair',
+  slightly_high: 'slightlyHigh',
+  suspicious: 'suspicious',
+  likely_overcharged: 'overcharged',
+};
 
 export default function DashboardPage() {
   const { t } = useTranslation();
   const { user } = useAuthStore();
 
-  const quickActions = [
-    {
-      href: '/fare',
-      icon: Calculator,
-      label: t('nav.estimateFare'),
-      color: 'bg-primary',
-      textColor: 'text-black',
-    },
-    {
-      href: '/scan',
-      icon: Camera,
-      label: t('nav.scanMeter'),
-      color: 'bg-info',
-      textColor: 'text-white',
-    },
-    {
-      href: '/complaints',
-      icon: FileText,
-      label: t('nav.complaints'),
-      color: 'bg-white',
-      textColor: 'text-black',
-    },
-    {
-      href: '/history',
-      icon: TrendingUp,
-      label: t('nav.history'),
-      color: 'bg-success',
-      textColor: 'text-black',
-    },
-  ];
+  // Same query as the History screen, so opening History afterwards is instant
+  const { data } = useQuery({
+    queryKey: ['ride-history'],
+    queryFn: () => userApi.getRideHistory({ page: 1, limit: 20 }),
+  });
+  const history: any[] = data?.data?.history || [];
+  const recent = history.slice(0, 3);
 
-  const stats = [
-    { label: 'Mumbai Base', value: '₹26', sub: 'First 1.5km' },
-    { label: 'Per Km Rate', value: '₹17.14', sub: 'After 1.5km' },
-    { label: 'Night Surcharge', value: '+25%', sub: '12AM – 5AM' },
+  const tariff = [
+    { value: '₹26', label: t('home.first') },
+    { value: '₹17.14', label: t('home.perKm') },
+    { value: '+25%', label: t('home.night') },
   ];
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      {/* Welcome Banner */}
-      <div className="neo-card p-6 bg-white border-[3px] border-black shadow-[6px_6px_0px_0px_#000]">
-        {/* Live indicator */}
-        <div className="flex items-center gap-2 mb-4">
-          <div className="w-3 h-3 rounded-full bg-success border-2 border-black animate-pulse" />
-          <span className="text-xs font-bold uppercase tracking-widest text-black">Mumbai Region Live</span>
-        </div>
-
-        {/* Heading */}
-        <h1 className="font-display text-3xl sm:text-4xl font-black uppercase mb-3 break-words">
-          {t('home.greeting')}, <span className="text-primary">{user?.name?.split(' ')[0] || t('auth.passenger')}</span>
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
+      {/* Greeting and the official tariff */}
+      <section className="rounded-[32px] bg-primary p-5 pb-5 sm:p-7">
+        <h1 className="text-[28px] sm:text-4xl font-normal leading-tight">
+          {t('home.greeting')}, {user?.name?.split(' ')[0] || t('auth.passenger')}
         </h1>
+        <p className="text-sm text-foreground/70 mt-1">{t('home.subtitle')}</p>
 
-        {/* Subtitle pill — full width row, black text */}
-        <div className="mb-6">
-          <p className="text-black font-bold bg-[#F4EBD0] inline-block px-3 py-1 border-2 border-black shadow-neo-sm">
-            {t('home.subtitle')}
-          </p>
+        <div className="mt-5 rounded-3xl bg-surface p-4 sm:p-5">
+          <p className="text-sm font-medium mb-3">{t('home.tariff')} · Mumbai</p>
+          <div className="grid grid-cols-3 divide-x divide-line">
+            {tariff.map((item) => (
+              <div key={item.value} className="px-2 first:pl-0 last:pr-0 min-w-0">
+                <p className="text-xl sm:text-2xl font-semibold">{item.value}</p>
+                <p className="text-[11px] uppercase tracking-wider text-muted-foreground leading-snug mt-0.5">{item.label}</p>
+              </div>
+            ))}
+          </div>
         </div>
+      </section>
 
-        {/* CTA button — separate row */}
-        <Link
-          href="/fare"
-          className="btn-primary inline-flex items-center gap-2 shadow-[4px_4px_0px_0px_#000] hover:shadow-[6px_6px_0px_0px_#000]"
-        >
-          <Calculator className="w-5 h-5" />
-          {t('fare.calculate')}
-        </Link>
-      </div>
-
-      {/* SOS Quick Action */}
-      <SOSButton />
-
-      {/* Quick Action Grid */}
-      <div>
-        <h2 className="section-label text-xl mb-3">{t('home.quickActions')}</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {quickActions.map((action, i) => (
-            <motion.div
-              key={action.href}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.07 }}
-            >
-              <Link
-                href={action.href}
-                className={`neo-card ${action.color} p-5 flex flex-col items-center justify-center text-center group border-[3px] border-black min-h-[130px] hover:-translate-y-1 transition-all block`}
-              >
-                <div className="bg-white p-3 border-2 border-black shadow-neo-sm mb-3 group-hover:scale-110 transition-transform">
-                  <action.icon className="w-6 h-6 text-black" />
-                </div>
-                <span className={`font-display font-black uppercase text-sm tracking-wide ${action.textColor}`}>
-                  {action.label}
-                </span>
-              </Link>
-            </motion.div>
-          ))}
+      {/* The two main jobs */}
+      <section>
+        <h2 className="section-label">{t('home.quickActions')}</h2>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <Link href="/fare" className="card-dark p-5 min-h-[176px] flex flex-col active:scale-[0.98] transition-transform">
+            <span className="w-11 h-11 rounded-2xl bg-white/10 flex items-center justify-center">
+              <Calculator className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <span className="mt-auto text-primary font-semibold text-lg leading-tight">{t('nav.checkFare')}</span>
+            <span className="text-xs text-white/60 mt-1">{t('home.checkFareHint')}</span>
+          </Link>
+          <Link href="/scan" className="card p-5 min-h-[176px] flex flex-col active:scale-[0.98] transition-transform">
+            <span className="w-11 h-11 rounded-2xl bg-surface-2 flex items-center justify-center">
+              <Camera className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <span className="mt-auto font-semibold text-lg leading-tight">{t('nav.scanMeter')}</span>
+            <span className="text-xs text-muted-foreground mt-1">{t('home.scanHint')}</span>
+          </Link>
         </div>
-      </div>
+      </section>
 
-      {/* Official Tariff */}
-      <div>
-        <h2 className="section-label text-xl mb-3">Official Tariff</h2>
-        <div className="grid grid-cols-3 gap-2 sm:gap-4">
-          {stats.map((stat) => (
-            <div
-              key={stat.label}
-              className="neo-card p-5 bg-white border-[3px] border-black flex flex-col items-center justify-center text-center"
-            >
-              <span className="font-display text-3xl font-black text-black mb-1">{stat.value}</span>
-              <span className="font-bold uppercase text-xs tracking-wider text-black mb-1">{stat.label}</span>
-              <span className="text-xs font-bold text-black/60">{stat.sub}</span>
-            </div>
-          ))}
-        </div>
-      </div>
+      {/* Recent checks */}
+      <section>
+        <h2 className="section-label">
+          {t('home.recent')} {history.length > 0 && <span className="count">{history.length}</span>}
+        </h2>
+        {recent.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('home.noRecent')}</p>
+        ) : (
+          <ul className="card divide-y divide-line px-4">
+            {recent.map((entry) => {
+              const Icon = entry.complaintId ? FileText : entry.scanId ? Camera : Calculator;
+              const title = entry.route?.dropoff
+                ? `${entry.route.pickup?.split(',')[0] || '?'} → ${entry.route.dropoff.split(',')[0]}`
+                : entry.complaintId ? t('complaint.title') : t('nav.estimateFare');
+              return (
+                <li key={entry._id} className="flex items-center gap-3 py-3.5">
+                  <span className="w-10 h-10 rounded-full bg-surface-2 flex items-center justify-center shrink-0">
+                    <Icon className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium truncate">{title}</p>
+                    <p className="text-xs text-muted-foreground">{format(new Date(entry.createdAt), 'dd MMM, hh:mm a')}</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    {entry.totalFare != null && <p className="text-sm font-semibold">₹{entry.totalFare}</p>}
+                    {entry.verdict && (
+                      <span className={`${VERDICT_PILL[entry.verdict] || 'pill'} mt-1`}>{t(`verification.${VERDICT_KEY[entry.verdict] || 'verdict'}`)}</span>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {history.length > 0 && (
+          <div className="flex justify-center mt-3">
+            <Link href="/history" className="pill h-8 px-4 gap-1 bg-surface shadow-soft">
+              {t('home.seeAll')} <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

@@ -57,10 +57,10 @@ export default function UserLoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-12 relative bg-background">
-      <div className="absolute inset-0 bg-grid-pattern opacity-50 pointer-events-none" />
+      <div className="absolute inset-0 opacity-50 pointer-events-none" />
 
       <div className="absolute top-6 left-0 w-full px-6 md:px-8 md:top-8 flex justify-between items-center z-50">
-        <Link href="/" className="inline-flex items-center gap-2 font-bold hover:underline">
+        <Link href="/" className="inline-flex items-center gap-2 font-semibold hover:underline">
           <ArrowLeft className="w-4 h-4" /> {t('common.back')}
         </Link>
         <LanguageSwitcher />
@@ -72,23 +72,23 @@ export default function UserLoginPage() {
         className="w-full max-w-md relative z-10"
       >
         <div className="text-center mb-8">
-          <h1 className="font-display text-3xl font-black mb-2 uppercase">{t('auth.userLogin')}</h1>
-          <p className="text-muted-foreground font-bold bg-white inline-block px-3 py-1 border-2 border-black shadow-neo-sm">
+          <h1 className="text-[28px] font-normal leading-tight mb-2">{t('auth.userLogin')}</h1>
+          <p className="text-sm text-muted-foreground">
             {t('auth.login')}
           </p>
         </div>
 
-        <div className="neo-card p-8 bg-white border-[3px] border-black shadow-[6px_6px_0px_0px_#000]">
+        <div className="card p-8">
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
               <label className="section-label">{t('auth.email')}</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-black" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground" />
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="input-neo pl-11"
+                  className="field pl-11"
                   placeholder="you@example.com"
                   required
                   autoComplete="email"
@@ -99,12 +99,12 @@ export default function UserLoginPage() {
             <div className="space-y-2">
               <label className="section-label">{t('auth.password')}</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-black" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground" />
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="input-neo pl-11"
+                  className="field pl-11"
                   placeholder="Min 8 characters"
                   required
                   autoComplete="current-password"
@@ -115,11 +115,11 @@ export default function UserLoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="btn-primary w-full h-14 text-lg mt-4 uppercase font-bold"
+              className="btn-primary w-full h-14 text-lg mt-4 font-semibold"
             >
               {isLoading ? (
                 <span className="flex items-center justify-center gap-2">
-                  <div className="w-5 h-5 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                  <div className="w-5 h-5 border border-line border-t-transparent rounded-full animate-spin" />
                   Logging in...
                 </span>
               ) : (
@@ -131,9 +131,9 @@ export default function UserLoginPage() {
             </button>
           </form>
 
-          <div className="mt-8 text-center border-t-[3px] border-black pt-6">
-            <span className="font-bold text-muted-foreground">{t('auth.noAccount')} </span>
-            <Link href="/register" className="font-black text-primary hover:underline uppercase tracking-wide">
+          <div className="mt-8 text-center border-t border-line pt-6">
+            <span className="font-semibold text-muted-foreground">{t('auth.noAccount')} </span>
+            <Link href="/register" className="font-semibold text-foreground underline underline-offset-4">
               {t('auth.register')}
             </Link>
           </div>

@@ -3,7 +3,8 @@
 import React, { useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
-import { Calculator, Clock, Moon, Milestone, Info, Share2, Camera } from 'lucide-react';
+import { ArrowRight, Calculator, Clock, Moon, Milestone, Info, Share2 } from 'lucide-react';
+import { FlowSteps } from '@/components/shared/FlowSteps';
 import { calculateFare } from '@/lib/fare';
 import { useFareStore } from '@/store';
 import { useRouter } from 'next/navigation';
@@ -13,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 const TripTracker = dynamic(() => import('@/components/map/TripTracker'), { ssr: false });
 const FareMap = dynamic(() => import('@/components/map/FareMap'), { 
   ssr: false,
-  loading: () => <div className="h-64 w-full bg-surface-2 animate-pulse border-[3px] border-black flex items-center justify-center font-bold">LOADING MAP...</div>
+  loading: () => <div className="h-64 w-full rounded-3xl bg-surface-2 animate-pulse" />
 });
 
 export default function FarePage() {
@@ -92,27 +93,25 @@ export default function FarePage() {
   ] : [];
 
   return (
-    <div className="space-y-6 max-w-2xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div>
-        <h1 className="font-display text-3xl font-black uppercase mb-1">{t('fare.title')}</h1>
-        <p className="text-black font-bold bg-white inline-block px-2 border-2 border-black shadow-neo-sm">
-          {t('home.subtitle')}
-        </p>
+    <div className="space-y-5 max-w-2xl mx-auto animate-in fade-in slide-in-from-bottom-2 duration-300">
+      <div className="space-y-4">
+        <FlowSteps step={1} />
+        <h1 className="text-[28px] font-normal leading-tight">{t('fare.title')}</h1>
       </div>
 
-      {/* Map Section */}
-      <div className="neo-card p-4 sm:p-6 bg-white">
+      {/* Where from, where to, and the road route */}
+      <div className="card p-4 sm:p-6">
         <FareMap onRouteCalculated={handleRouteCalculated} />
-        
+
         {distance > 0 && (
-          <div className="mt-4 p-3 border-2 border-black bg-surface-2 font-bold flex items-center gap-2">
-            <Milestone className="w-5 h-5 text-primary" />
-            <span>{t('fare.distance')}:</span>
-            <span className="text-primary text-xl ml-auto">{distance.toFixed(2)} km</span>
+          <div className="mt-4 px-4 py-3 rounded-2xl bg-surface-2 flex items-center gap-2 text-sm">
+            <Milestone className="w-4 h-4 text-muted-foreground" />
+            <span className="text-muted-foreground">{t('fare.distance')}</span>
+            <span className="ml-auto text-lg font-semibold">{distance.toFixed(2)} km</span>
           </div>
         )}
         {distance > 0 && approximate && (
-          <p className="mt-2 text-xs font-bold text-black/70" role="note">
+          <p className="mt-2 text-xs text-muted-foreground" role="note">
             Road routing is unavailable right now, so this is an approximate distance. Use the GPS trip tracker below for a measured distance.
           </p>
         )}
@@ -120,138 +119,86 @@ export default function FarePage() {
         <TripTracker onUseDistance={(km) => { setDistance(km); setApproximate(false); }} />
       </div>
 
-      {/* Manual Adjustments Form */}
-      <div className="neo-card p-4 sm:p-6 bg-white space-y-4">
+      {/* Ride details */}
+      <div className="card p-4 sm:p-6 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1">
-            <label className="section-label">{t('fare.waitingTime')}</label>
+          <div>
+            <label className="section-label" htmlFor="waiting">{t('fare.waitingTime')}</label>
             <div className="relative">
-              <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-black" />
-              <input
-                type="number"
-                value={waitingTime}
-                onChange={(e) => setWaitingTime(e.target.value)}
-                placeholder="0"
-                min="0"
-                className="input-neo pl-10"
-              />
+              <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <input id="waiting" type="number" value={waitingTime} onChange={(e) => setWaitingTime(e.target.value)} placeholder="0" min="0" className="field pl-10" />
             </div>
           </div>
-
-          <div className="space-y-1">
-            <label className="section-label flex items-center gap-1">
-              <Moon className="w-4 h-4" /> {t('fare.departureTime')}
-            </label>
-            <input
-              type="datetime-local"
-              value={departureTime}
-              onChange={(e) => setDepartureTime(e.target.value)}
-              className="input-neo"
-            />
+          <div>
+            <label className="section-label" htmlFor="departure"><Moon className="w-3.5 h-3.5" /> {t('fare.departureTime')}</label>
+            <input id="departure" type="datetime-local" value={departureTime} onChange={(e) => setDepartureTime(e.target.value)} className="field" />
           </div>
         </div>
 
-        <div className="flex items-center gap-3 p-4 border-[3px] border-black bg-surface">
-          <input
-            type="checkbox"
-            id="hasToll"
-            checked={hasToll}
-            onChange={(e) => setHasToll(e.target.checked)}
-            className="w-5 h-5 border-2 border-black accent-black"
-          />
-          <label htmlFor="hasToll" className="font-bold cursor-pointer uppercase text-sm">
-            {t('fare.tollCharges')}
-          </label>
+        <div className="flex items-center gap-3 px-4 min-h-14 rounded-2xl bg-surface-2">
+          <input type="checkbox" id="hasToll" checked={hasToll} onChange={(e) => setHasToll(e.target.checked)} className="w-5 h-5 accent-[#1F1E1C]" />
+          <label htmlFor="hasToll" className="text-sm font-medium cursor-pointer">{t('fare.tollCharges')}</label>
           {hasToll && (
-            <input
-              type="number"
-              value={tollAmount}
-              onChange={(e) => setTollAmount(e.target.value)}
-              placeholder="₹ amount"
-              className="ml-auto w-32 input-neo py-1 min-h-[40px]"
-            />
+            <input type="number" value={tollAmount} onChange={(e) => setTollAmount(e.target.value)} placeholder="₹ amount" className="ml-auto w-32 field py-1 min-h-10 bg-surface" />
           )}
         </div>
 
-        <button onClick={handleCalculate} className="btn-primary w-full h-14 mt-4">
-          <Calculator className="w-5 h-5 mr-2" />
+        <button onClick={handleCalculate} className="btn-dark w-full h-14">
+          <Calculator className="w-5 h-5" />
           {t('fare.calculate')}
         </button>
       </div>
 
-      {/* Result Card */}
+      {/* The estimate */}
       {result && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="neo-card p-6 bg-surface border-success shadow-[6px_6px_0px_0px_#22C55E]"
-        >
-          <div className="flex items-center justify-between mb-4 border-b-2 border-black pb-4">
-            <h2 className="font-display font-black text-2xl uppercase">{t('verification.title')}</h2>
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="card-dark p-5 sm:p-6">
+          <div className="flex items-center justify-between mb-4">
+            <p className="section-label text-white/60 mb-0">{t('fare.totalFare')}</p>
             {result.isNightSurcharge && (
-              <span className="badge-neo bg-black text-white">
-                <Moon className="w-3 h-3 text-warning" />
+              <span className="pill bg-white/10 text-primary">
+                <Moon className="w-3 h-3" />
                 {t('fare.nightSurcharge')}
               </span>
             )}
           </div>
 
-          <div className="space-y-3 mb-4">
+          <p className="text-5xl font-semibold text-primary">₹{result.totalFare}</p>
+          <p className="text-sm text-white/60 mt-1">
+            {t('fare.estimatedRange')}: ₹{result.fareRangeMin} – ₹{result.fareRangeMax}
+          </p>
+
+          <div className="mt-5 pt-4 border-t border-white/10 space-y-2">
             {breakdownItems.filter(i => i.show).map((item) => (
-              <div key={item.label} className="flex items-center justify-between font-bold text-sm">
-                <span>{item.label}</span>
+              <div key={item.label} className="flex items-center justify-between text-sm">
+                <span className="text-white/60">{item.label}</span>
                 <span>₹{item.amount.toFixed(2)}</span>
               </div>
             ))}
           </div>
 
-          <div className="bg-success text-black p-4 border-[3px] border-black flex items-center justify-between mb-4">
-            <span className="font-black uppercase tracking-wider">{t('fare.totalFare')}</span>
-            <span className="font-display text-4xl font-black">₹{result.totalFare}</span>
-          </div>
-
-          <div className="bg-white border-2 border-black p-3 mb-6">
-            <div className="flex justify-between text-xs font-bold uppercase mb-2">
-              <span>{t('fare.estimatedRange')}</span>
-              <span>₹{result.fareRangeMin} – ₹{result.fareRangeMax}</span>
-            </div>
-            <div className="relative h-3 bg-black rounded-full overflow-hidden border-2 border-black">
-              <div
-                className="absolute h-full bg-gradient-to-r from-success via-primary to-danger"
-                style={{ left: '0%', right: '0%' }}
-              />
-              <div
-                className="absolute w-4 h-4 bg-white border-2 border-black top-1/2 -translate-y-1/2 shadow-neo-sm"
-                style={{ left: '50%', transform: 'translateX(-50%) translateY(-50%)' }}
-              />
-            </div>
-          </div>
-
-          <div className="flex gap-3">
-            <button onClick={handleScanMeter} className="btn-primary flex-1 shadow-[4px_4px_0px_0px_#000]">
-              <Camera className="w-5 h-5 mr-2" />
-              {t('scan.title')}
+          <div className="flex gap-3 mt-6">
+            <button onClick={handleScanMeter} className="btn-primary flex-1">
+              {t('flow.next')}
+              <ArrowRight className="w-5 h-5" />
             </button>
-            <button onClick={shareEstimate} className="btn-ghost shadow-[4px_4px_0px_0px_#000]">
+            <button onClick={shareEstimate} className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center shrink-0" aria-label={t('history.share')}>
               <Share2 className="w-5 h-5" />
             </button>
           </div>
         </motion.div>
       )}
 
-      {/* Info card */}
-      <div className="neo-card p-6 bg-white mt-8">
-        <div className="flex gap-3">
-          <Info className="w-6 h-6 text-primary flex-shrink-0" />
-          <div>
-            <p className="font-bold uppercase tracking-wider mb-2">Mumbai Auto Tariff Rates</p>
-            <ul className="space-y-1 text-sm font-bold">
-              <li>• {t('fare.baseFare')}: ₹26 (1.5 km)</li>
-              <li>• {t('fare.distanceCharge')}: ₹17.14 / km</li>
-              <li>• {t('fare.waitingTime')}: ₹1 / 80s</li>
-              <li>• {t('fare.nightSurcharge')}: +25%</li>
-            </ul>
-          </div>
+      {/* Tariff reminder */}
+      <div className="card p-5 flex gap-3">
+        <Info className="w-5 h-5 text-muted-foreground shrink-0 mt-0.5" />
+        <div>
+          <p className="font-medium mb-1">{t('home.tariff')} · Mumbai</p>
+          <ul className="space-y-0.5 text-sm text-muted-foreground">
+            <li>{t('fare.baseFare')}: ₹26 (1.5 km)</li>
+            <li>{t('fare.distanceCharge')}: ₹17.14 / km</li>
+            <li>{t('fare.waitingTime')}: ₹1 / 80 s</li>
+            <li>{t('fare.nightSurcharge')}: +25%</li>
+          </ul>
         </div>
       </div>
     </div>

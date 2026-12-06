@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertTriangle, CheckCircle, FileText, Share2, ShieldX, X, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, CheckCircle, FileText, MessageSquareQuote, Share2, X } from 'lucide-react';
+import { FlowSteps } from '@/components/shared/FlowSteps';
 import { useFareStore } from '@/store';
 import { getVerdict, expectedFareFor } from '@/lib/fare';
 import { useRouter } from 'next/navigation';
@@ -19,15 +20,22 @@ export default function VerifyPage() {
 
   if (!estimatedFare || !meterReading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-4">
-        <h2 className="font-display font-black text-2xl uppercase">No Fare Data</h2>
+      <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-4 text-center">
+        <h2 className="text-2xl font-normal">No fare to check yet</h2>
         <button onClick={() => router.push('/fare')} className="btn-primary">Go to Estimator</button>
       </div>
     );
   }
 
   const result = getVerdict(estimatedFare, meterReading);
-  const isOvercharged = result.differencePercent > 10;
+  // Four verdicts from the fare engine (≤10% fair, ≤20% slightly high, ≤40% suspicious, above that likely overcharged)
+  const isOvercharged = result.isOvercharged;
+  const verdictLook = {
+    fair: { bg: 'bg-success text-white', key: 'fair' },
+    slightly_high: { bg: 'bg-warning text-foreground', key: 'slightlyHigh' },
+    suspicious: { bg: 'bg-[#E0703A] text-white', key: 'suspicious' },
+    likely_overcharged: { bg: 'bg-danger text-white', key: 'overcharged' },
+  }[result.verdict];
   const differenceSign = result.difference > 0 ? '+' : '';
 
   const shareViaWhatsApp = () => {
@@ -41,7 +49,7 @@ export default function VerifyPage() {
   };
 
   const rightsText = {
-    en: "I am being overcharged. I will pay the official RTO tariff. If you force me, I will file a complaint with the traffic police and refuse to pay.",
+    en: "I am being overcharged. I will pay the official RTO tariff. If you force me, I will file a complaint with the traffic police.",
     hi: "मुझसे ज़्यादा किराया लिया जा रहा है। मैं RTO का तय किराया ही दूंगा। अगर आपने जबरदस्ती की, तो मैं ट्रैफिक पुलिस में शिकायत करूंगा।",
     mr: "माझ्याकडून जास्त भाडे घेतले जात आहे. मी RTO ने ठरवलेले भाडेच देईन. जर तुम्ही जबरदस्ती केली, तर मी ट्रॅफिक पोलिसांकडे तक्रार करेन."
   };
@@ -49,133 +57,107 @@ export default function VerifyPage() {
   const currentLang = (i18n.language.split('-')[0] || 'en') as keyof typeof rightsText;
 
   return (
-    <div className="space-y-6 max-w-xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div>
-        <h1 className="font-display text-3xl font-black uppercase mb-1">{t('verification.title')}</h1>
-        <p className="text-black font-bold bg-white inline-block px-2 border-2 border-black shadow-neo-sm">
-          {t('fare.estimatedRange')} vs {t('verification.actualFare')}
+    <div className="space-y-5 max-w-xl mx-auto animate-in fade-in slide-in-from-bottom-2 duration-300">
+      <div className="space-y-4">
+        <FlowSteps step={3} />
+        <h1 className="text-[28px] font-normal leading-tight">{t('verification.title')}</h1>
+      </div>
+
+      {/* Verdict */}
+      <div className={`rounded-[28px] p-6 text-center ${verdictLook.bg}`}>
+        {result.verdict === 'fair'
+          ? <CheckCircle className="w-12 h-12 mx-auto mb-3" aria-hidden="true" />
+          : <AlertTriangle className="w-12 h-12 mx-auto mb-3" aria-hidden="true" />}
+        <h2 className="text-3xl font-semibold text-inherit">{t(`verification.${verdictLook.key}`)}</h2>
+        <p className="mt-2 opacity-85">
+          {result.verdict === 'fair' ? 'Safe to pay' : `${result.differencePercent}% more than the official RTO fare`}
         </p>
       </div>
 
-      {/* HUGE OVERCHARGED WARNING */}
-      {isOvercharged ? (
-        <div className="neo-card p-6 bg-danger border-[4px] border-black text-white text-center shadow-[8px_8px_0px_0px_#000] relative overflow-hidden">
-          <ShieldAlert className="absolute -top-10 -right-10 w-48 h-48 opacity-20 text-black pointer-events-none" />
-          <AlertTriangle className="w-16 h-16 mx-auto mb-4 text-black animate-pulse" />
-          <h2 className="font-display font-black text-5xl uppercase mb-2 tracking-widest text-black drop-shadow-md">{t('verification.overcharged')}</h2>
-          <p className="font-bold text-lg mb-4 bg-black text-white inline-block px-4 py-1 border-2 border-white uppercase">
-            {t('sos.trigger')}
-          </p>
-          <div className="bg-white text-black p-4 border-[3px] border-black font-bold uppercase">
-            <p>You are being charged {result.differencePercent}% more than the official RTO rate!</p>
+      {/* Expected vs meter */}
+      <div className="card p-5">
+        <div className="grid grid-cols-2 divide-x divide-line">
+          <div className="pr-4">
+            <p className="section-label">{t('verification.expectedFare')}</p>
+            <p className="text-3xl font-semibold">₹{estimatedFare}</p>
+          </div>
+          <div className="pl-4">
+            <p className="section-label">{t('verification.actualFare')}</p>
+            <p className={`text-3xl font-semibold ${isOvercharged ? 'text-danger' : 'text-success'}`}>₹{meterReading}</p>
           </div>
         </div>
-      ) : (
-        <div className="neo-card p-6 bg-success border-[3px] border-black text-black text-center shadow-[6px_6px_0px_0px_#000]">
-          <CheckCircle className="w-16 h-16 mx-auto mb-4 text-black" />
-          <h2 className="font-display font-black text-4xl uppercase mb-2">{t('verification.fair')}</h2>
-          <p className="font-bold uppercase bg-white px-3 border-2 border-black inline-block">Safe to pay</p>
-        </div>
-      )}
-
-      {/* Comparison Details */}
-      <div className="neo-card p-4 sm:p-6 bg-white border-[3px] border-black">
-        <h3 className="section-label text-xl mb-4">{t('verification.title')}</h3>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-6">
-          <div className="border-2 border-black p-4 bg-surface text-center">
-            <p className="font-bold uppercase text-xs mb-1">{t('verification.expectedFare')}</p>
-            <p className="font-display font-black text-3xl">₹{estimatedFare}</p>
-          </div>
-          <div className="border-2 border-black p-4 bg-surface text-center">
-            <p className="font-bold uppercase text-xs mb-1">{t('verification.actualFare')}</p>
-            <p className={`font-display font-black text-3xl ${isOvercharged ? 'text-danger' : 'text-success'}`}>
-              ₹{meterReading}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex justify-between items-center p-4 border-[3px] border-black bg-surface-2 font-bold uppercase text-sm">
-          <span>{t('verification.difference')}</span>
-          <span className={`text-xl font-black ${isOvercharged ? 'text-danger' : 'text-success'}`}>
+        <div className="mt-4 px-4 py-3 rounded-2xl bg-surface-2 flex justify-between items-center text-sm">
+          <span className="text-muted-foreground">{t('verification.difference')}</span>
+          <span className={`font-semibold ${isOvercharged ? 'text-danger' : 'text-success'}`}>
             {differenceSign}₹{Math.abs(result.difference).toFixed(2)} ({differenceSign}{result.differencePercent}%)
           </span>
         </div>
       </div>
 
-      {/* Actions */}
-      <div className="space-y-4">
+      {/* What to do next */}
+      <div className="space-y-3">
         {isOvercharged && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <button 
-              onClick={() => setShowRightsModal(true)} 
-              className="btn-danger h-16 text-xl shadow-[4px_4px_0px_0px_#000] uppercase font-bold"
-            >
-              <ShieldX className="w-6 h-6 mr-2" />
-              {t('common.no')} TO PAY
-            </button>
-            <button 
-              onClick={() => router.push('/complaints/new')} 
-              className="btn-primary bg-warning text-black h-16 text-xl border-warning shadow-[4px_4px_0px_0px_#000] uppercase font-bold"
-            >
-              <FileText className="w-6 h-6 mr-2" />
+          <>
+            <button onClick={() => router.push('/complaints/new')} className="btn-dark w-full h-14">
+              <FileText className="w-5 h-5" />
               {t('verification.fileComplaint')}
             </button>
-          </div>
+            <button onClick={() => setShowRightsModal(true)} className="btn-ghost w-full h-14">
+              <MessageSquareQuote className="w-5 h-5" />
+              {t('verification.whatToSay')}
+            </button>
+          </>
         )}
-
-        <button 
-          onClick={shareViaWhatsApp} 
-          className="btn-success w-full h-14 text-lg border-[3px] border-black shadow-[4px_4px_0px_0px_#000]"
-        >
-          <Share2 className="w-5 h-5 mr-2 text-black" />
-          <span className="text-black uppercase font-bold">{isOvercharged ? t('verification.shareWhatsApp') : t('history.share')}</span>
+        <button onClick={shareViaWhatsApp} className={`${isOvercharged ? 'btn-ghost' : 'btn-dark'} w-full h-14`}>
+          <Share2 className="w-5 h-5" />
+          {isOvercharged ? t('verification.shareWhatsApp') : t('history.share')}
         </button>
       </div>
 
-      {/* Passenger Rights Modal */}
+      {/* What to say to the driver */}
       <AnimatePresence>
         {showRightsModal && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[200] bg-black/50 flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm"
+            onClick={() => setShowRightsModal(false)}
           >
-            <motion.div 
-              initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 20 }}
-              className="neo-card w-full max-w-sm bg-white p-6 border-[4px] border-black"
+            <motion.div
+              initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}
+              className="w-full sm:max-w-sm bg-surface rounded-t-[28px] sm:rounded-3xl p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]"
+              role="dialog" aria-modal="true" aria-labelledby="rights-title"
+              onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex justify-between items-start mb-6 border-b-[3px] border-black pb-4">
+              <div className="flex justify-between items-start gap-4 mb-5">
                 <div>
-                  <h3 className="font-display font-black text-2xl uppercase">Passenger Rights</h3>
-                  <p className="font-bold text-sm">Read this out loud to the driver</p>
+                  <h3 id="rights-title" className="text-xl font-semibold">{t('verification.whatToSay')}</h3>
+                  <p className="text-sm text-muted-foreground mt-1">Read this out calmly</p>
                 </div>
-                <button onClick={() => setShowRightsModal(false)} className="p-1 border-2 border-black hover:bg-surface-2 transition-colors">
-                  <X className="w-6 h-6" />
+                <button onClick={() => setShowRightsModal(false)} className="w-10 h-10 shrink-0 rounded-full bg-surface-2 flex items-center justify-center" aria-label="Close">
+                  <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Language Tabs */}
-              <div className="flex gap-2 mb-4">
+              <div className="flex gap-1 p-1 rounded-full bg-surface-2 mb-4" role="group" aria-label="Language">
                 {(['en', 'hi', 'mr'] as const).map(lang => (
-                  <button 
+                  <button
                     key={lang}
                     onClick={() => i18n.changeLanguage(lang)}
-                    className={`flex-1 py-2 font-bold uppercase border-2 border-black transition-all ${
-                      i18n.language.startsWith(lang) ? 'bg-black text-white shadow-none translate-y-[2px] translate-x-[2px]' : 'bg-surface hover:bg-surface-2 shadow-[2px_2px_0px_0px_#000]'
+                    aria-pressed={i18n.language.startsWith(lang)}
+                    className={`flex-1 h-10 rounded-full text-sm font-semibold transition-colors ${
+                      i18n.language.startsWith(lang) ? 'bg-ink text-white' : 'text-muted-foreground'
                     }`}
                   >
-                    {lang === 'en' ? 'ENG' : lang === 'hi' ? 'हिंदी' : 'मराठी'}
+                    {lang === 'en' ? 'English' : lang === 'hi' ? 'हिंदी' : 'मराठी'}
                   </button>
                 ))}
               </div>
 
-              {/* Script Box */}
-              <div className="bg-warning/20 p-4 border-[3px] border-black mb-6">
-                <p className="font-bold text-lg leading-relaxed text-black">
-                  "{rightsText[currentLang] || rightsText.en}"
-                </p>
-              </div>
+              <blockquote className="rounded-2xl bg-primary/30 p-4 mb-5 text-lg leading-relaxed">
+                “{rightsText[currentLang] || rightsText.en}”
+              </blockquote>
 
-              <button onClick={() => router.push('/complaints/new')} className="btn-danger w-full shadow-[4px_4px_0px_0px_#000] uppercase font-bold">
+              <button onClick={() => router.push('/complaints/new')} className="btn-dark w-full">
                 {t('verification.fileComplaint')}
               </button>
             </motion.div>

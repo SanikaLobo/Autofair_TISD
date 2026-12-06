@@ -16,7 +16,7 @@
 
 ---
 
-> **AutoFair** is a full-stack civic-tech web application that helps Mumbai auto-rickshaw passengers check whether they're being charged fairly. It combines fare calculation from configured Mumbai tariff rules, meter scanning with a multi-stage OCR pipeline, complaint management with photo evidence, and an SOS safety system — all in one platform.
+> **AutoFair** is a civic-tech web app and **Android app** that helps Mumbai auto-rickshaw passengers check whether they're being charged fairly. It finds your location instantly, measures the shortest road route with an A* search on a Mumbai road map, calculates the fare from the Mumbai tariff rules, reads the meter with a multi-stage OCR pipeline, and lets you file complaints with photo evidence or send an SOS — in English, Hindi or Marathi.
 
 </div>
 
@@ -25,11 +25,13 @@
 ## 📋 Table of Contents
 
 - [✨ Features](#-features)
+- [🎨 Design & Navigation](#-design--navigation)
 - [📷 Screenshots](#-screenshots)
 - [🏛️ Architecture](#️-architecture)
 - [🏗️ Tech Stack](#️-tech-stack)
 - [📁 Project Structure](#-project-structure)
 - [🚀 Getting Started](#-getting-started)
+- [📱 Android App](#-android-app)
 - [⚙️ Environment Variables](#️-environment-variables)
 - [📡 API Reference](#-api-reference)
 - [🗃️ Database Models](#️-database-models)
@@ -51,15 +53,18 @@
 ### 👤 User-Facing
 | Feature | Description |
 |---|---|
-| 🧮 **Fare Estimator** | Search a pickup and drop-off on an interactive map; the route distance is fetched automatically and the expected fare is calculated from the configured Mumbai rules (base fare, per-km rate, night surcharge, waiting charge, toll). An optional GPS trip tracker can supply the distance instead |
-| ✅ **Fare Verifier** | Compare the estimated fare with the meter reading and get a clear verdict: `fair`, `slightly_high`, `suspicious`, or `likely_overcharged` |
-| 📷 **Meter Scanner** | Upload a photo, take a photo, or scan live video. Digits are read on-device first, then by OCR.space (cloud), then by Tesseract.js (offline); the passenger can always confirm or type the value manually |
+| 📍 **Instant location** | The pickup fills itself from the phone's last known position in under a second, then GPS sharpens it to ~25 m |
+| 🔎 **Ride-hailing style place search** | Tap a box for *Use current location*, nearby places with distances and your recent places; type to search (nearest first) and press Enter to pick; swap pickup and drop-off |
+| 🧮 **Fare Estimator** | The shortest road route is found with an **A\* search** on a Mumbai road map (one-way streets respected, no motorways or sea links) and drawn on the map; the fare is calculated from the Mumbai rules (base fare, per-km rate, night surcharge, waiting charge, toll). An optional GPS trip tracker can supply the distance instead |
+| ✅ **Fare Verifier** | Compare the estimated fare with the meter reading and get a clear verdict: `fair`, `slightly_high`, `suspicious`, or `likely_overcharged`; when overcharged, file a complaint or read a polite script to the driver (EN/HI/MR) |
+| 📷 **Meter Scanner** | Take a photo, scan live video, upload a photo, or type the reading. Digits are read on-device first, then by OCR.space (cloud), then by Tesseract.js (bundled in the app, works offline); the passenger can always confirm or correct the value |
 | 📝 **Complaint Filing** | Submit fare or misconduct complaints with at least one category, the auto's plate number, and a description (all required in the form), plus up to 3 evidence images and an optional GPS location |
-| 🚨 **SOS Alert** | One-tap emergency SOS with GPS coordinates, battery level, and a selected reason — notifies admins in real time |
+| 🚨 **SOS Alert** | Red SOS button in the same corner of every screen: sends GPS, battery level and a reason, notifies admins in real time and messages your emergency contact. With no internet it texts the contact by SMS and sends the alert automatically when the connection returns |
 | 💬 **WhatsApp Sharing** | Share an estimate or a verification result as a pre-filled WhatsApp message |
 | 📜 **Ride History** | View past complaint-linked rides in a timeline view |
 | 👤 **Profile Management** | Update name, phone, language, and emergency contacts; deactivate your account |
 | 🌐 **Multi-language** | Full UI in English, Hindi (हिंदी), and Marathi (मराठी) |
+| 📱 **Android app** | The same app packaged with Capacitor: camera, GPS, secure login storage, offline meter reader, back button |
 
 ### 🔑 Admin Panel
 | Feature | Description |
@@ -74,36 +79,31 @@
 
 ---
 
+## 🎨 Design & Navigation
+
+A soft, minimal look: warm off-white background, white and charcoal rounded cards, one yellow accent, DM Sans, and red only for danger.
+The navigation follows a few HMI rules: one main action, controls that stay in the same place, a label on every icon, and the emergency button always in view.
+
+- **Bottom bar (phones):** Home · History · **Check fare** (the raised yellow button) · Complaints · Profile. On a computer the same five places are links in the top bar.
+- **Top bar:** back arrow on inner screens, language switch, and **SOS**.
+- **Fare check is one guided flow** with a step bar: **1 Route → 2 Meter → 3 Result**.
+- Sign-out lives on the Profile screen, away from the buttons people tap often.
+
+Theme classes live in `frontend/app/globals.css` (`card`, `card-dark`, `btn-primary | btn-dark | btn-ghost | btn-danger`, `field`, `pill-*`, `section-label`).
+
+---
+
 ## 📷 Screenshots
 
-<table>
-  <tr>
-    <td align="center">
-      <img src="docs/screenshots/login.jpg" width="400" alt="Passenger login page" /><br />
-      <sub><b>Passenger Login</b></sub>
-    </td>
-    <td align="center">
-      <img src="docs/screenshots/user-dashboard.jpg" width="400" alt="Passenger dashboard" /><br />
-      <sub><b>User Dashboard</b></sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <img src="docs/screenshots/admin-dashboard.jpg" width="400" alt="Admin dashboard" /><br />
-      <sub><b>Admin Dashboard</b></sub>
-    </td>
-    <td align="center">
-      <img src="docs/screenshots/fare-map-distance.jpg" width="400" alt="Fare estimator with route map and distance" /><br />
-      <sub><b>Map &amp; Route Distance</b></sub>
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center">
-      <img src="docs/screenshots/scan-meter.jpg" width="400" alt="Scan meter screen" /><br />
-      <sub><b>Scan Meter</b></sub>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/screenshots/redesign-phone.png" alt="Android app: Home, then the fare check flow Route, Estimate, Meter and Result" />
+  <br /><sub><b>Android app:</b> Home, then the guided fare check (Route → Estimate → Meter → Result)</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/admin-dashboard.jpg" width="600" alt="Admin dashboard" />
+  <br /><sub><b>Admin dashboard</b> (web; screenshot from before the redesign)</sub>
+</p>
 
 ---
 
@@ -111,37 +111,36 @@
 
 ```mermaid
 flowchart LR
-    subgraph Browser["Browser — Next.js 16 · React 19"]
-        UI["App Router pages<br/>Zustand · React Query · i18next"]
+    subgraph Client["Web browser or Android app (Capacitor) — Next.js 16 · React 19"]
+        UI["Pages<br/>Zustand · React Query · i18next"]
         Scan["Scan pipeline<br/>ROI crop → on-device reader → Tesseract.js"]
-        Map["Fare estimator<br/>Leaflet · fare engine (lib/fare.ts)"]
-        Admin["Admin portal<br/>Recharts · live alerts"]
-    end
-
-    subgraph NextAPI["Next.js route handlers"]
-        Geo["/api/geo/search<br/>/api/geo/reverse"]
+        Map["Fare check<br/>Leaflet · place search · fare engine (lib/fare.ts)"]
+        Admin["Admin portal (web)<br/>Recharts · live alerts"]
     end
 
     subgraph Backend["Express API · port 5001"]
-        REST["REST /api/*<br/>JWT cookie auth"]
+        REST["REST /api/*<br/>JWT cookie (web) or Bearer token (app)"]
+        GeoAPI["/api/geo/search · nearby · reverse · route"]
+        AStar["A* shortest route<br/>Mumbai road graph in memory"]
         IO["Socket.IO<br/>admins room"]
     end
 
     DB[("MongoDB<br/>Mongoose")]
     OCR["OCR.space<br/>Engine 2"]
     Photon["Photon geocoder"]
-    OSRM["OSRM routing"]
+    OSRM["OSRM (fallback routing)"]
     Tiles["OpenStreetMap tiles"]
 
-    UI -->|"axios + cookie"| REST
+    UI -->|"axios"| REST
     Scan -->|"cloud stage<br/>POST /api/ocr/scan"| REST
     REST -->|"OCR_SPACE_API_KEY"| OCR
     REST --> DB
     REST -->|"new_complaint · new_sos<br/>complaint_updated · sos_updated"| IO
     IO -->|"admin-only room"| Admin
-    Map --> Geo
-    Geo --> Photon
-    Map --> OSRM
+    Map --> GeoAPI
+    GeoAPI --> Photon
+    GeoAPI --> AStar
+    GeoAPI -->|"outside the map"| OSRM
     Map --> Tiles
 ```
 
@@ -169,6 +168,7 @@ flowchart LR
 | **@tanstack/react-query** | 5 | Server state, data fetching, and polling |
 | **date-fns** | 4 | Date formatting |
 | **lucide-react** | 1.x | Icons |
+| **Capacitor** | 9 | Android app shell (camera, geolocation, secure storage, status bar, splash) |
 
 ### Backend
 | Technology | Version | Purpose |
@@ -193,8 +193,9 @@ flowchart LR
 | Service | Used for |
 |---|---|
 | **OCR.space (Engine 2)** | Cloud OCR stage, called by the backend with `OCR_SPACE_API_KEY` |
-| **Photon (komoot)** | Address search and reverse geocoding (through Next.js route handlers) |
-| **OSRM public server** | Driving-route distance between pickup and drop-off |
+| **Photon (komoot)** | Place search, nearby places and reverse geocoding (called by the backend, `/api/geo/*`) |
+| **OpenStreetMap / Overpass** | One-time download of Mumbai roads for the A\* route search (`backend/scripts/build-road-graph.js`) |
+| **OSRM public server** | Fallback route distance when a trip is outside the Mumbai road map |
 | **OpenStreetMap tiles** | Map tiles in Leaflet |
 
 > **Declared but currently unused dependencies:** `package.json` still lists packages that the code does not import. Frontend: `@supabase/ssr`, `@supabase/supabase-js`, `next-intl`, `jose`, `react-hook-form`, `zod`, `@hookform/resolvers`, the `@radix-ui/*` packages, `class-variance-authority`, `clsx`, `tailwind-merge`, `tailwindcss-animate`. Backend: `@google-cloud/vision`, `tesseract.js` (the app uses the frontend copy), and `sharp` (used only by the scripts in `backend/scripts/ocr-eval`). Supabase is no longer used anywhere in the app.
@@ -270,7 +271,6 @@ Autofair_TISD/
     │   │   ├── 📂 complaints/         # My complaints + new complaint form
     │   │   ├── 📂 history/            # Ride history page
     │   │   └── 📂 profile/            # Profile settings page
-    │   ├── 📂 api/geo/                # Route handlers: address search & reverse geocoding (Photon)
     │   ├── SocketProvider.tsx         # Socket.io context provider (admin only)
     │   ├── providers.tsx              # Global providers wrapper
     │   ├── layout.tsx                 # Root layout (fonts, meta, providers)
@@ -280,10 +280,12 @@ Autofair_TISD/
     │   ├── 📂 complaint/
     │   │   └── SOSButton.tsx          # Emergency SOS trigger button
     │   ├── 📂 map/
-    │   │   ├── FareMap.tsx            # Leaflet map (search, routing, markers)
+    │   │   ├── FareMap.tsx            # Leaflet map: pickup/drop-off, route, your position
+    │   │   ├── PlaceInput.tsx         # Place box: current location, nearby, recent, search
     │   │   └── TripTracker.tsx        # Optional GPS trip tracker
     │   └── 📂 shared/
-    │       ├── Navbar.tsx             # Top navigation with auth state
+    │       ├── Navbar.tsx             # Top bar (back, language, SOS) + bottom bar
+    │       ├── FlowSteps.tsx          # Route → Meter → Result step bar
     │       ├── LanguageSwitcher.tsx   # EN/HI/MR toggle
     │       ├── States.tsx             # Reusable loading/error/empty states
     │       └── Toast.tsx              # Global toast notification system
@@ -292,6 +294,9 @@ Autofair_TISD/
     │   ├── fare.ts                    # Fare engine and verdict logic
     │   ├── sevenSegment.ts            # On-device seven-segment meter reader
     │   ├── geo.ts                     # Haversine distance + GPS trip accumulator
+    │   ├── location.ts                # Instant location fix, recent places
+    │   ├── native.ts                  # Android setup: secure token storage, back button, status bar
+    │   ├── sosQueue.ts                # SOS alerts saved offline and sent later
     │   ├── imageUtils.ts              # Client-side image normalisation (to JPEG)
     │   ├── alertSound.ts              # Alert beep for admin notifications
     │   └── i18n.ts                    # i18next setup
@@ -328,8 +333,8 @@ Make sure you have the following installed:
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/SanikaLobo/Autofair_TISD.git
-cd Autofair_TISD
+git clone https://github.com/Jeetchavan02/Autofair_app.git
+cd Autofair_app
 ```
 
 ---
@@ -347,7 +352,12 @@ cp .env.example .env
 
 # Seed the admin user into MongoDB
 npm run seed
+
+# Download the Mumbai road map for the A* route search (once per server, ~1 min, ~10 MB, not in git)
+node scripts/build-road-graph.js
 ```
+
+> Without the road map the app still works: routes fall back to OSRM, then to straight-line distance × 1.3. The caption under the map says which one was used.
 
 **Start the backend dev server:**
 ```bash
@@ -406,8 +416,43 @@ The script does nothing if that admin already exists. No password is stored in t
 
 ```bash
 cd backend
-npm test   # API tests on an in-memory MongoDB, plus a check that the app and server fare engines agree
+npm test   # API tests on an in-memory MongoDB, A* route search, and a check that the app and server fare engines agree
+cd ../frontend
+npm test   # fare engine, meter text parsing, location helpers
 ```
+
+---
+
+## 📱 Android App
+
+The Android app is the same Next.js frontend exported as static files and wrapped with **Capacitor** (`frontend/android`, app ID `com.autofair.mumbai`).
+It needs Node 24 for the Capacitor CLI, JDK 21 for Gradle, and the Android SDK command-line tools.
+
+```bash
+export PATH=/opt/homebrew/opt/node@24/bin:$PATH
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
+```
+
+**On the emulator** (it reaches the computer at `10.0.2.2`):
+
+```bash
+cd frontend
+npm run android:sync                         # static build + copy into android/
+cd android && ./gradlew assembleDebug        # → app/build/outputs/apk/debug/app-debug.apk
+$ANDROID_HOME/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+**On your own phone over Wi-Fi:** build with the computer's Wi-Fi address, then install the APK on the phone (allow "install unknown apps").
+The backend and MongoDB must be running on the computer, and the phone must be on the same Wi-Fi.
+
+```bash
+cd frontend
+NEXT_PUBLIC_API_URL=http://$(ipconfig getifaddr en0):5001/api npm run android:sync
+cd android && ./gradlew assembleDebug
+```
+
+Debug builds allow plain `http` to the local backend; release builds are https-only and need the backend hosted online.
 
 ---
 
@@ -476,7 +521,16 @@ All routes are prefixed with `/api`. Protected routes require a valid JWT, sent 
 | `GET` | `/fare/search?q=` | Public | Proxy to Nominatim address search (Mumbai bias) |
 | `GET` | `/fare/reverse?lat=&lon=` | Public | Proxy to Nominatim reverse geocoding |
 
-> The web app currently computes estimates and verdicts in the browser (`frontend/lib/fare.ts`) and geocodes through its own Photon route handlers (see [Maps & Geocoding](#️-maps--geocoding)). The endpoints above implement the same rules on the server.
+> The app computes estimates and verdicts on the device (`frontend/lib/fare.ts`) and uses `/api/geo/*` below for places and routes. The endpoints above implement the same rules on the server.
+
+### 🗺️ Geo — `/api/geo`
+
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| `GET` | `/geo/search?q=&lat=&lon=` | Public | Place search (Photon), ranked by distance from `lat`/`lon` (Mumbai centre if omitted) |
+| `GET` | `/geo/nearby?lat=&lon=` | Public | Up to 6 named places around a position (no platforms, stops or footpaths) |
+| `GET` | `/geo/reverse?lat=&lon=` | Public | Address for a position (falls back to "Current Location") |
+| `GET` | `/geo/route?fromLat=&fromLon=&toLat=&toLon=` | Public | Road route `{ distanceKm, coordinates, source }`; `source` is `astar`, `osrm` or `straight_line` |
 
 ### 🔍 OCR — `/api/ocr`
 
@@ -589,10 +643,10 @@ WhatsappShareLog: userId, complaintId, sosId, type (complaint|sos|fare_report)
 | `/` | Landing | Hero page with CTA |
 | `/register` | Register | New account creation |
 | `/login/user` | User Login | Email/password authentication |
-| `/dashboard` | Dashboard | Quick-action cards (estimate, scan, complaints, history), SOS button, and the configured tariff |
-| `/fare` | Fare Estimator | Pickup/drop-off search → Leaflet map → route distance (or GPS tracker) → fare breakdown |
-| `/fare/verify` | Fare Verifier | Meter reading vs. estimate → verdict, with WhatsApp sharing and a link to file a complaint |
-| `/scan` | Meter Scan | Upload / take photo / live video scan → reading to confirm → verification |
+| `/dashboard` | Home | Greeting and official tariff, *Check fare* and *Scan meter* cards, recent checks |
+| `/fare` | Check fare · 1 Route | Pickup (auto-filled) and drop-off → A\* road route on the map (or GPS tracker) → fare estimate → *Next: check the meter* |
+| `/fare/verify` | Check fare · 3 Result | Meter reading vs. estimate → verdict; file a complaint, what to say to the driver, WhatsApp sharing |
+| `/scan` | Check fare · 2 Meter | Take a photo / live scan / upload / type the reading → confirm → result |
 | `/complaints` | My Complaints | List of submitted complaints |
 | `/complaints/new` | New Complaint | Complaint form with categories, plate number, and image evidence |
 | `/history` | Ride History | Timeline of complaint-linked rides |
@@ -656,8 +710,18 @@ npm test
 
 Runs on Node's built-in test runner with an in-memory MongoDB: auth (cookie and Bearer), fare rules and
 verdict boundaries, complaints (server-side verdict and priority), SOS (validation, retry de-duplication),
-map endpoints (with the routing fallback), the production `JWT_SECRET` check, and a parity check that
+map endpoints (search, nearby, reverse, route with its fallbacks), the A\* route search (checked against plain
+Dijkstra on random road maps, one-way streets), the production `JWT_SECRET` check, and a parity check that
 `frontend/lib/fare.ts` and `backend/utils/fare.js` give identical results.
+
+### Frontend unit tests
+
+```bash
+cd frontend
+npm test
+```
+
+Fare engine, meter text parsing, and the location helpers (distance labels, recent places, saved position).
 
 ### Frontend Lint Check
 
@@ -726,10 +790,12 @@ The detected value is shown for the passenger to confirm or correct, with option
 ## 🗺️ Maps & Geocoding
 
 - **Leaflet** + **React-Leaflet** render interactive maps with OpenStreetMap tiles (no API key needed).
-- **Address search** and **reverse geocoding** run through the app's own Next.js route handlers (`/api/geo/search` and `/api/geo/reverse`), which call the **Photon** geocoder (OpenStreetMap data).
-- **Route distance** comes from the public **OSRM** demo server (driving profile) between the chosen pickup and drop-off.
-- **Optional GPS trip tracker** — "Track trip with GPS" uses the browser's geolocation to accumulate the distance with the Haversine formula, ignoring fixes with a reported error above 50 m, movements under 5 m, and jumps above 120 km/h. "Use GPS distance" then replaces the map-route distance in the estimate.
-- The backend also exposes `/api/fare/search` and `/api/fare/reverse` (a Nominatim proxy); the web app does not currently call them.
+- **Your location:** the phone's last known position appears at once, then GPS refines it to ~25 m (`frontend/lib/location.ts`). The pickup follows you until you choose or type another one.
+- **Place search, nearby places and reverse geocoding** go through the backend (`/api/geo/*`), which calls the **Photon** geocoder (OpenStreetMap data). Results are ranked by distance from you.
+- **Route distance: A\* shortest path.** `backend/scripts/build-road-graph.js` downloads Mumbai's drivable roads once from OpenStreetMap (≈172,000 junctions). `backend/utils/roadGraph.js` loads them into memory and runs A\* with a straight-line (haversine) heuristic: one-way streets are respected, motorways, sea links and private roads are left out, and a pin up to 1 km from a road is joined to the nearest one. A search takes a few milliseconds. Trips outside the map use **OSRM**, then straight-line distance × 1.3.
+- The fare is based on the **shortest** road distance, which can be shorter than the route a driver actually takes (for example a faster main road).
+- **Optional GPS trip tracker** — "Track trip with GPS" accumulates the distance with the Haversine formula, ignoring fixes with a reported error above 50 m, movements under 5 m, and jumps above 120 km/h. "Use GPS distance" then replaces the map-route distance in the estimate.
+- Map data © OpenStreetMap contributors (ODbL).
 - The admin **Hotspot Map** (`/admin/map`) plots incident markers on a grid positioned around central Mumbai using the data from `/api/admin/map-data` (it does not use map tiles):
   - 🔴 **Red** — SOS alerts
   - 🟠 **Orange** — Fare dispute complaints

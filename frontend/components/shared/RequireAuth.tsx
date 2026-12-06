@@ -15,20 +15,23 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, authChecked } = useAuthStore();
-  const allowed = isPublic(pathname) || !!user;
+  const open = isPublic(pathname);
+  // Account pages wait for the startup check even when a user is remembered: the saved login token
+  // loads asynchronously, and a request sent before it would get a 401 and sign the passenger out.
+  const allowed = open || (authChecked && !!user);
 
   useEffect(() => {
-    if (authChecked && !allowed) {
+    if (authChecked && !open && !user) {
       router.replace(`/login/user?next=${encodeURIComponent(pathname)}`);
     }
-  }, [authChecked, allowed, pathname, router]);
+  }, [authChecked, open, user, pathname, router]);
 
   if (allowed) return <>{children}</>;
 
   // Waiting for the startup session check, or about to redirect
   return (
     <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-live="polite">
-      <div className="w-8 h-8 border-4 border-black border-t-transparent rounded-full animate-spin" />
+      <div className="w-8 h-8 border-4 border-muted border-t-foreground rounded-full animate-spin" />
       <span className="sr-only">Loading…</span>
     </div>
   );

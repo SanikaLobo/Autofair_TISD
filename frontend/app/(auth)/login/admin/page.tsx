@@ -47,9 +47,9 @@ export default function AdminLoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-12 relative bg-background">
-      <div className="absolute inset-0 bg-grid-pattern opacity-50 pointer-events-none" />
+      <div className="absolute inset-0 opacity-50 pointer-events-none" />
 
-      <Link href="/" className="absolute top-6 left-6 md:top-8 md:left-8 inline-flex items-center gap-2 font-bold hover:underline z-50">
+      <Link href="/" className="absolute top-6 left-6 md:top-8 md:left-8 inline-flex items-center gap-2 font-semibold hover:underline z-50">
         <ArrowLeft className="w-4 h-4" /> Back to Role Selection
       </Link>
 
@@ -59,26 +59,26 @@ export default function AdminLoginPage() {
         className="w-full max-w-md relative z-10"
       >
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-danger border-[3px] border-black shadow-neo rounded-lg mb-6">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-danger rounded-2xl mb-6">
             <ShieldAlert className="w-8 h-8 text-white" />
           </div>
-          <h1 className="font-display text-3xl font-black mb-2 uppercase text-danger">Admin Portal</h1>
-          <p className="text-muted-foreground font-medium bg-white inline-block px-3 py-1 border-2 border-black shadow-neo-sm">
+          <h1 className="font-display text-3xl font-semibold mb-2 text-danger">Admin Portal</h1>
+          <p className="text-sm text-muted-foreground">
             Authorized Personnel Only
           </p>
         </div>
 
-        <div className="neo-card p-8 border-danger shadow-[6px_6px_0px_0px_#EF4444]">
+        <div className="card p-8 border-danger">
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
               <label className="section-label">Admin Email</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-black" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground" />
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="input-neo pl-11 focus:shadow-[4px_4px_0px_0px_#EF4444] focus:border-danger"
+                  className="field pl-11 focus:shadow-soft focus:border-danger"
                   placeholder="admin@autofair.in"
                   required
                   autoComplete="email"
@@ -89,12 +89,12 @@ export default function AdminLoginPage() {
             <div className="space-y-2">
               <label className="section-label">Secure Password</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-black" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground" />
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="input-neo pl-11 focus:shadow-[4px_4px_0px_0px_#EF4444] focus:border-danger"
+                  className="field pl-11 focus:shadow-soft focus:border-danger"
                   placeholder="••••••••"
                   required
                   autoComplete="current-password"

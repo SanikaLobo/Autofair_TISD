@@ -117,6 +117,20 @@ Still open after commit 6: haptics, background GPS for the trip tracker (icon, s
   8.40 km A* route, swap, locate button ("Current location" in 0.1 s, street name after the lookup),
   permission denied (message: allow it in settings or type the pickup). Not checked: a real phone's GPS.
 
+## Redesign (7 Dec 2026): soft minimal look and one navigation flow
+
+- Theme in `frontend/app/globals.css`: `card`, `card-dark`, `btn-primary|dark|ghost|danger|success`, `field`, `pill-*`,
+  `count`, `section-label`; colours `ink`, `line`, `primary` (yellow). Old neo classes were converted by script.
+- Navigation (`components/shared/Navbar.tsx`): bottom bar Home · History · raised **Check fare** · Complaints · Profile;
+  top bar has back (inner screens), language and a red SOS button in the same place on every screen.
+- Fare check is one flow with a step bar (`components/shared/FlowSteps.tsx`): Route → Meter → Result.
+  Meter step: "Take a photo" first, then live scan, upload, or type the reading.
+- Result screen: the "NO TO PAY" button is removed. "What to say to the driver" keeps the polite script
+  (no "refuse to pay" wording). Verdict now uses the fare engine's four levels (it showed "Likely overcharged" for 10–20% before).
+- A* snapping widened from 300 m to 1 km so pins inside lakes/parks (e.g. Powai Lake) still get a road route.
+- Checked in the browser at phone size: Home, fare flow end to end, History, Complaints, New complaint, Profile,
+  login, welcome; desktop Home. Admin pages were converted by the script only and not reviewed by eye.
+
 ## Tests
 
 - Backend: `cd backend && npm test` (47 tests).

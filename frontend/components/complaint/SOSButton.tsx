@@ -12,10 +12,9 @@ import { useTranslation } from 'react-i18next';
 
 interface SOSButtonProps {
   compact?: boolean;
-  mini?: boolean;
 }
 
-export function SOSButton({ compact, mini }: SOSButtonProps) {
+export function SOSButton({ compact }: SOSButtonProps) {
   const { t } = useTranslation();
   const { user } = useAuthStore();
   const { isSending, setSending, setLastSent } = useSOSStore();
@@ -96,51 +95,33 @@ export function SOSButton({ compact, mini }: SOSButtonProps) {
     }
   };
 
-  const buttonClass = `btn-danger hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_#000] active:translate-y-1 active:shadow-none transition-all`;
+  const modal = <SOSModal show={showModal} onClose={() => setShowModal(false)} onConfirm={sendSOS} reason={reason} setReason={setReason} />;
 
-  if (mini) {
-    return (
-      <>
-        <button
-          onClick={handleSOSTap}
-          disabled={isSending}
-          className={`${buttonClass} w-10 h-10 p-0 flex items-center justify-center rounded-full shadow-[2px_2px_0px_0px_#000]`}
-          title={t('nav.sos')}
-        >
-          <span className="font-black text-[10px]">SOS</span>
-        </button>
-        <SOSModal show={showModal} onClose={() => setShowModal(false)} onConfirm={sendSOS} reason={reason} setReason={setReason} />
-      </>
-    );
-  }
-
+  // Top bar: a red round button, always in the same corner
   if (compact) {
     return (
       <>
         <button
           onClick={handleSOSTap}
           disabled={isSending}
-          className={`${buttonClass} w-14 h-14 md:w-auto md:px-4 md:h-10 rounded-full md:rounded-md flex items-center justify-center shadow-[2px_2px_0px_0px_#000]`}
+          aria-label={t('sos.trigger')}
+          className="h-11 min-w-11 px-3 rounded-full bg-danger text-white flex items-center justify-center gap-1.5 text-sm font-semibold shadow-[0_6px_16px_-6px_rgba(229,72,77,0.7)] active:scale-95 transition-transform disabled:opacity-60"
         >
-          <AlertTriangle className="w-6 h-6 md:w-4 md:h-4 md:mr-2" />
-          <span className="hidden md:inline font-bold uppercase">{isSending ? t('common.loading') : t('nav.sos')}</span>
+          <AlertTriangle className="w-4 h-4" aria-hidden="true" />
+          {isSending ? '…' : t('nav.sos')}
         </button>
-        <SOSModal show={showModal} onClose={() => setShowModal(false)} onConfirm={sendSOS} reason={reason} setReason={setReason} />
+        {modal}
       </>
     );
   }
 
   return (
     <>
-      <button
-        onClick={handleSOSTap}
-        disabled={isSending}
-        className={`${buttonClass} w-full h-16 text-xl uppercase font-bold`}
-      >
-        <AlertTriangle className="w-8 h-8 mr-3" />
-        {isSending ? t('complaint.submitting') : t('sos.trigger')}
+      <button onClick={handleSOSTap} disabled={isSending} className="btn-danger w-full h-14">
+        <AlertTriangle className="w-5 h-5" />
+        {isSending ? t('sos.sending') : t('sos.trigger')}
       </button>
-      <SOSModal show={showModal} onClose={() => setShowModal(false)} onConfirm={sendSOS} reason={reason} setReason={setReason} />
+      {modal}
     </>
   );
 }
@@ -155,15 +136,15 @@ function SOSModal({ show, onClose, onConfirm, reason, setReason }: {
   const { t } = useTranslation();
 
   const reasons = [
-    { value: 'unsafe', label: 'Feeling Unsafe' },
+    { value: 'unsafe', label: 'Feeling unsafe' },
     { value: 'harassment', label: 'Harassment' },
-    { value: 'overcharging', label: 'Severe Overcharging' },
-    { value: 'rash_driving', label: 'Rash Driving' },
-    { value: 'other', label: 'Other Emergency' },
+    { value: 'overcharging', label: 'Severe overcharging' },
+    { value: 'rash_driving', label: 'Rash driving' },
+    { value: 'other', label: 'Other emergency' },
   ];
 
   // Drawn on <body>, so the overlay covers the whole screen (header and tab bar too),
-  // not just the animated page it is opened from
+  // not just the animated page it is opened from. On phones it slides up from the bottom.
   if (typeof document === 'undefined') return null;
   return createPortal(
     <AnimatePresence>
@@ -172,53 +153,48 @@ function SOSModal({ show, onClose, onConfirm, reason, setReason }: {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center sm:p-4 bg-black/50 backdrop-blur-sm"
           onClick={onClose}
         >
           <motion.div
-            initial={{ scale: 0.9, y: 20 }}
-            animate={{ scale: 1, y: 0 }}
-            exit={{ scale: 0.9, y: 20 }}
-            className="neo-card w-full max-w-sm bg-white p-6 border-[4px] border-black"
+            initial={{ y: 40, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 40, opacity: 0 }}
+            className="w-full sm:max-w-sm bg-surface rounded-t-[28px] sm:rounded-3xl p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sos-title"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between mb-4 border-b-[3px] border-black pb-2">
-              <h3 className="font-display font-black text-xl text-danger uppercase tracking-wide">
-                {t('common.confirm')} SOS
-              </h3>
-              <button onClick={onClose} className="p-1 border-2 border-black hover:bg-surface-2 transition-colors">
-                <X className="w-5 h-5 text-black" />
-              </button>
-            </div>
-
-            <p className="font-bold mb-4">{t('common.confirm')}?</p>
-
-            <div className="mb-6">
-              <label className="section-label block mb-2 text-black">Reason (Optional)</label>
-              <div className="grid grid-cols-2 gap-2">
-                {reasons.map((r) => (
-                  <button
-                    key={r.value}
-                    onClick={() => setReason(reason === r.value ? '' : r.value)}
-                    className={`p-2 border-[3px] border-black font-bold text-xs uppercase transition-all ${
-                      reason === r.value
-                        ? 'bg-danger text-white shadow-none translate-y-[2px] translate-x-[2px]'
-                        : 'bg-white text-black hover:bg-surface-2 shadow-[2px_2px_0px_0px_#000]'
-                    }`}
-                  >
-                    {r.label}
-                  </button>
-                ))}
+            <div className="flex items-start justify-between gap-4 mb-5">
+              <div>
+                <h3 id="sos-title" className="text-xl font-semibold text-danger">{t('sos.confirmTitle')}</h3>
+                <p className="text-sm text-muted-foreground mt-1">{t('sos.subtitle')}</p>
               </div>
+              <button onClick={onClose} className="w-10 h-10 shrink-0 rounded-full bg-surface-2 flex items-center justify-center" aria-label={t('common.close')}>
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
-            <div className="flex gap-3 pt-4 border-t-[3px] border-black">
-              <button onClick={onClose} className="btn-ghost flex-1 border-[3px] border-black text-black uppercase font-bold">
-                {t('common.cancel')}
-              </button>
-              <button onClick={onConfirm} className="btn-danger flex-1 shadow-[2px_2px_0px_0px_#000] uppercase font-bold">
-                {t('common.yes')}
-              </button>
+            <p className="section-label">Reason (optional)</p>
+            <div className="flex flex-wrap gap-2 mb-6">
+              {reasons.map((r) => (
+                <button
+                  key={r.value}
+                  onClick={() => setReason(reason === r.value ? '' : r.value)}
+                  aria-pressed={reason === r.value}
+                  className={`px-4 h-10 rounded-full text-sm font-medium transition-colors ${
+                    reason === r.value ? 'bg-danger text-white' : 'bg-surface-2 text-foreground'
+                  }`}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex gap-3">
+              <button onClick={onClose} className="btn-ghost flex-1">{t('common.cancel')}</button>
+              <button onClick={onConfirm} className="btn-danger flex-[1.4]">{t('sos.trigger')}</button>
             </div>
           </motion.div>
         </motion.div>
