@@ -8,6 +8,8 @@ import '@/lib/i18n'; // Initialize i18n client-side
 import { authApi, type ApiError } from '@/lib/api';
 import { loadToken, clearToken } from '@/lib/authToken';
 import { setupNative } from '@/lib/native';
+import { flushSosQueue } from '@/lib/sosQueue';
+import { useToast } from '@/components/shared/Toast';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -24,7 +26,8 @@ const queryClient = new QueryClient({
 // - 401: clear the saved user and token, so the guard sends the passenger to login
 // - offline: keep the saved user, so the app still opens without a connection
 function AuthInitializer({ children }: { children: React.ReactNode }) {
-  const { setUser, setLoading, setAuthChecked, logout } = useAuthStore();
+  const { user, authChecked, setUser, setLoading, setAuthChecked, logout } = useAuthStore();
+  const toast = useToast();
 
   useEffect(() => {
     const restore = async () => {
@@ -54,6 +57,28 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
     window.addEventListener('auth:unauthorized', onUnauthorized);
     return () => window.removeEventListener('auth:unauthorized', onUnauthorized);
   }, []);
+
+  // SOS alerts saved while offline: send them once signed in, and again whenever the network returns.
+  // Waits for the startup check, so the saved token is loaded before any request is made.
+  useEffect(() => {
+    if (!authChecked || !user) return;
+    const flush = () =>
+      flushSosQueue().then((n) => {
+        if (n > 0) toast.success('SOS', `${n} saved SOS alert${n > 1 ? 's were' : ' was'} sent.`);
+      });
+    // Retry when the network returns, when the app comes back to the front, and every 30 s
+    // (an empty queue costs nothing: no request is made)
+    const onVisible = () => document.visibilityState === 'visible' && flush();
+    flush();
+    window.addEventListener('online', flush);
+    document.addEventListener('visibilitychange', onVisible);
+    const timer = window.setInterval(flush, 30_000);
+    return () => {
+      window.removeEventListener('online', flush);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.clearInterval(timer);
+    };
+  }, [authChecked, user?._id]);
 
   return <>{children}</>;
 }

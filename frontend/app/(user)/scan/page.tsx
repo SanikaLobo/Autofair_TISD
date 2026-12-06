@@ -440,21 +440,26 @@ export default function ScanPage() {
 
         {/* ─── CAMERA MODES ──────────────────────────────── */}
         {mode === 'photo' && (
-          <motion.div key="camera" className="neo-card p-0 overflow-hidden bg-black border-[3px] border-black relative" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <video ref={cameraRef} autoPlay playsInline muted className="w-full aspect-video object-cover" />
+          <motion.div key="camera" className="neo-card p-0 overflow-hidden bg-black border-[3px] border-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            {/* The whole camera frame at its own shape, so the green box marks exactly the area that is read */}
+            {/* Capped at 55% of the screen height so the buttons stay in view; the box hugs the video */}
+            <div className="relative overflow-hidden w-fit mx-auto">
+              <video ref={cameraRef} autoPlay playsInline muted className="block w-auto h-auto max-w-full max-h-[55vh]" />
 
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div
-                className="border-4 border-success rounded-md"
-                style={{ width: '72%', height: '45%', boxShadow: '0 0 0 4000px rgba(0,0,0,0.55)' }}
-              >
-                <div className="absolute top-2 left-2 text-success font-mono font-bold text-xs bg-black/70 px-2 py-0.5 rounded">
-                  📍 AIM METER SCREEN HERE
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div
+                  className="border-4 border-success rounded-md"
+                  style={{ width: '72%', height: '45%', boxShadow: '0 0 0 4000px rgba(0,0,0,0.55)' }}
+                >
+                  <div className="absolute top-2 left-2 text-success font-mono font-bold text-xs bg-black/70 px-2 py-0.5 rounded">
+                    📍 AIM METER SCREEN HERE
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="absolute bottom-4 left-4 right-4 flex gap-3">
+            {/* Buttons sit below the picture so they never cover the meter */}
+            <div className="flex gap-3 p-3 bg-white border-t-[3px] border-black">
               <button onClick={() => { stopCamera(); setMode('idle'); }} className="btn-ghost flex-1 bg-white border-[3px] border-black uppercase font-bold">
                 {t('common.cancel')}
               </button>

@@ -95,7 +95,8 @@
       "physicalThreat": "Physical Threat",
       "badAttitude": "Bad Attitude",
       "other": "Other"
-    }
+    },
+    "none": "No complaints yet"
   },
   "sos": {
     "title": "SOS Emergency",

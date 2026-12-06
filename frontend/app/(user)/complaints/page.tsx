@@ -32,7 +32,7 @@ export default function ComplaintsPage() {
         </div>
         <Link href="/complaints/new" className="btn-primary py-2.5 px-4 text-sm flex items-center gap-2 shadow-[2px_2px_0px_0px_#000]">
           <Plus className="w-4 h-4" />
-          {t('common.confirm')}
+          {t('complaint.title')}
         </Link>
       </div>
 
@@ -42,7 +42,7 @@ export default function ComplaintsPage() {
       {!isLoading && !isError && complaints.length === 0 && (
         <div className="neo-card p-12 bg-white text-center border-[3px] border-black shadow-[6px_6px_0px_0px_#000]">
           <FileText className="w-16 h-16 mx-auto mb-4 text-black opacity-50" />
-          <h2 className="font-display font-black text-2xl uppercase mb-2">{t('history.empty')}</h2>
+          <h2 className="font-display font-black text-2xl uppercase mb-2">{t('complaint.none')}</h2>
           <p className="font-bold text-muted-foreground mb-6">Your complaints will appear here after submission.</p>
           <Link href="/complaints/new" className="btn-primary inline-flex items-center gap-2">
             <Plus className="w-4 h-4" />

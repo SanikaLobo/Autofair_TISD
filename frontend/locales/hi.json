@@ -95,7 +95,8 @@
       "physicalThreat": "शारीरिक धमकी",
       "badAttitude": "खराब रवैया",
       "other": "अन्य"
-    }
+    },
+    "none": "अभी कोई शिकायत नहीं"
   },
   "sos": {
     "title": "SOS आपातकाल",

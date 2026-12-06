@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, X } from 'lucide-react';
 import { useSOSStore, useAuthStore } from '@/store';
-import { sosApi } from '@/lib/api';
+import { sosApi, type ApiError } from '@/lib/api';
+import { queueSos, type SosPayload } from '@/lib/sosQueue';
 import { useToast } from '@/components/shared/Toast';
 import { useTranslation } from 'react-i18next';
 
@@ -47,33 +49,46 @@ export function SOSButton({ compact, mini }: SOSButtonProps) {
         if (battery) batteryPercent = Math.round(battery.level * 100);
       } catch {}
 
-      await sosApi.send({
+      const payload: SosPayload = {
+        clientId: crypto.randomUUID(),
         location: {
           lat: position.coords.latitude,
           lng: position.coords.longitude,
           accuracy: position.coords.accuracy,
         },
         batteryPercent,
-        reason: reason as any || undefined,
-      });
+        reason: reason || undefined,
+      };
 
-      setLastSent(new Date());
-      toast.success(t('nav.sos'), 'Admin and emergency contacts have been alerted.');
+      let offline = false;
+      try {
+        await sosApi.send(payload);
+        setLastSent(new Date());
+        toast.success(t('nav.sos'), 'Admin and emergency contacts have been alerted.');
+      } catch (err) {
+        if (!(err as ApiError).offline) throw err;
+        // No internet: keep it and send it automatically when the connection returns
+        offline = true;
+        queueSos(payload);
+        toast.error(t('nav.sos'), 'No internet. Your SOS is saved and will be sent when you are back online. Call 112 now if you are in danger.');
+      }
 
-      if (user?.emergencyContacts && user.emergencyContacts.length > 0) {
+      const contact = user?.emergencyContacts?.[0];
+      if (contact) {
         const lat = position.coords.latitude;
         const lng = position.coords.longitude;
         const message = encodeURIComponent(
           `🚨 SOS Alert from ${user.name}!\n\nI need help. My current location:\nhttps://maps.google.com/?q=${lat},${lng}\n\nSent via AutoFair`
         );
-        const phone = user.emergencyContacts[0].phone.replace(/\D/g, '');
-        window.open(`https://wa.me/91${phone}?text=${message}`, '_blank');
+        const phone = contact.phone.replace(/\D/g, '').slice(-10);
+        // WhatsApp needs data; a text message works without it
+        window.open(offline ? `sms:+91${phone}?body=${message}` : `https://wa.me/91${phone}?text=${message}`, '_blank');
       }
     } catch (error: any) {
       if (error.code === 1) {
         toast.error(t('common.error'), 'Please allow location access for SOS to work.');
       } else {
-        toast.error(t('common.error'), 'Unable to send alert. Please call 100 or 1800-22-0110.');
+        toast.error(t('common.error'), 'Unable to send alert. Please call 112 or 100.');
       }
     } finally {
       setSending(false);
@@ -147,7 +162,10 @@ function SOSModal({ show, onClose, onConfirm, reason, setReason }: {
     { value: 'other', label: 'Other Emergency' },
   ];
 
-  return (
+  // Drawn on <body>, so the overlay covers the whole screen (header and tab bar too),
+  // not just the animated page it is opened from
+  if (typeof document === 'undefined') return null;
+  return createPortal(
     <AnimatePresence>
       {show && (
         <motion.div
@@ -205,6 +223,7 @@ function SOSModal({ show, onClose, onConfirm, reason, setReason }: {
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

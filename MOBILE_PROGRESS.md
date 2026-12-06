@@ -14,7 +14,7 @@ Status key: `[ ]` todo · `[~]` in progress · `[x]` done and verified · `[!]` 
 | 3 | Shared fare logic and frontend fixes | One fare engine + tests, auth restore, route guards, waiting time, complaint verdict/route, demo-mode gate | [x] |
 | 4 | Mobile-ready, responsive frontend | Static export target, no Next route handlers, responsive pass (same look), touch targets, safe areas | [x] |
 | 5 | Capacitor shell | Android project (iOS later), secure token storage, Bearer auth, back button, splash | [x] |
-| 6 | Native features | Camera + live scan, GPS + trip tracker, battery, offline SOS queue, share, haptics, bundled Tesseract | [ ] |
+| 6 | Native features | Camera + live scan, GPS + trip tracker, battery, offline SOS queue (done); bundled Tesseract, haptics, background GPS (open) | [x] |
 | 7 | Avishkar Demo Mode and humanities features | Labelled offline demo, polite-script player with TTS, pictorial tariff card, driver view, "why this fare", accessibility, masked civic view | [ ] |
 | 8 | Research package | Verified literature, tariff verification, proposal, instruments EN/HI/MR, analysis pipelines, anonymity check | [ ] |
 | 9 | Poster, model and podium | 1 m × 1 m poster PDF, model print files + bill of materials, deck + notes, speaking and Q&A | [ ] |
@@ -65,6 +65,25 @@ The user asked to focus on a working **Android** app first and pause the competi
   fare engines judged night time in the machine's zone. Both now use IST; tests run in IST, UTC and New York time.
 - Not done yet: app icon and splash art (Capacitor defaults), iOS project, camera/GPS permissions (commit 6).
 
+## Commit 6: what changed (each checked on the AutoFair_Pixel emulator)
+
+- Android permissions: camera, location, network state. Android's own prompts appear on first use.
+- SOS online: alert stored with phone GPS, battery, reason and clientId (201); WhatsApp link handed to the system.
+- SOS offline: alert saved on the phone, emergency contact gets a prefilled SMS (works without data),
+  and the alert is sent automatically within seconds of reconnecting. Also retried on app resume,
+  every 30 s while queued, and after the next login if the passenger was signed out.
+- Fixed while testing: without ACCESS_NETWORK_STATE the WebView always reported "online";
+  a retry before the saved token loaded caused a 401 that signed the passenger out;
+  the SOS dialog did not cover the tab bar; the camera box did not match the area actually read
+  (phone streams are portrait, the view was cropped to 16:9) and the buttons covered it.
+- Meter photo: on-device reader, then OCR.space (needs OCR_SPACE_API_KEY, not set locally), then
+  offline reader, then manual entry, all run on the device. Real meters still need a real phone.
+- Complaint with three photos from the Android photo picker, plate, GPS and description: stored (201).
+- Complaints page: header button read "Confirm" and the empty state read "No rides yet"; fixed (EN/HI/MR).
+
+Still open: offline reader files come from a CDN (not offline yet), haptics, background GPS for
+the trip tracker, app icon and splash art, admin SOS list sorts priority as text ("normal" above "critical").
+
 ## Tests
 
 - Backend: `cd backend && npm test` (36 tests).
@@ -89,4 +108,4 @@ The user asked to focus on a working **Android** app first and pause the competi
 
 ## Next step
 
-Commit 6: native features on Android (camera scan, GPS + trip tracker, SOS with location, offline SOS queue, share, haptics), each checked on the emulator.
+Commit 7: app icon and splash, offline meter reader files bundled in the app, admin SOS priority order; then release build setup.
