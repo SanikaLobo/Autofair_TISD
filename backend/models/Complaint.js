@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { rankOf } = require('../utils/priority');
 
 const complaintSchema = new mongoose.Schema({
   userId: {
@@ -72,6 +73,7 @@ const complaintSchema = new mongoose.Schema({
     enum: ['low', 'normal', 'high', 'critical'],
     default: 'normal',
   },
+  priorityRank: { type: Number, default: 1 }, // numeric copy of priority, for sorting (utils/priority.js)
   assignedAdmin: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
@@ -84,8 +86,13 @@ const complaintSchema = new mongoose.Schema({
   timestamps: true,
 });
 
+complaintSchema.pre('save', function (next) {
+  this.priorityRank = rankOf(this.priority);
+  next();
+});
+
 complaintSchema.index({ userId: 1, createdAt: -1 });
-complaintSchema.index({ status: 1, priority: -1 });
+complaintSchema.index({ status: 1, priorityRank: -1 });
 complaintSchema.index({ type: 1 });
 complaintSchema.index({ 'location.lat': 1, 'location.lng': 1 });
 complaintSchema.index({ createdAt: -1 });

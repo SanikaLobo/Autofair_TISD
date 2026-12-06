@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { rankOf } = require('../utils/priority');
 
 const sosAlertSchema = new mongoose.Schema({
   userId: {
@@ -41,6 +42,7 @@ const sosAlertSchema = new mongoose.Schema({
   resolvedAt: { type: Date },
   whatsappShared: { type: Boolean, default: false },
   clientId: { type: String }, // idempotency key from the app's offline queue
+  priorityRank: { type: Number, default: 1 }, // numeric copy of priority, for sorting (utils/priority.js)
 }, {
   timestamps: true,
 });
@@ -51,11 +53,12 @@ sosAlertSchema.pre('save', function (next) {
     else if (this.batteryPercent < 30) this.priority = 'high';
     else this.priority = 'normal';
   }
+  this.priorityRank = rankOf(this.priority);
   next();
 });
 
 sosAlertSchema.index({ userId: 1, createdAt: -1 });
-sosAlertSchema.index({ status: 1, priority: -1 });
+sosAlertSchema.index({ status: 1, priorityRank: -1 });
 sosAlertSchema.index({ createdAt: -1 });
 sosAlertSchema.index({ clientId: 1 }, { unique: true, sparse: true });
 

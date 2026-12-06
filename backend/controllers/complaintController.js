@@ -175,7 +175,7 @@ const getAllComplaints = async (req, res) => {
     const [complaints, total] = await Promise.all([
       Complaint.find(filter)
         .populate('userId', 'name email phone')
-        .sort({ priority: -1, createdAt: -1 })
+        .sort({ priorityRank: -1, createdAt: -1 }) // most urgent first
         .skip(skip)
         .limit(parseInt(limit)),
       Complaint.countDocuments(filter),

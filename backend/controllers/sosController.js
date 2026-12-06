@@ -82,7 +82,7 @@ const getAllSOS = async (req, res) => {
     const [alerts, total] = await Promise.all([
       SosAlert.find(filter)
         .populate('userId', 'name email phone emergencyContacts')
-        .sort({ priority: -1, createdAt: -1 })
+        .sort({ priorityRank: -1, createdAt: -1 }) // most urgent first
         .skip(skip)
         .limit(parseInt(limit)),
       SosAlert.countDocuments(filter),

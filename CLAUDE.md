@@ -57,6 +57,10 @@ cd android && ./gradlew assembleDebug                          # -> app/build/ou
 $ANDROID_HOME/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
+App icon and splash: edit `frontend/scripts/make-app-art.mjs`, then
+`node scripts/make-app-art.mjs && npx capacitor-assets generate --android --iconBackgroundColor '#F4EBD0' --splashBackgroundColor '#F4EBD0'`
+(the generator reformats AndroidManifest.xml; discard that change).
+
 Release builds: sync with `CAP_DEV=false` and an https `NEXT_PUBLIC_API_URL` (commit 10).
 
 ## Fare rules (mirrored in backend/controllers/fareController.js and frontend/lib/fare.ts)

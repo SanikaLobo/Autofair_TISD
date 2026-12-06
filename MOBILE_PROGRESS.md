@@ -81,12 +81,24 @@ The user asked to focus on a working **Android** app first and pause the competi
 - Complaint with three photos from the Android photo picker, plate, GPS and description: stored (201).
 - Complaints page: header button read "Confirm" and the empty state read "No rides yet"; fixed (EN/HI/MR).
 
-Still open: offline reader files come from a CDN (not offline yet), haptics, background GPS for
-the trip tracker, app icon and splash art, admin SOS list sorts priority as text ("normal" above "critical").
+Still open after commit 6: haptics, background GPS for the trip tracker (icon, splash, offline reader and admin order done in commit 7).
+
+## Commit 7: what changed (checked on the AutoFair_Pixel emulator)
+
+- Admin lists put the most urgent first: `priorityRank` (low 0 … critical 3) is stored next to the
+  priority word and used for sorting. Tests fail on the old text sort and pass now.
+  Existing databases: run `node scripts/backfill-priority-rank.js` once (safe to repeat).
+- Offline meter reader bundled in the app (`scripts/copy-ocr-assets.mjs`, run by `build:mobile`):
+  worker, SIMD engine and the compact English model (stored unzipped, because the Android build
+  unzips .gz assets). Checked in airplane mode with the model cache cleared: read "138.00" from a photo.
+  APK grows from 5.6 MB to 10.8 MB. The website still loads the reader from the CDN.
+- App icon and splash from the AF logo on the app's cream background (`scripts/make-app-art.mjs`,
+  then `npx capacitor-assets generate --android`). The "AF" is set in Helvetica Bold, not Syne
+  (Syne is not installed here).
 
 ## Tests
 
-- Backend: `cd backend && npm test` (36 tests).
+- Backend: `cd backend && npm test` (39 tests).
 - Frontend: `cd frontend && npm test` (meter text parsing, fare helpers), `npm run lint`, `npm run build`.
 
 ## Risks
@@ -108,4 +120,4 @@ the trip tracker, app icon and splash art, admin SOS list sorts priority as text
 
 ## Next step
 
-Commit 7: app icon and splash, offline meter reader files bundled in the app, admin SOS priority order; then release build setup.
+Release build setup: signing config (keystore.properties, never committed), https API URL, release APK/AAB, README mobile section.

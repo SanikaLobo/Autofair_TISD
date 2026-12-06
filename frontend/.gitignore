@@ -17,6 +17,9 @@
 /.next/
 /out/
 
+# offline meter reader files, copied from node_modules by scripts/copy-ocr-assets.mjs
+/public/ocr/
+
 # production
 /build
 

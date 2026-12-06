@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test \"lib/*.test.ts\"",
-    "build:mobile": "BUILD_TARGET=mobile next build",
+    "build:mobile": "node scripts/copy-ocr-assets.mjs && BUILD_TARGET=mobile next build",
     "android:sync": "NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://10.0.2.2:5001/api} npm run build:mobile && CAP_DEV=${CAP_DEV:-true} cap sync android"
   },
   "dependencies": {
@@ -57,8 +57,10 @@
     "zustand": "^5.0.12"
   },
   "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^9.1.0",
     "@tailwindcss/postcss": "^4",
+    "@tesseract.js-data/eng": "^1.0.0",
     "@types/leaflet": "^1.9.21",
     "@types/node": "^20",
     "@types/react": "^19",

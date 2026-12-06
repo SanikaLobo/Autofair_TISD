@@ -74,6 +74,7 @@ const preprocessImage = (dataUrl: string): Promise<string> => {
 // ─────────────────────────────────────────────────────────────
 
 import { ocrApi } from '@/lib/api';
+import { IS_MOBILE_BUILD } from '@/lib/platform';
 import { extractFareFromText } from '@/lib/meterText';
 import { waitingChargeFor } from '@/lib/fare';
 
@@ -86,7 +87,18 @@ const runTesseractFallback = async (imageData: string): Promise<OCRResult> => {
     if (!tesseractWorkerPromise) {
       tesseractWorkerPromise = (async () => {
         const { createWorker } = await import('tesseract.js');
-        const worker = await createWorker('eng');
+        // The app loads the reader from its own files (copied by scripts/copy-ocr-assets.mjs),
+        // so it works offline; the website loads them from the jsDelivr CDN.
+        const local = `${window.location.origin}/ocr`;
+        const worker = IS_MOBILE_BUILD
+          ? await createWorker('eng', 1, {
+              workerPath: `${local}/worker.min.js`,
+              corePath: `${local}/tesseract-core-simd-lstm.wasm.js`,
+              langPath: local,
+              gzip: false, // the model is bundled unzipped (see the copy script)
+              workerBlobURL: false,
+            })
+          : await createWorker('eng');
         await worker.setParameters({
           tessedit_char_whitelist: '0123456789.',
           tessedit_pageseg_mode: '6' as any,
