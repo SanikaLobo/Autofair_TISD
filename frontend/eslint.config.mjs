@@ -25,6 +25,8 @@ const eslintConfig = defineConfig([
     // Native projects (they hold a copy of the built web app)
     "android/**",
     "ios/**",
+    // Offline meter reader files copied from node_modules (scripts/copy-ocr-assets.mjs)
+    "public/ocr/**",
   ]),
 ]);
 

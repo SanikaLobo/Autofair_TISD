@@ -1,6 +1,7 @@
 // Shared test setup: an in-memory MongoDB and the Express app (no Socket.IO, no real network).
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-secret';
+process.env.ROAD_GRAPH_FILE = '/nonexistent/road-graph.json'; // route tests cover the OSRM path; A* has its own tests
 
 const fs = require('fs');
 const mongoose = require('mongoose');

@@ -32,6 +32,7 @@ docs/           screenshots
 # backend
 cd backend && npm install && cp .env.example .env   # set JWT_SECRET, OCR_SPACE_API_KEY
 npm run seed && npm run dev                          # http://localhost:5001, GET /health
+node scripts/build-road-graph.js                     # once per server: Mumbai roads -> data/road-graph.json (~1 min, 10 MB, gitignored)
 # frontend
 cd frontend && npm install && cp .env.example .env.local
 npm run dev                                          # http://localhost:3000
@@ -92,6 +93,7 @@ A fare token is accepted only if: no leading zero, decimals .00/.50, ₹21–₹
 | D10 | App ID `com.autofair.mumbai` | `in.autofair.*` is not a valid Java package (`in` is a keyword) |
 | D11 | Debug builds allow http to 10.0.2.2/localhost only (debug network security config + `CAP_DEV`); release is https-only | Local testing without weakening release builds |
 | D12 | Night surcharge is judged in IST, not the device/server zone | A UTC server or a phone set to another zone would charge night fares wrongly |
+| D13 | Route distance = A* shortest road distance on our own Mumbai road graph (OpenStreetMap, downloaded once); OSRM, then straight line ×1.3, only as fallbacks | User asked for a path-finding shortest distance; public Overpass is too busy to query per ride. Autos cannot use motorways/sea links, so those are left out. Shortest ≠ fastest: a driver on a longer main road can look "slightly high" |
 
 ## Rules for every change
 

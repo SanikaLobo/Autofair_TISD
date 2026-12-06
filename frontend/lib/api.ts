@@ -155,16 +155,21 @@ export const adminApi = {
   getMapData: () => api.get('/admin/map-data').then(r => r.data),
 };
 
-// Maps: place search, reverse geocoding and road distance (served by the backend)
-export interface Place { display_name: string; lat: string; lon: string }
+// Maps: place search, nearby places, reverse geocoding and road route (served by the backend)
+/** name = short title (bold), address = the rest; display_name = everything in one line */
+export interface Place { name?: string; address?: string; display_name: string; lat: string; lon: string }
 export interface RouteResult {
   distanceKm: number;
   durationMin: number | null;
   coordinates: [number, number][];
-  source: 'osrm' | 'straight_line';
+  /** astar = our shortest road route; osrm = routing service (outside our map); straight_line = estimate */
+  source: 'astar' | 'osrm' | 'straight_line';
 }
 export const geoApi = {
-  search: (q: string) => api.get<Place[]>('/geo/search', { params: { q } }).then(r => r.data),
+  /** `near` ranks places close to the passenger first */
+  search: (q: string, near?: [number, number] | null) =>
+    api.get<Place[]>('/geo/search', { params: { q, ...(near ? { lat: near[0], lon: near[1] } : {}) } }).then(r => r.data),
+  nearby: (lat: number, lon: number) => api.get<Place[]>('/geo/nearby', { params: { lat, lon } }).then(r => r.data),
   reverse: (lat: number, lon: number) =>
     api.get<{ display_name: string }>('/geo/reverse', { params: { lat, lon } }).then(r => r.data),
   route: (from: [number, number], to: [number, number]) =>

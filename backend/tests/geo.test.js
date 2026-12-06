@@ -36,13 +36,46 @@ test('route and search validate their input', async () => {
   assert.equal(search.status, 400);
 });
 
-test('search maps Photon results to { display_name, lat, lon }', async () => {
+test('search maps Photon results to { name, address, display_name, lat, lon }', async () => {
   global.fetch = fakeFetch({
-    features: [{ properties: { name: 'Bandra', city: 'Mumbai' }, geometry: { coordinates: [72.84, 19.05] } }],
+    features: [{ properties: { name: 'Bandra', street: 'Station Rd', city: 'Mumbai' }, geometry: { coordinates: [72.84, 19.05] } }],
   });
   const res = await api().get('/api/geo/search').query({ q: 'bandra-test' });
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body[0], { display_name: 'Bandra, Mumbai', lat: '19.05', lon: '72.84' });
+  assert.deepEqual(res.body[0], {
+    name: 'Bandra', address: 'Station Rd, Mumbai', display_name: 'Bandra, Station Rd, Mumbai', lat: '19.05', lon: '72.84',
+  });
+});
+
+test('search ranks places near the passenger when lat/lon are given', async () => {
+  let asked;
+  global.fetch = async (url) => { asked = url; return { ok: true, status: 200, json: async () => ({ features: [] }) }; };
+  await api().get('/api/geo/search').query({ q: 'station-near-test', lat: 19.2, lon: 72.85 });
+  assert.match(asked, /lat=19\.2&lon=72\.85/);
+  await api().get('/api/geo/search').query({ q: 'station-mumbai-test' });
+  assert.match(asked, /lat=19\.076&lon=72\.8777/); // no position: Mumbai centre
+});
+
+test('nearby lists named places once each, without platforms and footpaths', async () => {
+  const f = (name, osm_value) => ({ properties: { name, osm_value, district: 'H/W Ward' }, geometry: { coordinates: [72.84, 19.05] } });
+  global.fetch = fakeFetch({
+    features: [
+      f('Bandra Station', 'railway'), f('Platform 2,3', 'platform'), f('Bandra', 'stop'),
+      f('Bandra Station', 'station'), f('Bandra Skywalk', 'footway'), f('Hill Road', 'tertiary'),
+      { properties: { osm_value: 'residential' }, geometry: { coordinates: [72.84, 19.05] } }, // no name
+    ],
+  });
+  const res = await api().get('/api/geo/nearby').query({ lat: 19.0551, lon: 72.8406 });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.map((p) => p.name), ['Bandra Station', 'Hill Road']);
+});
+
+test('nearby returns an empty list when the place service is down', async () => {
+  global.fetch = async () => { throw new Error('down'); };
+  const res = await api().get('/api/geo/nearby').query({ lat: 19.5, lon: 72.5 });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body, []);
+  assert.equal((await api().get('/api/geo/nearby').query({ lat: 'x' })).status, 400);
 });
 
 test('reverse geocode never fails the page: falls back to "Current Location"', async () => {

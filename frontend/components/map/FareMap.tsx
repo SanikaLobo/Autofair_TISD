@@ -1,9 +1,12 @@
 'use client';
 
 import React, { useEffect, useState, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { geoApi, type Place } from '@/lib/api';
+import { ArrowUpDown } from 'lucide-react';
+import { geoApi, type Place, type RouteResult } from '@/lib/api';
+import { distanceKm, lastKnownFix, locate, rememberPlace, type LatLon } from '@/lib/location';
+import { PlaceInput } from './PlaceInput';
 import 'leaflet/dist/leaflet.css';
 
 // Fix Leaflet default icon paths in Next.js
@@ -37,181 +40,172 @@ interface FareMapProps {
   onRouteCalculated: (distanceKm: number, pickupAddr: string, dropoffAddr: string, approximate: boolean) => void;
 }
 
-// Component to handle map centering
-function MapUpdater({ center, zoom }: { center: [number, number], zoom: number }) {
+// Moves the map to show the whole route, or one point
+function MapUpdater({ points }: { points: LatLon[] }) {
   const map = useMap();
   useEffect(() => {
-    map.setView(center, zoom);
-  }, [center, zoom, map]);
+    if (points.length === 1) map.setView(points[0], 15);
+    else if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [30, 30] });
+  }, [JSON.stringify(points), map]);
   return null;
 }
 
+const ROUTE_NOTE: Record<RouteResult['source'], string> = {
+  astar: 'Shortest road route (A* search on the Mumbai road map)',
+  osrm: 'Road route from the routing service (outside our Mumbai map)',
+  straight_line: 'Approximate: straight line × 1.3 (routing unavailable)',
+};
+
 export default function FareMap({ onRouteCalculated }: FareMapProps) {
-  const [pickup, setPickup] = useState<[number, number] | null>(null);
-  const [dropoff, setDropoff] = useState<[number, number] | null>(null);
-  const [routeLine, setRouteLine] = useState<[number, number][]>([]);
-  
+  const [pickup, setPickup] = useState<LatLon | null>(null);
+  const [dropoff, setDropoff] = useState<LatLon | null>(null);
   const [pickupText, setPickupText] = useState('');
   const [dropoffText, setDropoffText] = useState('');
-  
-  const [pickupSuggestions, setPickupSuggestions] = useState<Place[]>([]);
-  const [dropoffSuggestions, setDropoffSuggestions] = useState<Place[]>([]);
-
-  const [mapCenter, setMapCenter] = useState<[number, number]>([19.0760, 72.8777]); // Default Mumbai
-  const [mapZoom, setMapZoom] = useState(12);
-  
-  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const isReverseGeocodingRef = useRef(false);
-
-  // Initialize: Get user location
+  const [route, setRoute] = useState<RouteResult | null>(null);
+  // Latest place names for the route callback (the address can arrive after the route)
+  const names = useRef({ pickup: '', dropoff: '' });
   useEffect(() => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(async (pos) => {
-        const { latitude, longitude } = pos.coords;
-        setPickup([latitude, longitude]);
-        setMapCenter([latitude, longitude]);
-        setMapZoom(14);
-        
-        // Name the current location (backend proxies the geocoder)
-        if (isReverseGeocodingRef.current) return;
-        isReverseGeocodingRef.current = true;
+    names.current = { pickup: pickupText, dropoff: dropoffText };
+  }, [pickupText, dropoffText]);
 
-        try {
-          const data = await geoApi.reverse(latitude, longitude);
-          setPickupText(data.display_name?.split(',')[0] || 'Current Location');
-        } catch (e) {
-          console.warn('Reverse geocode failed, using "Current Location"', e);
-          setPickupText('Current Location');
-        } finally {
-          isReverseGeocodingRef.current = false;
-        }
-      });
+  // The device's position, and whether the pickup should keep following it
+  const [me, setMe] = useState<LatLon | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const pickupFollowsMe = useRef(true);
+  const namedAt = useRef<LatLon | null>(null);
+  const stopLocating = useRef<() => void>(() => {});
+
+  // Pickup = "you are here": named after the nearest address (only renamed after moving > 50 m)
+  const setPickupToMe = async (position: LatLon) => {
+    setPickup(position);
+    if (namedAt.current && distanceKm(namedAt.current, position) < 0.05) return;
+    namedAt.current = position;
+    setPickupText('Current location');
+    try {
+      const { display_name } = await geoApi.reverse(position[0], position[1]);
+      if (pickupFollowsMe.current) setPickupText(display_name || 'Current location');
+    } catch {}
+  };
+
+  const startLocating = () => {
+    stopLocating.current();
+    setLocating(true);
+    setLocationError(null);
+    stopLocating.current = locate(
+      ({ position }) => {
+        setLocating(false);
+        setMe(position);
+        if (pickupFollowsMe.current) setPickupToMe(position);
+      },
+      (code) => {
+        setLocating(false);
+        setLocationError(code === 1
+          ? 'Location permission is off. Allow it in settings, or type your pickup.'
+          : 'Could not find your location. Type your pickup instead.');
+      },
+    );
+  };
+
+  // On open: show the last known position at once, then get a fresh fix
+  useEffect(() => {
+    const last = lastKnownFix();
+    if (last) {
+      setMe(last.position);
+      setPickupToMe(last.position);
     }
+    startLocating();
+    return () => stopLocating.current();
   }, []);
 
-  // Handle Autocomplete
-  const searchAddress = async (query: string, isPickup: boolean) => {
-    if (isPickup) setPickupText(query);
-    else setDropoffText(query);
+  const useCurrentLocation = () => {
+    pickupFollowsMe.current = true;
+    namedAt.current = null;
+    if (me) setPickupToMe(me);
+    startLocating();
+  };
 
-    if (query.length < 3) {
-      if (isPickup) setPickupSuggestions([]);
-      else setDropoffSuggestions([]);
+  const choosePickup = (place: Place) => {
+    pickupFollowsMe.current = false;
+    setPickup([parseFloat(place.lat), parseFloat(place.lon)]);
+    setPickupText(place.display_name);
+    rememberPlace(place);
+  };
+
+  const chooseDropoff = (place: Place) => {
+    setDropoff([parseFloat(place.lat), parseFloat(place.lon)]);
+    setDropoffText(place.display_name);
+    rememberPlace(place);
+  };
+
+  const swap = () => {
+    pickupFollowsMe.current = false;
+    setPickup(dropoff);
+    setDropoff(pickup);
+    setPickupText(dropoffText);
+    setDropoffText(pickupText);
+  };
+
+  // Road route whenever both points are set
+  useEffect(() => {
+    if (!pickup || !dropoff) {
+      setRoute(null);
       return;
     }
+    let current = true;
+    geoApi.route(pickup, dropoff)
+      .then((r) => {
+        if (!current) return; // a newer pickup/drop replaced this one
+        setRoute(r);
+        onRouteCalculated(r.distanceKm, names.current.pickup, names.current.dropoff, r.source === 'straight_line');
+      })
+      .catch((e) => console.error('Route lookup failed', e));
+    return () => { current = false; };
+  }, [pickup?.[0], pickup?.[1], dropoff?.[0], dropoff?.[1]]); // only when the points move, not the text
 
-    // Debounce search
-    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
-    
-    searchTimeoutRef.current = setTimeout(async () => {
-      try {
-        const data = await geoApi.search(query);
-        if (isPickup) setPickupSuggestions(data);
-        else setDropoffSuggestions(data);
-      } catch (e) {
-        console.error('Search failed', e);
-      }
-    }, 500); // 500ms debounce
-  };
-
-  const selectAddress = (item: Place, isPickup: boolean) => {
-    const lat = parseFloat(item.lat);
-    const lon = parseFloat(item.lon);
-    
-    if (isPickup) {
-      setPickup([lat, lon]);
-      setPickupText(item.display_name);
-      setPickupSuggestions([]);
-      setMapCenter([lat, lon]);
-    } else {
-      setDropoff([lat, lon]);
-      setDropoffText(item.display_name);
-      setDropoffSuggestions([]);
-    }
-  };
-
-  // Calculate Route whenever pickup or dropoff changes
-  useEffect(() => {
-    if (!pickup || !dropoff) return;
-
-    const fetchRoute = async () => {
-      try {
-        // Road distance from the backend (falls back to an approximate distance if routing is down)
-        const route = await geoApi.route(pickup, dropoff);
-        setRouteLine(route.coordinates);
-        onRouteCalculated(route.distanceKm, pickupText, dropoffText, route.source === 'straight_line');
-
-        // Centre the map between the two points
-        const bounds = L.latLngBounds([pickup, dropoff]);
-        setMapCenter([bounds.getCenter().lat, bounds.getCenter().lng]);
-        setMapZoom(13);
-      } catch (e) {
-        console.error('Route lookup failed', e);
-      }
-    };
-
-    fetchRoute();
-  }, [pickup, dropoff]); // Only re-run when coords change, not text
+  const mapPoints: LatLon[] = route ? route.coordinates : [pickup, dropoff].filter(Boolean) as LatLon[];
 
   return (
     <div className="space-y-4">
-      <div className="space-y-4">
-        {/* Pickup Search */}
-        <div className={`relative ${pickupSuggestions.length > 0 ? 'z-[1002]' : 'z-10'}`}>
-          <label className="section-label">Pickup Location</label>
-          <input
-            type="text"
-            value={pickupText}
-            onChange={(e) => searchAddress(e.target.value, true)}
-            placeholder="Search pickup (e.g. Bandra Station)"
-            className="input-neo border-success focus:shadow-[4px_4px_0px_0px_#22C55E]"
-          />
-          {pickupSuggestions.length > 0 && (
-            <ul className="absolute z-[1001] w-full bg-white border-[3px] border-black mt-1 max-h-60 overflow-y-auto shadow-[4px_4px_0px_0px_#000]">
-              {pickupSuggestions.map((s, i) => (
-                <li 
-                  key={i} 
-                  className="p-3 border-b-[2px] border-black cursor-pointer hover:bg-primary transition-colors text-sm font-bold"
-                  onClick={() => selectAddress(s, true)}
-                >
-                  {s.display_name}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {/* Dropoff Search */}
-        <div className={`relative ${dropoffSuggestions.length > 0 ? 'z-[1002]' : 'z-0'}`}>
-          <label className="section-label">Dropoff Location</label>
-          <input
-            type="text"
-            value={dropoffText}
-            onChange={(e) => searchAddress(e.target.value, false)}
-            placeholder="Search destination (e.g. Andheri East)"
-            className="input-neo border-danger focus:shadow-[4px_4px_0px_0px_#EF4444]"
-          />
-          {dropoffSuggestions.length > 0 && (
-            <ul className="absolute z-[1001] w-full bg-white border-[3px] border-black mt-1 max-h-60 overflow-y-auto shadow-[4px_4px_0px_0px_#000]">
-              {dropoffSuggestions.map((s, i) => (
-                <li 
-                  key={i} 
-                  className="p-3 border-b-[2px] border-black cursor-pointer hover:bg-primary transition-colors text-sm font-bold"
-                  onClick={() => selectAddress(s, false)}
-                >
-                  {s.display_name}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+      <div className="relative space-y-4">
+        <PlaceInput
+          label="Pickup Location"
+          placeholder="Search pickup (e.g. Bandra Station)"
+          tone="pickup"
+          text={pickupText}
+          onTextChange={(t) => { pickupFollowsMe.current = false; setPickupText(t); }}
+          onSelect={choosePickup}
+          near={me}
+          onUseCurrentLocation={useCurrentLocation}
+          locating={locating}
+        />
+        <PlaceInput
+          label="Dropoff Location"
+          placeholder="Search destination (e.g. Andheri East)"
+          tone="dropoff"
+          text={dropoffText}
+          onTextChange={setDropoffText}
+          onSelect={chooseDropoff}
+          near={me || pickup}
+        />
+        {(pickup || dropoff) && (
+          <button
+            type="button"
+            onClick={swap}
+            aria-label="Swap pickup and dropoff"
+            className="absolute right-3 top-[5.55rem] z-20 w-9 h-9 flex items-center justify-center bg-white border-2 border-black rounded-full shadow-neo-sm"
+          >
+            <ArrowUpDown className="w-4 h-4" />
+          </button>
+        )}
       </div>
+      {locationError && <p className="text-xs font-bold text-danger">{locationError}</p>}
 
       <div className="h-64 md:h-80 w-full border-[3px] border-black shadow-neo-lg rounded-md overflow-hidden relative z-0">
         {/* On touch screens one finger scrolls the page, not the map; zoom with the +/− buttons or two fingers */}
         <MapContainer
-          center={mapCenter}
-          zoom={mapZoom}
+          center={[19.076, 72.8777]}
+          zoom={12}
           style={{ height: '100%', width: '100%' }}
           scrollWheelZoom={false}
           dragging={!L.Browser.mobile}
@@ -220,25 +214,27 @@ export default function FareMap({ onRouteCalculated }: FareMapProps) {
             attribution='&copy; <a href="https://osm.org/copyright">OpenStreetMap</a>'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          <MapUpdater center={mapCenter} zoom={mapZoom} />
-          
+          <MapUpdater points={mapPoints} />
+
+          {me && <CircleMarker center={me} radius={7} pathOptions={{ color: '#fff', weight: 2, fillColor: '#2563EB', fillOpacity: 1 }} />}
           {pickup && (
             <Marker position={pickup} icon={customPickupIcon}>
               <Popup>Pickup</Popup>
             </Marker>
           )}
-          
           {dropoff && (
             <Marker position={dropoff} icon={customDropoffIcon}>
               <Popup>Dropoff</Popup>
             </Marker>
           )}
-
-          {routeLine.length > 0 && (
-            <Polyline positions={routeLine} color="#3B82F6" weight={5} opacity={0.8} />
-          )}
+          {route && <Polyline positions={route.coordinates} color="#3B82F6" weight={5} opacity={0.8} />}
         </MapContainer>
       </div>
+      {route && (
+        <p className="text-xs font-bold text-muted-foreground">
+          {ROUTE_NOTE[route.source]} · {route.distanceKm.toFixed(2)} km
+        </p>
+      )}
     </div>
   );
 }

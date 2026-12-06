@@ -96,10 +96,31 @@ Still open after commit 6: haptics, background GPS for the trip tracker (icon, s
   then `npx capacitor-assets generate --android`). The "AF" is set in Helvetica Bold, not Syne
   (Syne is not installed here).
 
+## Git commit "Phase 7": location, place search and shortest route (checked on the AutoFair_Pixel emulator)
+
+- Pickup fills itself: the phone's last known position comes back in under a second (710 ms cold on the
+  emulator), then GPS sharpens it to ~25 m. The last position is kept for 30 min so the map opens on it.
+  Pickup keeps following the phone until the passenger picks or types a pickup.
+- Pickup and drop boxes work like ride-hailing apps: on tap, "Use current location", nearby places
+  with distances (`GET /api/geo/nearby`, platforms/stops/footpaths filtered out) and the last 5 picked
+  places; while typing, results nearest the passenger first (`/api/geo/search?lat=&lon=`); arrow keys,
+  Enter / the keyboard's Search key pick (Enter before results arrive takes the best match), swap button.
+- Route: A* (haversine heuristic) on a Mumbai road graph built once from OpenStreetMap
+  (`cd backend && node scripts/build-road-graph.js`: 171,790 junctions, 319,595 one-way road pieces,
+  ~1 min, 9.9 MB, gitignored, must be run on every server). Respects one-way streets, leaves out
+  motorways and private roads. Loads in ~0.3 s, each route takes 1–13 ms. Outside the map: OSRM, then
+  straight line ×1.3. The map caption says which one was used. Map data © OpenStreetMap contributors (ODbL).
+- Checked: Bandra → Andheri 7.84 km (OSRM fastest route 7.97 km), Powai → Ghatkopar 4.81 vs 5.59,
+  Kurla → BKC 1.97 vs 2.34, Borivali → Goregaon 9.11 vs 10.60. Tests compare A* with plain Dijkstra
+  on 40 random road maps.
+- On the emulator: pickup auto-filled, nearby list, recent list, "andheri station" + Enter drew an
+  8.40 km A* route, swap, locate button ("Current location" in 0.1 s, street name after the lookup),
+  permission denied (message: allow it in settings or type the pickup). Not checked: a real phone's GPS.
+
 ## Tests
 
-- Backend: `cd backend && npm test` (39 tests).
-- Frontend: `cd frontend && npm test` (meter text parsing, fare helpers), `npm run lint`, `npm run build`.
+- Backend: `cd backend && npm test` (47 tests).
+- Frontend: `cd frontend && npm test` (meter text parsing, fare helpers, location helpers), `npm run lint`, `npm run build`.
 
 ## Risks
 

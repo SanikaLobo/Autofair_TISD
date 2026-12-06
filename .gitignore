@@ -47,3 +47,6 @@ competition/identity-blocklist.txt
 keystore.properties
 android/app/release/
 ios/App/Pods/
+
+# Mumbai road network for A* routing, built by backend/scripts/build-road-graph.js (~10 MB)
+backend/data/

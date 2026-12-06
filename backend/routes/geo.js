@@ -1,6 +1,6 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-const { searchPlaces, reverseGeocode, getRoute } = require('../controllers/geoController');
+const { searchPlaces, nearbyPlaces, reverseGeocode, getRoute } = require('../controllers/geoController');
 
 const router = express.Router();
 
@@ -14,6 +14,7 @@ router.use(rateLimit({
 }));
 
 router.get('/search', searchPlaces);
+router.get('/nearby', nearbyPlaces);
 router.get('/reverse', reverseGeocode);
 router.get('/route', getRoute);
 

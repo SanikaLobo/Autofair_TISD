@@ -1,5 +1,6 @@
-// Place search, reverse geocoding and road distance for the fare estimator.
+// Place search, nearby places, reverse geocoding and road distance for the fare estimator.
 // These used to be Next.js route handlers; they live here so the static mobile build can use them too.
+const { getGraph } = require('../utils/roadGraph');
 
 const PHOTON_URL = 'https://photon.komoot.io';
 const OSRM_URL = 'https://router.project-osrm.org';
@@ -38,26 +39,78 @@ const toNumber = (v) => {
 const placeName = (props) =>
   [props.name, props.street, props.district, props.city, props.state].filter(Boolean).join(', ');
 
-// GET /api/geo/search?q=bandra  →  [{ display_name, lat, lon }]
+// A Photon result as the app shows it: a short name in bold and the rest of the address below,
+// like ride-hailing apps do. display_name keeps the full text.
+const toPlace = (f) => {
+  const p = f.properties;
+  const name = p.name || [p.housenumber, p.street].filter(Boolean).join(' ') || p.district || p.city || 'Unnamed place';
+  const address = [p.name ? p.street : null, p.district, p.city].filter((x) => x && x !== name).join(', ');
+  return {
+    name,
+    address,
+    display_name: placeName(p) || name,
+    lat: String(f.geometry.coordinates[1]),
+    lon: String(f.geometry.coordinates[0]),
+  };
+};
+
+// Optional "near me" point from the query string, else Mumbai's centre
+const biasPoint = (query) => {
+  const lat = toNumber(query.lat);
+  const lon = toNumber(query.lon);
+  return lat !== null && lon !== null ? { lat, lon } : MUMBAI;
+};
+
+// GET /api/geo/search?q=bandra[&lat=..&lon=..]  →  [{ name, address, display_name, lat, lon }]
+// With lat/lon, places near the passenger rank higher.
 const searchPlaces = async (req, res) => {
   const q = String(req.query.q || '').trim();
   if (q.length < 2) {
     return res.status(400).json({ success: false, message: 'Search text is required.', code: 'VALIDATION_ERROR' });
   }
+  const near = biasPoint(req.query);
   try {
-    const url = `${PHOTON_URL}/api/?q=${encodeURIComponent(q)}&limit=8&lat=${MUMBAI.lat}&lon=${MUMBAI.lon}`;
-    const results = await cached(`s:${q.toLowerCase()}`, async () => {
-      const data = await fetchJson(url);
-      return (data.features || []).map((f) => ({
-        display_name: placeName(f.properties),
-        lat: String(f.geometry.coordinates[1]),
-        lon: String(f.geometry.coordinates[0]),
-      }));
-    });
+    const url = `${PHOTON_URL}/api/?q=${encodeURIComponent(q)}&limit=8&lat=${near.lat}&lon=${near.lon}`;
+    // Bias point rounded to ~1 km so nearby passengers share cached results
+    const key = `s:${q.toLowerCase()}:${near.lat.toFixed(2)},${near.lon.toFixed(2)}`;
+    const results = await cached(key, async () => (await fetchJson(url)).features?.map(toPlace) || []);
     return res.json(results);
   } catch (error) {
     console.error('Place search failed:', error.message);
     return res.status(502).json({ success: false, message: 'Place search is unavailable. Try again.', code: 'UPSTREAM_ERROR' });
+  }
+};
+
+// Kinds of map features that make poor pickup/drop suggestions (platform parts, paths, bare buildings)
+const NOT_A_PLACE = new Set(['platform', 'stop', 'stop_position', 'footway', 'path', 'steps', 'yes', 'entrance']);
+
+// GET /api/geo/nearby?lat=..&lon=..  →  up to 6 named places within about 1 km, nearest first
+const nearbyPlaces = async (req, res) => {
+  const lat = toNumber(req.query.lat);
+  const lon = toNumber(req.query.lon);
+  if (lat === null || lon === null) {
+    return res.status(400).json({ success: false, message: 'lat and lon are required.', code: 'VALIDATION_ERROR' });
+  }
+  try {
+    const key = `n:${lat.toFixed(3)},${lon.toFixed(3)}`;
+    const places = await cached(key, async () => {
+      const data = await fetchJson(`${PHOTON_URL}/reverse?lat=${lat}&lon=${lon}&radius=1&limit=40`);
+      const seen = new Set();
+      return (data.features || [])
+        .filter((f) => f.properties.name && !NOT_A_PLACE.has(f.properties.osm_value))
+        .map(toPlace)
+        .filter((p) => {
+          const k = p.name.toLowerCase();
+          if (seen.has(k)) return false; // the same station appears several times
+          seen.add(k);
+          return true;
+        })
+        .slice(0, 6);
+    });
+    return res.json(places);
+  } catch (error) {
+    console.error('Nearby places failed:', error.message);
+    return res.json([]); // suggestions are optional: the passenger can still search
   }
 };
 
@@ -91,7 +144,7 @@ const haversineKm = (a, b) => {
 };
 
 // GET /api/geo/route?fromLat=..&fromLon=..&toLat=..&toLon=..
-// → { distanceKm, durationMin, coordinates: [[lat, lon], ...], source: 'osrm' | 'straight_line' }
+// → { distanceKm, durationMin, coordinates: [[lat, lon], ...], source: 'astar' | 'osrm' | 'straight_line' }
 const getRoute = async (req, res) => {
   const from = { lat: toNumber(req.query.fromLat), lon: toNumber(req.query.fromLon) };
   const to = { lat: toNumber(req.query.toLat), lon: toNumber(req.query.toLon) };
@@ -99,6 +152,17 @@ const getRoute = async (req, res) => {
     return res.status(400).json({ success: false, message: 'fromLat, fromLon, toLat and toLon are required.', code: 'VALIDATION_ERROR' });
   }
 
+  // 1. Our own shortest-distance route: A* on the Mumbai road graph (utils/roadGraph.js)
+  const graph = getGraph();
+  const shortest = graph && graph.shortestRoute(from, to);
+  if (shortest) {
+    return res.json({
+      success: true,
+      data: { distanceKm: shortest.distanceKm, durationMin: null, coordinates: shortest.coordinates, source: 'astar' },
+    });
+  }
+
+  // 2. Outside our map (or no graph built): the OSRM routing service
   try {
     const url = `${OSRM_URL}/route/v1/driving/${from.lon},${from.lat};${to.lon},${to.lat}?overview=full&geometries=geojson`;
     const data = await fetchJson(url);
@@ -114,7 +178,7 @@ const getRoute = async (req, res) => {
       },
     });
   } catch (error) {
-    // Routing service down or slow: fall back to an approximate road distance so the estimate still works
+    // 3. Routing service down or slow: an approximate road distance, so the estimate still works
     console.warn('Routing failed, using straight-line estimate:', error.message);
     return res.json({
       success: true,
@@ -128,4 +192,4 @@ const getRoute = async (req, res) => {
   }
 };
 
-module.exports = { searchPlaces, reverseGeocode, getRoute, haversineKm };
+module.exports = { searchPlaces, nearbyPlaces, reverseGeocode, getRoute, haversineKm };
