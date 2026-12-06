@@ -1,6 +1,6 @@
 // Holds the login token used as "Authorization: Bearer" by the mobile app.
 // The web app does not need it (it uses the HttpOnly cookie), so on the web nothing is stored.
-// The mobile build replaces `storage` with Keychain/Keystore-backed secure storage (see lib/native).
+// The mobile app replaces `storage` with Keychain/Keystore-backed secure storage (lib/native.ts).
 
 export interface TokenStorage {
   get: () => Promise<string | null>;
@@ -17,7 +17,7 @@ const noStorage: TokenStorage = {
 let storage: TokenStorage = noStorage;
 let token: string | null = null;
 
-export const useTokenStorage = (s: TokenStorage) => {
+export const setTokenStorage = (s: TokenStorage) => {
   storage = s;
 };
 

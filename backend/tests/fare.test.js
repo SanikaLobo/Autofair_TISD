@@ -6,8 +6,9 @@ const { startDb, stopDb, api, registerUser } = require('./helpers');
 before(startDb);
 after(stopDb);
 
-// Local time on a fixed day, so the night window does not depend on when tests run
-const at = (h, m = 0) => new Date(2026, 0, 15, h, m);
+// Mumbai time (IST) on a fixed day, so results do not depend on when or where tests run
+const pad = (n) => String(n).padStart(2, '0');
+const at = (h, m = 0) => new Date(`2026-01-15T${pad(h)}:${pad(m)}:00+05:30`);
 
 test('base fare covers exactly 1.5 km', () => {
   assert.equal(calculateFare({ distance: 1.5 }).totalFare, 26);
@@ -32,6 +33,12 @@ test('night surcharge applies from 00:00 up to but not including 05:00', () => {
   assert.equal(calculateFare({ distance: 1, departureTime: at(23, 59) }).isNightSurcharge, false);
   // 26 × 1.25 = 32.5 → 33
   assert.equal(calculateFare({ distance: 1, departureTime: at(1) }).totalFare, 33);
+});
+
+test('night is judged in Mumbai time, not the server time zone', () => {
+  // 19:00 UTC is 00:30 IST (night); 23:30 UTC is 05:00 IST (day)
+  assert.equal(calculateFare({ distance: 1, departureTime: new Date('2026-01-15T19:00:00Z') }).isNightSurcharge, true);
+  assert.equal(calculateFare({ distance: 1, departureTime: new Date('2026-01-15T23:30:00Z') }).isNightSurcharge, false);
 });
 
 test('tolls are added after the night surcharge', () => {

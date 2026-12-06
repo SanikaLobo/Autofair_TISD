@@ -8,9 +8,15 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test \"lib/*.test.ts\"",
-    "build:mobile": "BUILD_TARGET=mobile next build"
+    "build:mobile": "BUILD_TARGET=mobile next build",
+    "android:sync": "NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://10.0.2.2:5001/api} npm run build:mobile && CAP_DEV=${CAP_DEV:-true} cap sync android"
   },
   "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
     "@hookform/resolvers": "^5.2.2",
     "@radix-ui/react-avatar": "^1.1.11",
     "@radix-ui/react-dialog": "^1.1.15",
@@ -25,6 +31,7 @@
     "@radix-ui/react-toast": "^1.2.15",
     "@tanstack/react-query": "^5.100.6",
     "axios": "^1.15.2",
+    "capacitor-secure-storage-plugin": "^0.15.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
@@ -50,6 +57,7 @@
     "zustand": "^5.0.12"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.1.0",
     "@tailwindcss/postcss": "^4",
     "@types/leaflet": "^1.9.21",
     "@types/node": "^20",

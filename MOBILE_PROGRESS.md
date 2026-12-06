@@ -13,7 +13,7 @@ Status key: `[ ]` todo · `[~]` in progress · `[x]` done and verified · `[!]` 
 | 2 | Backend hardening | Known bugs, geo + route endpoints, error format, CORS, validation, env, tests | [x] |
 | 3 | Shared fare logic and frontend fixes | One fare engine + tests, auth restore, route guards, waiting time, complaint verdict/route, demo-mode gate | [x] |
 | 4 | Mobile-ready, responsive frontend | Static export target, no Next route handlers, responsive pass (same look), touch targets, safe areas | [x] |
-| 5 | Capacitor shell | Android + iOS projects, secure token storage, Bearer auth, back button, splash, icons | [ ] |
+| 5 | Capacitor shell | Android project (iOS later), secure token storage, Bearer auth, back button, splash | [x] |
 | 6 | Native features | Camera + live scan, GPS + trip tracker, battery, offline SOS queue, share, haptics, bundled Tesseract | [ ] |
 | 7 | Avishkar Demo Mode and humanities features | Labelled offline demo, polite-script player with TTS, pictorial tariff card, driver view, "why this fare", accessibility, masked civic view | [ ] |
 | 8 | Research package | Verified literature, tariff verification, proposal, instruments EN/HI/MR, analysis pipelines, anonymity check | [ ] |
@@ -54,9 +54,20 @@ The user asked to focus on a working **Android** app first and pause the competi
 - Language switch now saves to the profile through the API (the old call used a wrong URL).
 - On the mobile build the home page hides the Admin entry and sends signed-in passengers to the dashboard.
 
+## Commit 5: what changed (verified on the AutoFair_Pixel emulator, Android 16)
+
+- Capacitor 9 Android project in `frontend/android`, app ID `com.autofair.mumbai`.
+- `lib/native.ts`: login token in Keystore-backed secure storage, Android back button, status bar style.
+- Debug-only network security config allows http to `10.0.2.2`; `CAP_DEV=true` allows the http API from the https WebView.
+- Checked on the emulator: app opens, passenger login works, login survives force-stop + relaunch,
+  place search, road route (Bandra → Andheri 7.98 km) and fare estimate (₹138) work against the local backend.
+- Bug found on the phone and fixed: departure time was filled in UTC (5.5 h behind in India), and both
+  fare engines judged night time in the machine's zone. Both now use IST; tests run in IST, UTC and New York time.
+- Not done yet: app icon and splash art (Capacitor defaults), iOS project, camera/GPS permissions (commit 6).
+
 ## Tests
 
-- Backend: `cd backend && npm test` (35 tests).
+- Backend: `cd backend && npm test` (36 tests).
 - Frontend: `cd frontend && npm test` (meter text parsing, fare helpers), `npm run lint`, `npm run build`.
 
 ## Risks
@@ -78,4 +89,4 @@ The user asked to focus on a working **Android** app first and pause the competi
 
 ## Next step
 
-Commit 5: Capacitor Android shell (secure token storage, back button, status bar, debug cleartext to 10.0.2.2), then run it in the emulator.
+Commit 6: native features on Android (camera scan, GPS + trip tracker, SOS with location, offline SOS queue, share, haptics), each checked on the emulator.

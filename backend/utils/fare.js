@@ -15,8 +15,12 @@ const FARE_RULES = {
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
+// The tariff follows Mumbai time (IST = UTC+5:30, no daylight saving), whatever zone the server runs in
+const IST_OFFSET_MS = 330 * 60 * 1000;
+const istHour = (date) => new Date(new Date(date).getTime() + IST_OFFSET_MS).getUTCHours();
+
 const isNightTime = (date) => {
-  const hour = new Date(date).getHours();
+  const hour = istHour(date);
   return hour >= FARE_RULES.NIGHT_START_HOUR && hour < FARE_RULES.NIGHT_END_HOUR;
 };
 

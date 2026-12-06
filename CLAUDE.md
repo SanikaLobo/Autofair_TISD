@@ -45,7 +45,19 @@ cd frontend && npm test
 cd frontend && NEXT_PUBLIC_API_URL=http://10.0.2.2:5001/api npm run build:mobile   # -> frontend/out
 ```
 
-More mobile commands are added here as each commit lands.
+Android (debug build against the local backend):
+
+```bash
+export PATH=/opt/homebrew/opt/node@24/bin:$PATH
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
+$ANDROID_HOME/emulator/emulator -avd AutoFair_Pixel &          # start the emulator
+cd frontend && npm run android:sync                            # static build + copy into android/
+cd android && ./gradlew assembleDebug                          # -> app/build/outputs/apk/debug/app-debug.apk
+$ANDROID_HOME/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Release builds: sync with `CAP_DEV=false` and an https `NEXT_PUBLIC_API_URL` (commit 10).
 
 ## Fare rules (mirrored in backend/controllers/fareController.js and frontend/lib/fare.ts)
 
@@ -73,6 +85,9 @@ A fare token is accepted only if: no leading zero, decimals .00/.50, ₹21–₹
 | D7 | Offline mock data only when `NEXT_PUBLIC_DEMO_MODE=true`; always off in normal and release builds | Mock data currently hides real failures |
 | D8 | "Avishkar Demo Mode" is explicit and labelled, never silently on; SOS in demo mode is simulated | Judges must never be misled; no real contact is messaged |
 | D9 | Same visual design (neo-brutalist, yellow/black, Syne + DM Sans); mobile work is a responsive pass, not a redesign | User asked for the exact same UI, mobile-friendly |
+| D10 | App ID `com.autofair.mumbai` | `in.autofair.*` is not a valid Java package (`in` is a keyword) |
+| D11 | Debug builds allow http to 10.0.2.2/localhost only (debug network security config + `CAP_DEV`); release is https-only | Local testing without weakening release builds |
+| D12 | Night surcharge is judged in IST, not the device/server zone | A UTC server or a phone set to another zone would charge night fares wrongly |
 
 ## Rules for every change
 
@@ -88,6 +103,8 @@ A fare token is accepted only if: no leading zero, decimals .00/.50, ₹21–₹
 
 ## Machine toolchain (checked 6 Dec 2026)
 
-Node 22.23.4, npm, MongoDB (`mongod`), Python 3.12 + python-pptx 1.0.2, JDK 25 and 26 (no JDK 21),
-`gh` logged in. **Missing:** Android SDK / Android Studio, Xcode (only Command Line Tools), CocoaPods,
-ClamAV, exiftool, qpdf, Ghostscript.
+Node 22.23.4 (default), Node 24 (`/opt/homebrew/opt/node@24`, keg-only: the Capacitor 9 CLI needs it),
+npm, MongoDB (`mongod`), Python 3.12 + python-pptx 1.0.2, JDK 21 (`openjdk@21`, for Gradle), JDK 25/26,
+Android command-line tools at `/opt/homebrew/share/android-commandlinetools` (platform 37, build-tools 37,
+emulator, system image android-36 google_apis arm64), emulator `AutoFair_Pixel` (Pixel 7), `gh` logged in.
+**Missing:** Android Studio, Xcode (only Command Line Tools), CocoaPods, ClamAV, exiftool, qpdf, Ghostscript.

@@ -28,8 +28,9 @@ export default function FarePage() {
   
   const [waitingTime, setWaitingTime] = useState('0');
   const [departureTime, setDepartureTime] = useState(() => {
+    // datetime-local wants local "YYYY-MM-DDTHH:mm"; toISOString() would give UTC (5.5 h behind in India)
     const now = new Date();
-    now.setMinutes(0, 0, 0);
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
     return now.toISOString().slice(0, 16);
   });
   const [hasToll, setHasToll] = useState(false);

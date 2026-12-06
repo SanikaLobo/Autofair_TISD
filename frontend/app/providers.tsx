@@ -7,6 +7,7 @@ import { ToastContainer } from '@/components/shared/Toast';
 import '@/lib/i18n'; // Initialize i18n client-side
 import { authApi, type ApiError } from '@/lib/api';
 import { loadToken, clearToken } from '@/lib/authToken';
+import { setupNative } from '@/lib/native';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -28,6 +29,7 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const restore = async () => {
       setLoading(true);
+      await setupNative();
       await loadToken();
       try {
         const data = await authApi.getMe();

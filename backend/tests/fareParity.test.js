@@ -10,7 +10,7 @@ const loadClient = () => import(path.join(__dirname, '../../frontend/lib/fare.ts
 
 const distances = [0.3, 1.5, 1.51, 2.5, 7.25, 19.9, 42];
 const waits = [0, 79 / 60, 80 / 60, 3, 12.5];
-const times = [undefined, new Date(2026, 0, 15, 0, 0), new Date(2026, 0, 15, 4, 59), new Date(2026, 0, 15, 5, 0), new Date(2026, 0, 15, 18, 30)];
+const times = [undefined, new Date('2026-01-15T00:00:00+05:30'), new Date('2026-01-15T04:59:00+05:30'), new Date('2026-01-15T05:00:00+05:30'), new Date('2026-01-14T19:00:00Z')];
 const tolls = [[false, 0], [true, 0], [true, 35]];
 
 test('frontend and backend fare engines agree', async () => {

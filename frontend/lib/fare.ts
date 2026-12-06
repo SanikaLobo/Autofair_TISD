@@ -53,8 +53,11 @@ export interface VerificationResult {
   toleranceBandMax: number;
 }
 
+// The tariff follows Mumbai time (IST = UTC+5:30, no daylight saving), whatever zone the phone is set to
+const IST_OFFSET_MS = 330 * 60 * 1000;
+
 export const isNightTime = (date: Date): boolean => {
-  const hour = date.getHours();
+  const hour = new Date(date.getTime() + IST_OFFSET_MS).getUTCHours();
   return hour >= MUMBAI_FARE_RULES.NIGHT_START_HOUR && hour < MUMBAI_FARE_RULES.NIGHT_END_HOUR;
 };
 
