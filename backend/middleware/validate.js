@@ -59,6 +59,7 @@ const schemas = {
     type: z.enum(['fare', 'misconduct']),
     categories: jsonOf(z.array(z.string()).max(10)).optional(),
     description: z.string().trim().max(1000).optional(),
+    descriptionEn: z.string().trim().max(2000).optional(),
     autoPlate: z.string().trim().max(20).optional(),
     expectedFare: num.positive().optional(),
     actualFare: num.positive().optional(),

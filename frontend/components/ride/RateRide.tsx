@@ -7,6 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { plateApi } from '@/lib/api';
 import { isPlate, normalizePlate, prettyPlate } from '@/lib/plate';
 import { useToast } from '@/components/shared/Toast';
+import { VoiceButton } from '@/components/shared/VoiceButton';
+import { toEnglish } from '@/lib/voice';
 
 export const GOOD_TAGS = ['used_meter', 'polite', 'safe_driving', 'clean'];
 export const BAD_TAGS = ['refused_meter', 'rude', 'rash_driving', 'long_route'];
@@ -27,7 +29,9 @@ export function RateRide({ plate: initialPlate = '' }: { plate?: string }) {
   const submit = async () => {
     setBusy(true);
     try {
-      await plateApi.review(key, { stars, tags, comment: comment.trim() || undefined, commentLang: i18n.language.slice(0, 2) });
+      const lang = i18n.language.slice(0, 2);
+      const text = comment.trim();
+      await plateApi.review(key, { stars, tags, comment: text || undefined, commentLang: lang, commentEn: await toEnglish(text, lang) });
       setDone(true);
     } catch (err: any) {
       toast.error(t('common.error'), err.message || '');
@@ -67,8 +71,11 @@ export function RateRide({ plate: initialPlate = '' }: { plate?: string }) {
               </button>
             ))}
           </div>
-          <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={3} maxLength={500}
-            className="field h-auto py-3" placeholder={t('plate.commentHint')} aria-label={t('plate.comment')} />
+          <div className="relative">
+            <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={3} maxLength={500}
+              className="field h-auto py-3 pr-14" placeholder={t('plate.commentHint')} aria-label={t('plate.comment')} />
+            <VoiceButton onText={(x) => setComment((c) => (c ? `${c} ${x}` : x))} />
+          </div>
           <button onClick={submit} disabled={busy || !isPlate(key)} className="btn-dark w-full h-12">{t('plate.submitRating')}</button>
         </>
       )}

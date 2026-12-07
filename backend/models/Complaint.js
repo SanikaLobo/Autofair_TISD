@@ -32,6 +32,8 @@ const complaintSchema = new mongoose.Schema({
     maxlength: [1000, 'Description cannot exceed 1000 characters'],
     trim: true,
   },
+  // English copy of a Hindi/Marathi description, translated on the passenger's phone
+  descriptionEn: { type: String, maxlength: 2000, trim: true },
   images: [{ type: String }],
   meterImage: { type: String },
   ocrValue: { type: Number },

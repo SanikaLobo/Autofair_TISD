@@ -10,6 +10,8 @@ import { useRouter } from 'next/navigation';
 import { normalizeImageFile, UNSUPPORTED_IMAGE_MESSAGE } from '@/lib/imageUtils';
 import { useTranslation } from 'react-i18next';
 import { getVerdict, expectedFareFor } from '@/lib/fare';
+import { VoiceButton } from '@/components/shared/VoiceButton';
+import { toEnglish } from '@/lib/voice';
 
 const CATEGORIES = [
   'rudeBehavior', 'verbalAbuse', 'harassment', 'refusalToGo',
@@ -21,17 +23,17 @@ type Category = typeof CATEGORIES[number];
 type EvidenceLabel = 'Meter Reading' | 'Auto Plate' | 'Other Evidence';
 
 export default function NewComplaintPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const toast = useToast();
   const { user } = useAuthStore();
-  const { estimatedFare: estimateOnly, fareInput, meterWaitingMinutes, meterReading, pickupAddress, dropoffAddress, distance } = useFareStore();
+  const { estimatedFare: estimateOnly, fareInput, meterWaitingMinutes, meterReading, pickupAddress, dropoffAddress, distance, ridePlate } = useFareStore();
   const estimatedFare = expectedFareFor(estimateOnly, fareInput, meterWaitingMinutes);
   const waitingMinutes = meterWaitingMinutes ?? fareInput?.waitingMinutes;
 
   const [type, setType] = useState<'fare' | 'misconduct'>('fare');
   const [categories, setCategories] = useState<Category[]>([]);
-  const [autoPlate, setAutoPlate] = useState('');
+  const [autoPlate, setAutoPlate] = useState(ridePlate); // the auto checked before the ride
   const [description, setDescription] = useState('');
   
   // Evidence States
@@ -188,6 +190,9 @@ export default function NewComplaintPage() {
       formData.append('categories', JSON.stringify(categories));
       formData.append('autoPlate', autoPlate);
       formData.append('description', description);
+      // Spoken or typed in Hindi/Marathi: send an English copy for the RTO too
+      const descriptionEn = await toEnglish(description, i18n.language.slice(0, 2));
+      if (descriptionEn) formData.append('descriptionEn', descriptionEn);
       if (gpsLocation) formData.append('location', JSON.stringify(gpsLocation));
       // The server recomputes the verdict, difference and priority from these two fares
       if (estimatedFare) formData.append('expectedFare', estimatedFare.toString());
@@ -339,12 +344,15 @@ export default function NewComplaintPage() {
 
           <div className="space-y-1">
             <label className="section-label">Describe Incident *</label>
-            <textarea 
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className={`field min-h-[120px] py-3 ${errors.description ? 'border-danger' : ''}`}
-              placeholder="Describe what happened..."
-            />
+            <div className="relative">
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className={`field min-h-[120px] py-3 pr-14 ${errors.description ? 'border-danger' : ''}`}
+                placeholder="Describe what happened..."
+              />
+              <VoiceButton onText={(x) => setDescription((d) => (d ? `${d} ${x}` : x))} />
+            </div>
           </div>
 
           <div>

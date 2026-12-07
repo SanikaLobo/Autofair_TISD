@@ -33,7 +33,7 @@ const decidePriority = (verdict, categories) => {
 const createComplaint = async (req, res) => {
   try {
     const {
-      type, description, autoPlate, location, route,
+      type, description, descriptionEn, autoPlate, location, route,
       expectedFare, actualFare, waitingMinutes, ocrValue, ocrConfidence, isManuallyVerified,
     } = req.body;
 
@@ -49,6 +49,7 @@ const createComplaint = async (req, res) => {
       type,
       categories,
       description,
+      descriptionEn,
       meterImage: req.processedFile,
       images: req.processedFiles || [],
       ocrValue,

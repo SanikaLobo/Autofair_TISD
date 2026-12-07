@@ -240,6 +240,7 @@ export default function AdminComplaintsPage() {
               <div className="card p-4">
                 <p className="section-label mb-2">Detailed Report</p>
                 <p className="text-sm font-medium leading-relaxed italic">"{selectedComplaint.description || 'No description provided.'}"</p>
+                {selectedComplaint.descriptionEn && <p className="text-sm leading-relaxed mt-2"><span className="section-label">English</span> {selectedComplaint.descriptionEn}</p>}
               </div>
 
               {/* Action Form */}

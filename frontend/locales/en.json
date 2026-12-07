@@ -324,5 +324,9 @@
     "worstHours": "When it happens most",
     "empty": "No reports yet. They'll show up here as passengers use AutoFair.",
     "reports": "reports"
+  },
+  "voice": {
+    "speak": "Speak instead of typing",
+    "failed": "Couldn't hear that"
   }
 }
