@@ -258,7 +258,9 @@ const readBand = (m0: Mask, w: number, h: number, yTop: number, yBot: number): M
   const m = m0;
   const colInk = new Int32Array(w);
   {
-    for (let y = yTop; y < yBot; y++) for (let x = 0; x < w; x++) colInk[x] += m[y * w + x];
+    // split on the upper 78% of the band: decimal points sit at the bottom and would join two digits
+    const yCut = yTop + Math.round((yBot - yTop) * 0.78);
+    for (let y = yTop; y < yCut; y++) for (let x = 0; x < w; x++) colInk[x] += m[y * w + x];
     // columns that carry on well above / below the digits are the display frame or a glare streak: blank them
     const outside = h - (yBot - yTop);
     if (outside > 4) for (let x = 0; x < w; x++) {
@@ -339,8 +341,10 @@ const readBand = (m0: Mask, w: number, h: number, yTop: number, yBot: number): M
   });
   let best: MeterRead | null = null, bestScore = -1e9;
   for (let i = 0; i < reads.length; i++) for (let j = reads.length; j >= i + 3; j--) {
-    if (i > 1 || reads.length - j > 1) continue; // trim at most one shape from each end
-    if ((i === 1 && reads[0] && reads[0].conf >= 0.6) || (j === reads.length - 1 && reads[j] && reads[j]!.conf >= 0.6)) continue; // only drop doubtful shapes
+    if (i > 1 || reads.length - j > 2) continue; // trim at most one shape at the start, two at the end
+    const win0 = reads.slice(i, j).map((r) => r?.ch ?? '?').join('');
+    // only drop doubtful shapes, or trailing frame / label marks after a clean ".00"
+    if ((i === 1 && reads[0] && reads[0].conf >= 0.6) || (j < reads.length && !win0.endsWith('00') && reads[j] && reads[j]!.conf >= 0.6)) continue;
     const win = reads.slice(i, j);
     if (win.some((r) => !r)) continue;
     const text = win.map((r) => r!.ch).join('');
@@ -348,7 +352,7 @@ const readBand = (m0: Mask, w: number, h: number, yTop: number, yBot: number): M
     const conf = Math.min(...win.map((r) => r!.conf));
     const value = parseInt(text.slice(0, -2), 10) + parseInt(text.slice(-2), 10) / 100;
     if (!(value >= 10 && value <= 5000)) continue;
-    const score = conf + (/(00|50)$/.test(text) ? 0.3 : 0) - (reads.length - (j - i)) * 0.2;
+    const score = conf + (/(00|50)$/.test(text) ? 0.5 : 0) - (reads.length - (j - i)) * 0.2;
     if (score > bestScore) { bestScore = score; best = { text: `${text.slice(0, -2)}.${text.slice(-2)}`, value, confidence: conf }; }
   }
   return best;
@@ -412,6 +416,18 @@ export function voteReadings(reads: Array<MeterRead | null>): MeterRead | null {
     if (r.confidence > t.best.confidence) t.best = r;
     tally.set(r.text, t);
   }
-  const top = [...tally.values()].sort((a, b) => b.score - a.score)[0];
+  // A lost leading digit is the usual mistake ("67.00" for "267.00"), an invented one is rare:
+  // a reading that is the tail of a longer one counts for the longer one.
+  for (const [a, ta] of [...tally.entries()]) {
+    const longer = [...tally.entries()].filter(([b]) => b.length > a.length && b.endsWith(a)).sort((x, y) => y[1].score - x[1].score)[0];
+    if (longer) { longer[1].score += ta.score; tally.delete(a); }
+  }
+  // Meters show .00 (rarely .50). Any other ending must be seen by at least two views of the photo, or we ask the user.
+  const count = (text: string) => reads.filter((r) => r?.text === text).length;
+  const digits = (t: string) => t.replace('.', '');
+  const round = [...tally.values()].filter((t) => /\.(00|50)$/.test(t.best.text)).map((t) => digits(t.best.text));
+  const top = [...tally.values()].filter((t) => /\.(00|50)$/.test(t.best.text)
+    || (count(t.best.text) >= 3 && !round.some((r) => r.startsWith(digits(t.best.text))))) // "11.90" is "119.00" cut short
+    .sort((a, b) => b.score - a.score)[0];
   return top ? top.best : null;
 }
