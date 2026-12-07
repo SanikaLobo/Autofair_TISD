@@ -280,7 +280,6 @@ public class RideService extends Service implements SensorEventListener {
             .setContentText("Open AutoFair to cancel")
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setFullScreenIntent(pi, true)
             .setContentIntent(pi)
             .setAutoCancel(true)
             .build();

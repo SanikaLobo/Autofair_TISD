@@ -168,7 +168,7 @@
     "cancel": "Cancel",
     "skip": "Skip & Send",
     "savedOffline": "No internet. Your SOS is saved and will be sent when you're back online. Call 112 now if you're in danger.",
-    "sentWithContacts": "Admins alerted and {{count}} emergency contact(s) texted with your live location.",
+    "sentWithContacts": "Admins alerted. Your SMS app is open with the message for {{count}} emergency contact(s): press Send.",
     "sentNoContacts": "Admins alerted. Add emergency contacts in Profile so they get a text too.",
     "needLocation": "Please allow location access for SOS to work.",
     "failed": "Unable to send alert. Please call 112 or 100.",

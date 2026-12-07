@@ -67,8 +67,6 @@
     <!-- Route from current location, trip tracker and SOS location -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <!-- SOS texts emergency contacts directly, even without mobile data -->
-    <uses-permission android:name="android.permission.SEND_SMS" />
     <!-- Ride tracking in the background, shown as an ongoing notification -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
@@ -76,8 +74,7 @@
     <!-- Noticing when you get into / out of a vehicle (motion sensors, no GPS) -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- SOS gestures: open the SOS countdown over the lock screen and vibrate -->
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- SOS gestures: vibrate when the SOS countdown starts -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Speaking reviews and complaints instead of typing -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />

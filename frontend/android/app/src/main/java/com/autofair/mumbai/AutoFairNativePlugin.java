@@ -3,8 +3,8 @@ package com.autofair.mumbai;
 import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
-import android.telephony.SmsManager;
 
 import androidx.core.content.ContextCompat;
 
@@ -22,7 +22,7 @@ import java.util.ArrayList;
 
 /**
  * Native bits the web app can't do on its own. JS side: lib/autofairNative.ts
- * - sendSms: texts the SOS message straight to emergency contacts (works without mobile data)
+ * - sendSms: opens the SMS app with the SOS message to every emergency contact
  * - startRide / stopRide / rideState: the background ride tracker (RideService)
  * - setAutoDetect: "In an auto?" / "Ride over?" prompts from activity recognition (AutoDetect)
  * - events: "appAction" { action: sos | start | end | plate | fare, source } from notifications,
@@ -31,7 +31,6 @@ import java.util.ArrayList;
 @CapacitorPlugin(
     name = "AutoFairNative",
     permissions = {
-        @Permission(alias = "sms", strings = { Manifest.permission.SEND_SMS }),
         @Permission(alias = "location", strings = { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }),
         @Permission(alias = "notifications", strings = { "android.permission.POST_NOTIFICATIONS" }),
         @Permission(alias = "activity", strings = { "android.permission.ACTIVITY_RECOGNITION" }),
@@ -86,35 +85,26 @@ public class AutoFairNativePlugin extends Plugin {
 
     // ---------- SMS ----------
 
+    /**
+     * Opens the SMS app with every emergency contact and the SOS message filled in; the passenger presses Send.
+     * (Sending silently needs the SEND_SMS permission, which Google Play Protect blocks for sideloaded apps.)
+     */
     @PluginMethod
     public void sendSms(PluginCall call) {
-        if (getPermissionState("sms") != PermissionState.GRANTED) {
-            requestPermissionForAlias("sms", call, "smsPermissionDone");
-            return;
-        }
-        sendNow(call);
-    }
-
-    @PermissionCallback
-    private void smsPermissionDone(PluginCall call) {
-        if (getPermissionState("sms") == PermissionState.GRANTED) sendNow(call);
-        else call.reject("SMS permission denied", "PERMISSION_DENIED");
-    }
-
-    private void sendNow(PluginCall call) {
         try {
             JSArray numbers = call.getArray("numbers", new JSArray());
-            String message = call.getString("message", "");
-            SmsManager sms = Build.VERSION.SDK_INT >= 31
-                ? getContext().getSystemService(SmsManager.class)
-                : SmsManager.getDefault();
-            ArrayList<String> parts = sms.divideMessage(message);
+            StringBuilder to = new StringBuilder();
             for (int i = 0; i < numbers.length(); i++) {
-                sms.sendMultipartTextMessage(numbers.getString(i), null, parts, null, null);
+                if (i > 0) to.append(';');
+                to.append(numbers.getString(i));
             }
+            Intent sms = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(to.toString())))
+                .putExtra("sms_body", call.getString("message", ""))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(sms);
             call.resolve();
         } catch (Exception e) {
-            call.reject("Could not send SMS: " + e.getMessage());
+            call.reject("Could not open the SMS app: " + e.getMessage());
         }
     }
 
