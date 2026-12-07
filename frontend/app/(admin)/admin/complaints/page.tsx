@@ -48,9 +48,9 @@ export default function AdminComplaintsPage() {
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-4xl font-semibold mb-1">Complaint Management</h1>
+          <h1 className="text-[32px] leading-tight mb-1">Reports</h1>
           <p className="section-label">
-            {data?.data?.pagination?.total || 0} Total incidents reported
+            {data?.data?.pagination?.total || 0} reports from passengers
           </p>
         </div>
       </div>
@@ -131,7 +131,7 @@ export default function AdminComplaintsPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-3 flex-wrap mb-2">
                     <span className="font-display font-semibold text-lg leading-none">
-                      {complaint.type} Dispute
+                      {complaint.categories?.includes('refusal_to_go') ? 'Refused to go' : complaint.type === 'fare' ? 'Overcharged' : 'Misconduct'}
                     </span>
                     <StatusBadge status={complaint.status} />
                     <PriorityBadge priority={complaint.priority} />
@@ -196,14 +196,14 @@ export default function AdminComplaintsPage() {
             </button>
 
             <div className="mb-8 border-b-4 border-line pb-4">
-              <h2 className="font-display font-semibold text-3xl">Incident Details</h2>
-              <p className="text-xs font-semibold text-muted-foreground mt-1">Ref: {selectedComplaint._id}</p>
+              <h2 className="font-semibold text-2xl">Report</h2>
+              <p className="text-xs font-semibold text-muted-foreground mt-1">{selectedComplaint.autoPlate || 'No auto number'}</p>
             </div>
 
             <div className="space-y-6">
               {/* User Info */}
               <div className="card p-4 bg-surface-2">
-                <p className="section-label mb-3">Complainant Info</p>
+                <p className="section-label mb-3">Passenger</p>
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 border border-line rounded-xl bg-white flex items-center justify-center font-semibold text-xl shadow-soft">
                     {selectedComplaint.userId?.name?.charAt(0)}
@@ -218,7 +218,7 @@ export default function AdminComplaintsPage() {
               {/* Fare Info */}
               {selectedComplaint.actualFare && (
                 <div className="card p-4 bg-primary/10">
-                  <p className="section-label mb-3 text-primary">Financial Discrepancy</p>
+                  <p className="section-label mb-3 text-primary">Fare</p>
                   <div className="grid grid-cols-3 gap-4">
                     <div className="border-r border-line/10">
                       <p className="text-[10px] font-semibold text-muted-foreground">Expected</p>
@@ -238,7 +238,7 @@ export default function AdminComplaintsPage() {
 
               {/* Description */}
               <div className="card p-4">
-                <p className="section-label mb-2">Detailed Report</p>
+                <p className="section-label mb-2">What they said</p>
                 <p className="text-sm font-medium leading-relaxed italic">"{selectedComplaint.description || 'No description provided.'}"</p>
                 {selectedComplaint.descriptionEn && <p className="text-sm leading-relaxed mt-2"><span className="section-label">English</span> {selectedComplaint.descriptionEn}</p>}
               </div>
@@ -259,11 +259,11 @@ export default function AdminComplaintsPage() {
 
               {/* Action Form */}
               <div className="card p-6 bg-ink text-white">
-                <p className="section-label mb-4 text-primary underline decoration-2 underline-offset-4">Administrative Action</p>
+                <p className="section-label mb-4 text-primary">Action</p>
                 
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <label className="text-xs font-semibold text-white/70">Update Resolution Status</label>
+                    <label className="text-xs font-semibold text-white/70">Status</label>
                     <select
                       value={newStatus}
                       onChange={(e) => setNewStatus(e.target.value)}
@@ -276,11 +276,11 @@ export default function AdminComplaintsPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-semibold text-white/70">Resolution Notes</label>
+                    <label className="text-xs font-semibold text-white/70">What was done</label>
                     <textarea
                       value={adminNotes}
                       onChange={(e) => setAdminNotes(e.target.value)}
-                      placeholder="Enter resolution details..."
+                      placeholder="e.g. Driver called to the RTO office and warned"
                       rows={4}
                       className="w-full bg-white text-foreground border border-primary p-3 font-medium text-sm resize-none focus:ring-0"
                     />

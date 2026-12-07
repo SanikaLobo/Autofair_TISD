@@ -50,7 +50,7 @@ export default function AdminLoginPage() {
       <div className="absolute inset-0 opacity-50 pointer-events-none" />
 
       <Link href="/" className="absolute top-6 left-6 md:top-8 md:left-8 inline-flex items-center gap-2 font-semibold hover:underline z-50">
-        <ArrowLeft className="w-4 h-4" /> Back to Role Selection
+        <ArrowLeft className="w-4 h-4" /> Back
       </Link>
 
       <motion.div
@@ -59,19 +59,19 @@ export default function AdminLoginPage() {
         className="w-full max-w-md relative z-10"
       >
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-danger rounded-2xl mb-6">
-            <ShieldAlert className="w-8 h-8 text-white" />
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-black rounded-2xl mb-6">
+            <ShieldAlert className="w-8 h-8 text-primary" />
           </div>
-          <h1 className="font-display text-3xl font-semibold mb-2 text-danger">Admin Portal</h1>
+          <h1 className="text-3xl font-bold mb-2">RTO command center</h1>
           <p className="text-sm text-muted-foreground">
-            Authorized Personnel Only
+            Sign in with your RTO account
           </p>
         </div>
 
         <div className="card p-8 border-danger">
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
-              <label className="section-label">Admin Email</label>
+              <label className="section-label">Email</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground" />
                 <input
@@ -79,7 +79,7 @@ export default function AdminLoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="field pl-11 focus:shadow-soft focus:border-danger"
-                  placeholder="admin@autofair.in"
+                  placeholder="admin@autofair.demo"
                   required
                   autoComplete="email"
                 />
@@ -87,7 +87,7 @@ export default function AdminLoginPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="section-label">Secure Password</label>
+              <label className="section-label">Password</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground" />
                 <input
@@ -115,7 +115,7 @@ export default function AdminLoginPage() {
               ) : (
                 <>
                   <LogIn className="w-6 h-6 mr-2" />
-                  Secure Login
+                  Sign in
                 </>
               )}
             </button>

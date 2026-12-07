@@ -159,3 +159,19 @@ export function adminDemo(url: string, method: string, params: Record<string, an
   }
   return null;
 }
+
+/** Demo builds only: add a new SOS / report as if a phone just sent it (for showing the live pop-ups). */
+export function addDemoAlert(kind: 'sos' | 'report') {
+  const d = data();
+  const u = d.users[Math.floor(Math.random() * d.users.length)];
+  const at = new Date().toISOString();
+  if (kind === 'sos') {
+    d.sos.unshift({ _id: `s${Date.now()}`, userId: { _id: u._id, name: u.name, phone: u.phone, emergencyContacts: u.emergencyContacts },
+      location: { lat: 19.0544, lng: 72.8406, address: 'Bandra station (W)', accuracy: 10 }, batteryPercent: 34, reason: 'unsafe', status: 'active', priority: 'critical', createdAt: at });
+  } else {
+    d.complaints.unshift({ _id: `c${Date.now()}`, userId: { _id: u._id, name: u.name, phone: u.phone, email: u.email }, autoPlate: 'MH03CD5678', type: 'fare',
+      categories: ['overcharging'], expectedFare: 64, actualFare: 110, difference: 46, verdict: 'likely_overcharged', status: 'pending', priority: 'high',
+      location: { lat: 19.1197, lng: 72.8468, address: 'Andheri station (E)' }, description: 'Meter showed ₹110, official fare is ₹64.', createdAt: at });
+  }
+}
+if (typeof window !== 'undefined') (window as any).__autofairDemo = { addDemoAlert };
