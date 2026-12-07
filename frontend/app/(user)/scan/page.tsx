@@ -1,688 +1,184 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Camera, Upload, Check, Zap, Info, ChevronRight, Video, Clock, Keyboard } from 'lucide-react';
-import { useFareStore } from '@/store';
+// Check the meter. The camera opens straight away and reads the meter live; the passenger can also
+// take a photo, pick one from the gallery, or tap the fare in on a big keypad. Then confirm and see the result.
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Image as ImageIcon, Keyboard, Minus, Plus, Zap, ZapOff, Delete } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { UNSUPPORTED_IMAGE_MESSAGE } from '@/lib/imageUtils';
-import { decodeSevenSegment } from '@/lib/sevenSegment';
+import { useFareStore, usePlan } from '@/store';
+import { GUIDE, readMeterFrame, readMeterPhoto, snapshot } from '@/lib/meterOcr';
 
-// ─────────────────────────────────────────────────────────────
-// CANVAS PRE-PROCESSING PIPELINE
-// ─────────────────────────────────────────────────────────────
-
-/**
-  * Crop the center region of a canvas (where meter digits typically live).
-    * Returns a new offscreen canvas with just that region, scaled up 2×.
-      */
-const extractROI = (source: HTMLCanvasElement): HTMLCanvasElement => {
-  const { width, height } = source;
-
-  // ROI: center 72% width, middle 45% height
-  const roiX = Math.floor(width * 0.14);
-  const roiY = Math.floor(height * 0.28);
-  const roiW = Math.floor(width * 0.72);
-  const roiH = Math.floor(height * 0.45);
-
-  const scale = 2; // upscale for Tesseract accuracy
-  const out = document.createElement('canvas');
-  out.width = roiW * scale;
-  out.height = roiH * scale;
-  const ctx = out.getContext('2d')!;
-  ctx.drawImage(source, roiX, roiY, roiW, roiH, 0, 0, out.width, out.height);
-  return out;
-};
-
-/**
-  * Full pre-processing: ROI crop only (OCR.space works best on raw RGB images)
-    */
-const preprocessFrame = (video: HTMLVideoElement): string => {
-  const raw = document.createElement('canvas');
-  raw.width = video.videoWidth || 640;
-  raw.height = video.videoHeight || 480;
-  raw.getContext('2d')!.drawImage(video, 0, 0);
-
-  const cropped = extractROI(raw);
-  return cropped.toDataURL('image/jpeg', 0.9);
-};
-
-/**
-  * Pre-process an uploaded/captured image dataURL
-    */
-const preprocessImage = (dataUrl: string): Promise<string> => {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const raw = document.createElement('canvas');
-      const scale = Math.min(1, 1600 / img.width);
-      raw.width = img.width * scale;
-      raw.height = img.height * scale;
-      raw.getContext('2d')!.drawImage(img, 0, 0, raw.width, raw.height);
-
-      const cropped = extractROI(raw);
-      resolve(cropped.toDataURL('image/jpeg', 0.9));
-    };
-    img.onerror = () => reject(new Error(UNSUPPORTED_IMAGE_MESSAGE));
-    img.src = dataUrl;
-  });
-};
-
-// ─────────────────────────────────────────────────────────────
-// OCR.SPACE API
-// ─────────────────────────────────────────────────────────────
-
-import { ocrApi } from '@/lib/api';
-import { IS_MOBILE_BUILD } from '@/lib/platform';
-import { extractFareFromText } from '@/lib/meterText';
-import { waitingChargeFor } from '@/lib/fare';
-import { FlowSteps } from '@/components/shared/FlowSteps';
-
-type OCRResult = { extracted: number | null; conf: number; rawText: string; error?: string; engine?: 'sevenseg' | 'ocrspace' | 'tesseract' };
-
-// Offline fallback: Tesseract.js running in the browser (digits only)
-let tesseractWorkerPromise: Promise<any> | null = null;
-const runTesseractFallback = async (imageData: string): Promise<OCRResult> => {
-  try {
-    if (!tesseractWorkerPromise) {
-      tesseractWorkerPromise = (async () => {
-        const { createWorker } = await import('tesseract.js');
-        // The app loads the reader from its own files (copied by scripts/copy-ocr-assets.mjs),
-        // so it works offline; the website loads them from the jsDelivr CDN.
-        const local = `${window.location.origin}/ocr`;
-        const worker = IS_MOBILE_BUILD
-          ? await createWorker('eng', 1, {
-              workerPath: `${local}/worker.min.js`,
-              corePath: `${local}/tesseract-core-simd-lstm.wasm.js`,
-              langPath: local,
-              gzip: false, // the model is bundled unzipped (see the copy script)
-              workerBlobURL: false,
-            })
-          : await createWorker('eng');
-        await worker.setParameters({
-          tessedit_char_whitelist: '0123456789.',
-          tessedit_pageseg_mode: '6' as any,
-        });
-        return worker;
-      })();
-    }
-    const worker = await tesseractWorkerPromise;
-    const { data } = await worker.recognize(imageData);
-    const rawText = data.text || '';
-    const extracted = extractFareFromText(rawText);
-    // Offline OCR is unreliable on real meters: cap confidence so the passenger is asked to confirm the value
-    return { extracted, conf: extracted !== null ? Math.min(55, Math.round(data.confidence || 0)) : 0, rawText, engine: 'tesseract' };
-  } catch (err: any) {
-    tesseractWorkerPromise = null;
-    return { extracted: null, conf: 0, rawText: '', error: err?.message || 'Offline OCR failed.', engine: 'tesseract' };
-  }
-};
-
-// Fast on-device reader for seven-segment meter digits (no network, no rate limit)
-const runSevenSegment = async (imageData: string): Promise<OCRResult | null> => {
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('decode failed'));
-      el.src = imageData;
-    });
-    const canvas = document.createElement('canvas');
-    canvas.width = img.naturalWidth;
-    canvas.height = img.naturalHeight;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) return null;
-    ctx.drawImage(img, 0, 0);
-    const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const gray = new Uint8Array(width * height);
-    for (let i = 0, p = 0; i < gray.length; i++, p += 4) {
-      gray[i] = (data[p] * 299 + data[p + 1] * 587 + data[p + 2] * 114) / 1000;
-    }
-    const t0 = performance.now();
-    const seg = decodeSevenSegment(gray, width, height);
-    console.log('[seven-segment]', seg ? seg.text : 'no confident reading', `${width}x${height}`, `${Math.round(performance.now() - t0)}ms`);
-    if (!seg) return null;
-    const extracted = extractFareFromText(seg.text);
-    if (extracted === null) return null;
-    return { extracted, conf: Math.round(seg.confidence * 100), rawText: seg.text, engine: 'sevenseg' };
-  } catch (err) {
-    console.warn('[seven-segment] error', err);
-    return null;
-  }
-};
-
-// Primary: OCR.space Engine 2 via backend. Falls back to Tesseract.js if the cloud call fails.
-const runOCRSpace = async (imageData: string): Promise<OCRResult> => {
-  // Stage 1: on-device seven-segment decoder. Stage 2: OCR.space. Stage 3: Tesseract.js.
-  const local = await runSevenSegment(imageData);
-  if (local) return local;
-  try {
-    const res = await ocrApi.scanMeter({ image: imageData });
-    if (!res.success || !res.text) {
-      return runTesseractFallback(imageData);
-    }
-
-    const rawText = res.text;
-    const extracted = extractFareFromText(rawText);
-
-    console.log('[OCR.space API] Raw:', rawText, '| Extracted:', extracted);
-
-    // OCR.space does not return a per-reading confidence here, so a valid in-range parse is reported as high
-    const conf = extracted !== null ? 99 : 0;
-
-    return { extracted, conf, rawText, engine: 'ocrspace' };
-  } catch (err: any) {
-    const errorMsg = err?.response?.data?.message || err?.message || 'Unknown API Error';
-    console.warn('[OCR.space unavailable] falling back to offline reader:', errorMsg);
-    const fallback = await runTesseractFallback(imageData);
-    return fallback.error ? { ...fallback, error: `${errorMsg} (offline fallback also failed)` } : fallback;
-  }
-};
-
-// ─────────────────────────────────────────────────────────────
-// MAIN SCAN PAGE COMPONENT
-// ─────────────────────────────────────────────────────────────
+type Step = 'camera' | 'reading' | 'keypad' | 'confirm';
 
 export default function ScanPage() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { setMeterReading, setMeterWaitingMinutes } = useFareStore();
+  const { setMeterReading, setMeterWaitingMinutes, estimatedFare } = useFareStore();
+  const planWaiting = usePlan((s) => s.waiting);
+  const video = useRef<HTMLVideoElement>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const busy = useRef(false);
+  const last = useRef<number | null>(null);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const cameraRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const [step, setStep] = useState<Step>('camera');
+  const [value, setValue] = useState('');
+  const [waiting, setWaiting] = useState(planWaiting);
+  const [note, setNote] = useState('');
+  const [camError, setCamError] = useState(false);
+  const [torch, setTorch] = useState<boolean | null>(null); // null = not available
 
-  const [mode, setMode] = useState<'idle' | 'photo' | 'live' | 'processing' | 'result'>('idle');
-  const [capturedImage, setCapturedImage] = useState<string | null>(null);
-  const [processing, setProcessing] = useState(false);
-  const [ocrResult, setOcrResult] = useState<number | null>(null);
-  const [confidence, setConfidence] = useState<number>(0);
-  const [rawText, setRawText] = useState('');
-  const [isManualConfirmed, setIsManualConfirmed] = useState(false);
-  const [typedOnly, setTypedOnly] = useState(false); // passenger chose to type the reading, no photo
-  const [manualValue, setManualValue] = useState('');
-  const [waitingManual, setWaitingManual] = useState('');
-  const [ocrError, setOcrError] = useState<string | null>(null);
-  const [workerReady, setWorkerReady] = useState(false);
+  const stop = useCallback(() => { stream.current?.getTracks().forEach((tr) => tr.stop()); stream.current = null; }, []);
 
-  // Live Scan State — 3-consecutive-frame validation
-  const [isScanningLive, setIsScanningLive] = useState(false);
-  const ocrActiveRef = useRef(false);
-  const frameResultsRef = useRef<number[]>([]); // rolling window of last N readings
-  const REQUIRED_CONSECUTIVE_FRAMES = 3;
-  const FRAME_TOLERANCE = 2; // ±₹2 agreement
+  const found = useCallback((v: number, how: string) => {
+    stop();
+    setValue(String(v));
+    setNote(how);
+    setStep('confirm');
+    navigator.vibrate?.(60);
+  }, [stop]);
 
-  const [liveProgress, setLiveProgress] = useState(0);
-  const [torchSupported, setTorchSupported] = useState(false);
-  const [torchOn, setTorchOn] = useState(false);
+  // Open the camera
+  useEffect(() => {
+    if (step !== 'camera') return;
+    let off = false;
+    navigator.mediaDevices?.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } })
+      .then((s) => {
+        if (off) return s.getTracks().forEach((tr) => tr.stop());
+        stream.current = s;
+        const caps = (s.getVideoTracks()[0]?.getCapabilities?.() ?? {}) as { torch?: boolean };
+        setTorch(caps.torch ? false : null);
+        if (video.current) { video.current.srcObject = s; video.current.play().catch(() => {}); }
+      })
+      .catch(() => setCamError(true));
+    return () => { off = true; stop(); };
+  }, [step, stop]);
 
-  // Camera flash (torch) for low-light scanning, where the browser/device supports it
-  const toggleTorch = async () => {
-    const track = streamRef.current?.getVideoTracks()[0];
-    if (!track) return;
-    const next = !torchOn;
-    try {
-      await track.applyConstraints({ advanced: [{ torch: next } as MediaTrackConstraintSet] });
-      setTorchOn(next);
-    } catch {
-      setTorchSupported(false);
-    }
+  // Live reading: accept when two readings in a row agree (within ₹1)
+  useEffect(() => {
+    if (step !== 'camera') return;
+    const id = window.setInterval(async () => {
+      if (busy.current || !video.current) return;
+      busy.current = true;
+      const r = await readMeterFrame(video.current).catch(() => null);
+      busy.current = false;
+      if (!r) { last.current = null; return; }
+      if (last.current != null && Math.abs(last.current - r.value) <= 1) found(r.value, t('scan2.readLive'));
+      last.current = r.value;
+    }, 450);
+    return () => window.clearInterval(id);
+  }, [step, found, t]);
+
+  const readPhoto = async (src: string) => {
+    stop();
+    setStep('reading');
+    const r = await readMeterPhoto(src).catch(() => null);
+    if (r) found(r.value, t('scan2.readPhoto'));
+    else { setNote(t('scan2.notRead')); setValue(''); setStep('keypad'); }
   };
 
-  // Live scanning: read frames on-device and latch only when 3 consecutive readings agree within ₹2
-  useEffect(() => {
-    if (mode !== 'live' || !isScanningLive) return;
-    let cancelled = false;
-    const tick = async () => {
-      if (cancelled || ocrActiveRef.current || !cameraRef.current || cameraRef.current.videoWidth === 0) return;
-      ocrActiveRef.current = true;
-      try {
-        const frame = preprocessFrame(cameraRef.current);
-        const res = await runSevenSegment(frame);
-        if (cancelled) return;
-        if (res && res.extracted !== null) {
-          const window = [...frameResultsRef.current, res.extracted].slice(-REQUIRED_CONSECUTIVE_FRAMES);
-          frameResultsRef.current = window;
-          setLiveProgress(window.length);
-          if (window.length === REQUIRED_CONSECUTIVE_FRAMES && Math.max(...window) - Math.min(...window) <= FRAME_TOLERANCE) {
-            setOcrResult(res.extracted);
-            setConfidence(res.conf);
-            setRawText(res.rawText);
-            setMeterReading(res.extracted);
-            setCapturedImage(frame);
-            setIsScanningLive(false);
-            stopCamera();
-            setMode('result');
-          }
-        } else {
-          frameResultsRef.current = [];
-          setLiveProgress(0);
-        }
-      } finally {
-        ocrActiveRef.current = false;
-      }
-    };
-    const id = window.setInterval(tick, 500);
-    return () => {
-      cancelled = true;
-      window.clearInterval(id);
-    };
-  }, [mode, isScanningLive]);
+  const shutter = () => video.current && readPhoto(snapshot(video.current));
 
-  useEffect(() => {
-    // Cloud API is always ready
-    setWorkerReady(true);
-  }, []);
-
-  // ── Mode 1: Image Upload ──────────────────────────────────
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const onFile = (f?: File) => {
+    if (!f) return;
     const reader = new FileReader();
-    reader.onload = async (ev) => {
-      const rawDataUrl = ev.target?.result as string;
-      setCapturedImage(rawDataUrl);
-      setMode('result');
-      setProcessing(true);
-      setOcrError(null);
-      setRawText('');
-
-      let processed: string;
-      try {
-        processed = await preprocessImage(rawDataUrl);
-      } catch (err: any) {
-        // Stay on the result screen so the message is visible and the fare can be typed manually
-        setOcrError(err?.message || UNSUPPORTED_IMAGE_MESSAGE);
-        setMode('result');
-        setProcessing(false);
-        return;
-      }
-      const res = await runOCRSpace(processed);
-      
-      if (res.error) {
-        setOcrError(res.error);
-        setMode('idle'); 
-      } else {
-        setOcrResult(res.extracted);
-        setConfidence(res.conf);
-        setRawText(res.rawText);
-        if (res.extracted !== null) setMeterReading(res.extracted);
-        else setOcrError('Could not detect fare — try the manual input below or retake.');
-        setMode('result');
-      }
-      setProcessing(false);
-    };
-    reader.onerror = () => {
-      setOcrError('Failed to read file.');
-      setMode('idle');
-    };
-    reader.readAsDataURL(file);
+    reader.onload = () => readPhoto(reader.result as string);
+    reader.readAsDataURL(f);
   };
 
-  // ── Mode 2 & 3: Camera Setup ──────────────────────────────
-  const startCamera = async (isLive: boolean) => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
-      });
-      streamRef.current = stream;
-      const caps = (stream.getVideoTracks()[0]?.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { torch?: boolean };
-      setTorchSupported(!!caps.torch);
-      setTorchOn(false);
-      setLiveProgress(0);
-      setMode(isLive ? 'live' : 'photo');
-      if (isLive) {
-        setIsScanningLive(true);
-        frameResultsRef.current = [];
-      }
-    } catch {
-      alert(t('common.error') + ': Camera permission denied');
-    }
+  const toggleTorch = async () => {
+    const track = stream.current?.getVideoTracks()[0];
+    if (!track || torch === null) return;
+    await track.applyConstraints({ advanced: [{ torch: !torch } as MediaTrackConstraintSet] }).then(() => setTorch(!torch)).catch(() => setTorch(null));
   };
 
-  // Attach stream to video element once it renders
-  useEffect(() => {
-    let timeoutId: NodeJS.Timeout;
-    const attachStream = () => {
-      if ((mode === 'photo' || mode === 'live') && cameraRef.current && streamRef.current) {
-        cameraRef.current.srcObject = streamRef.current;
-        cameraRef.current.play().catch((e) => console.error('Video play failed:', e));
-      } else if (mode === 'photo' || mode === 'live') {
-        timeoutId = setTimeout(attachStream, 100);
-      }
-    };
-    attachStream();
-    return () => clearTimeout(timeoutId);
-  }, [mode]);
+  const press = (k: string) => setValue((v) => (k === 'del' ? v.slice(0, -1) : (v + k).replace(/^0+(?=\d)/, '').slice(0, 5)));
+  const bump = (d: number) => setValue((v) => String(Math.max(0, Math.round((Number(v) || 0) + d))));
 
-  const stopCamera = useCallback(() => {
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    streamRef.current = null;
-    setTorchOn(false);
-  }, []);
-
-  // ── Mode 2: Photo Capture ─────────────────────────────────
-  const capturePhoto = async () => {
-    if (!cameraRef.current) return;
-    const rawDataUrl = preprocessFrame(cameraRef.current);
-    stopCamera();
-    setCapturedImage(rawDataUrl);
-    setMode('result');
-    setProcessing(true);
-    setOcrError(null);
-    setRawText('');
-
-    const res = await runOCRSpace(rawDataUrl);
-    setOcrResult(res.extracted);
-    setConfidence(res.conf);
-    setRawText(res.rawText);
-    if (res.extracted !== null) setMeterReading(res.extracted);
-    else setOcrError('Could not detect fare — try the manual input below or retake.');
-    setProcessing(false);
-  };
-
-  // ── Post-OCR ───────────────────────────────────────────────
-  const handleManualConfirm = () => {
-    const val = parseFloat(manualValue);
-    if (!val || val < 0) return;
-    setMeterReading(val);
-    setOcrResult(val);
-    setConfidence(99);
-    setIsManualConfirmed(true);
-    setOcrError(null);
-  };
-
-  const finalReading = isManualConfirmed ? parseFloat(manualValue) : ocrResult;
-  const isLowConfidence = confidence < 60 || finalReading === null;
-
-  const chooseOtherWay = (way: 'live' | 'upload' | 'type') => {
-    if (way === 'live') startCamera(true);
-    else if (way === 'upload') fileInputRef.current?.click();
-    else {
-      setTypedOnly(true);
-      setOcrResult(null);
-      setConfidence(0);
-      setMode('result');
-    }
-  };
-
-  const resetAll = () => {
-    setMode('idle');
-    setTypedOnly(false);
-    setOcrError(null);
-    setIsManualConfirmed(false);
-    setManualValue('');
-    setWaitingManual('');
-    setMeterWaitingMinutes(null);
-    setOcrResult(null);
-    setRawText('');
-    setConfidence(0);
+  const finish = () => {
+    const v = Number(value);
+    if (!v) return;
+    setMeterReading(v);
+    setMeterWaitingMinutes(waiting);
+    router.push('/fare/verify');
   };
 
   return (
-    <div className="space-y-5 max-w-xl mx-auto animate-in fade-in slide-in-from-bottom-2 duration-300">
+    <div className="space-y-5">
       <div>
-        <FlowSteps step={2} />
-        <h1 className="text-[28px] font-normal leading-tight mb-1 mt-4">{t('scan.title')}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t('scan.subtitle')}
-        </p>
+        <h1 className="text-[30px] leading-tight">{t('scan2.title')}</h1>
+        <p className="text-muted-foreground">{step === 'camera' ? t('scan2.pointHint') : note}</p>
       </div>
 
-      <AnimatePresence mode="wait">
-        {/* ─── IDLE MODE ─────────────────────────────────── */}
-        {mode === 'idle' && (
-          <motion.div key="idle" className="space-y-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            {/* Main way: a photo of the meter */}
-            <button onClick={() => startCamera(false)} className="card-dark w-full p-5 flex items-center gap-4 text-left active:scale-[0.98] transition-transform">
-              <span className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center shrink-0">
-                <Camera className="w-6 h-6" aria-hidden="true" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-lg font-semibold text-primary">{t('scan.takePhoto')}</span>
-                <span className="block text-xs text-white/60">{t('scan.photoHint')}</span>
-              </span>
-              <ChevronRight className="w-5 h-5 ml-auto text-white/50 shrink-0" aria-hidden="true" />
-            </button>
+      {(step === 'camera' || step === 'reading') && (
+        <>
+          <div className="relative aspect-[3/4] rounded-3xl overflow-hidden bg-black">
+            {camError ? (
+              <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-white/80">{t('scan2.noCamera')}</p>
+            ) : <video ref={video} playsInline muted className="absolute inset-0 w-full h-full object-cover" />}
+            {/* Guide box: the reader looks here first */}
+            <div className="absolute border-[3px] border-primary rounded-2xl shadow-[0_0_0_999px_rgba(0,0,0,0.45)]"
+              style={{ left: `${GUIDE.x * 100}%`, top: `${GUIDE.y * 100}%`, width: `${GUIDE.w * 100}%`, height: `${GUIDE.h * 100}%` }} />
+            <p className="absolute bottom-4 inset-x-0 text-center text-white text-sm font-medium">
+              {step === 'reading' ? t('scan2.reading') : t('scan2.liveHint')}
+            </p>
+            {torch !== null && (
+              <button onClick={toggleTorch} className="absolute top-3 right-3 w-11 h-11 rounded-full bg-black/60 text-white flex items-center justify-center" aria-label={t('scan2.torch')}>
+                {torch ? <ZapOff className="w-5 h-5" /> : <Zap className="w-5 h-5" />}
+              </button>
+            )}
+          </div>
 
-            {/* Other ways */}
-            <div className="card divide-y divide-line px-2">
-              {([
-                { way: 'live', icon: Video, label: t('scan.liveVideo') },
-                { way: 'upload', icon: Upload, label: t('scan.uploadImage') },
-                { way: 'type', icon: Keyboard, label: t('scan.typeReading') },
-              ] as const).map((option) => (
-                <button key={option.way} onClick={() => chooseOtherWay(option.way)} className="w-full flex items-center gap-3 px-3 min-h-14 text-left">
-                  <span className="w-9 h-9 rounded-full bg-surface-2 flex items-center justify-center shrink-0">
-                    <option.icon className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <span className="text-sm font-medium">{option.label}</span>
-                  <ChevronRight className="w-4 h-4 ml-auto text-muted-foreground" aria-hidden="true" />
+          <div className="grid grid-cols-3 items-center">
+            <button onClick={() => file.current?.click()} className="justify-self-start w-14 h-14 rounded-full bg-white shadow-[var(--shadow-soft)] flex items-center justify-center" aria-label={t('scan2.gallery')}>
+              <ImageIcon className="w-6 h-6" />
+            </button>
+            <button onClick={shutter} disabled={step === 'reading' || camError} className="justify-self-center w-20 h-20 rounded-full border-[5px] border-black bg-primary active:scale-95 transition-transform disabled:opacity-50" aria-label={t('scan2.takePhoto')} />
+            <button onClick={() => { stop(); setNote(t('scan2.typeHint')); setStep('keypad'); }} className="justify-self-end w-14 h-14 rounded-full bg-white shadow-[var(--shadow-soft)] flex items-center justify-center" aria-label={t('scan2.type')}>
+              <Keyboard className="w-6 h-6" />
+            </button>
+          </div>
+          <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
+        </>
+      )}
+
+      {(step === 'keypad' || step === 'confirm') && (
+        <>
+          <div className="rounded-3xl bg-black text-white p-5">
+            <p className="text-sm text-white/60">{t('scan2.meterShows')}</p>
+            <div className="flex items-center justify-between gap-3 mt-1">
+              {step === 'confirm' && <button onClick={() => bump(-1)} className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center shrink-0" aria-label="−1"><Minus className="w-5 h-5" /></button>}
+              <p className="wide tabular text-[56px] leading-none font-bold text-primary flex-1 text-center">₹{value || '0'}</p>
+              {step === 'confirm' && <button onClick={() => bump(1)} className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center shrink-0" aria-label="+1"><Plus className="w-5 h-5" /></button>}
+            </div>
+            {estimatedFare ? <p className="text-sm text-white/60 text-center mt-2">{t('scan2.fairWas', { fare: estimatedFare })}</p> : null}
+          </div>
+
+          {step === 'keypad' && (
+            <div className="grid grid-cols-3 gap-2">
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'].map((k) => (
+                <button key={k} onClick={() => press(k)} className="h-16 rounded-2xl bg-white text-2xl font-semibold wide active:bg-surface-2 flex items-center justify-center" aria-label={k === 'del' ? t('scan2.delete') : k}>
+                  {k === 'del' ? <Delete className="w-6 h-6" /> : k}
                 </button>
               ))}
             </div>
+          )}
 
-            <p className="text-xs text-muted-foreground flex gap-2">
-              <Zap className="w-4 h-4 shrink-0" aria-hidden="true" />
-              {t('scan.readerNote')}
-            </p>
-
-            <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileUpload} />
-          </motion.div>
-        )}
-
-        {/* ─── CAMERA MODES ──────────────────────────────── */}
-        {mode === 'photo' && (
-          <motion.div key="camera" className="card p-0 overflow-hidden bg-ink" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            {/* The whole camera frame at its own shape, so the green box marks exactly the area that is read */}
-            {/* Capped at 55% of the screen height so the buttons stay in view; the box hugs the video */}
-            <div className="relative overflow-hidden w-fit mx-auto">
-              <video ref={cameraRef} autoPlay playsInline muted className="block w-auto h-auto max-w-full max-h-[55vh]" />
-
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div
-                  className="border-4 border-success rounded-md"
-                  style={{ width: '72%', height: '45%', boxShadow: '0 0 0 4000px rgba(0,0,0,0.55)' }}
-                >
-                  <div className="absolute top-2 left-2 text-success font-mono font-semibold text-xs bg-black/70 px-2 py-0.5 rounded">
-                    Aim at the meter
-                  </div>
-                </div>
-              </div>
+          <div className="rounded-2xl bg-white p-4">
+            <div className="flex justify-between text-sm font-semibold mb-2">
+              <label htmlFor="wait">{t('home.waiting')}</label><span className="tabular">{waiting} min</span>
             </div>
+            <input id="wait" type="range" min={0} max={30} value={waiting} className="slider"
+              style={{ ['--fill' as any]: `${(waiting / 30) * 100}%` }} onChange={(e) => setWaiting(Number(e.target.value))} />
+          </div>
 
-            {/* Buttons sit below the picture so they never cover the meter */}
-            <div className="flex gap-3 p-3 bg-surface">
-              <button onClick={() => { stopCamera(); setMode('idle'); }} className="btn-ghost flex-1">
-                {t('common.cancel')}
-              </button>
-              {torchSupported && (
-                <button onClick={toggleTorch} className="btn-ghost px-3" aria-pressed={torchOn}>
-                  🔦 {torchOn ? 'Flash on' : 'Flash'}
-                </button>
-              )}
-              <button onClick={capturePhoto} className="btn-dark flex-1">
-                {t('scan.takePhoto')}
-              </button>
-            </div>
-          </motion.div>
-        )}
-
-        {/* ─── LIVE SCAN MODE ──────────────────────────────── */}
-        {mode === 'live' && (
-          <motion.div key="live" className="space-y-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <div className="relative w-full max-w-md mx-auto card overflow-hidden bg-ink aspect-[3/4] md:aspect-video flex items-center justify-center">
-              <video ref={cameraRef} autoPlay playsInline className="w-full h-full object-cover" />
-              <div className="absolute top-2 left-2 text-success font-mono font-semibold text-xs bg-black/70 px-2 py-0.5 rounded">
-                Reading… {liveProgress}/{REQUIRED_CONSECUTIVE_FRAMES} matching frames
-              </div>
-              {torchSupported && (
-                <button onClick={toggleTorch} className="absolute top-2 right-2 bg-surface rounded-full px-3 py-1.5 text-xs font-semibold" aria-pressed={torchOn}>
-                  🔦 {torchOn ? 'Flash on' : 'Flash'}
-                </button>
-              )}
-              <div className="absolute inset-0 pointer-events-none">
-                <div className="absolute top-[28%] left-[14%] w-[72%] h-[45%] border-4 border-dashed border-primary/80 rounded-xl" />
-              </div>
-            </div>
-            <div className="flex gap-4">
-              <button onClick={resetAll} className="btn-ghost flex-1">
-                {t('common.cancel')}
-              </button>
-              <button 
-                onClick={async () => {
-                  if (!cameraRef.current) return;
-                  setOcrError(null);
-                  setRawText('');
-                  setMode('processing');
-                  try {
-                    const processedDataUrl = preprocessFrame(cameraRef.current);
-                    const res = await runOCRSpace(processedDataUrl);
-                    if (res.error) {
-                      setOcrError(res.error);
-                      setMode('live');
-                    } else {
-                      setOcrResult(res.extracted);
-                      setConfidence(res.conf);
-                      setRawText(res.rawText);
-                      if (res.extracted !== null) setMeterReading(res.extracted);
-                      setCapturedImage(processedDataUrl);
-                      stopCamera();
-                      setMode('result');
-                    }
-                  } catch (err) {
-                    setOcrError('Failed to capture frame');
-                    setMode('live');
-                  }
-                }}
-                className="btn-dark flex-[2]"
-              >
-                <Camera className="w-5 h-5" /> {t('scan.title')}
-              </button>
-            </div>
-          </motion.div>
-        )}
-
-        {/* ─── RESULT MODE ───────────────────────────────── */}
-        {mode === 'result' && (
-          <motion.div key="result" className="space-y-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            {processing ? (
-              <div className="card p-12 flex flex-col items-center text-center">
-                <Zap className="w-12 h-12 text-primary animate-pulse mb-4" />
-                <h2 className="text-2xl font-normal">{t('scan.scanning')}</h2>
-                <p className="text-sm text-muted-foreground">Reading the digits…</p>
-                <div className="mt-4 w-full bg-surface-2 rounded-full h-2 overflow-hidden">
-                  <div className="bg-primary h-2 rounded-full animate-pulse w-3/4" />
-                </div>
-              </div>
-            ) : (
-              <div className="card p-5 sm:p-6">
-                {!typedOnly && (<>
-                <div className="flex justify-between items-center mb-4">
-                  <span className="section-label mb-0">{t('scan.detectedValue')}</span>
-                  <span className={`pill ${confidence >= 60 ? 'pill-green' : 'pill-red'}`}>
-                    {t('scan.confidence')}: {Math.round(confidence)}%
-                  </span>
-                </div>
-
-                <div className="bg-ink rounded-2xl p-6 flex justify-center mb-5 relative overflow-hidden">
-                  <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[length:100%_4px] pointer-events-none" />
-                  <span
-                    className="font-mono text-5xl md:text-7xl font-semibold text-primary z-10"
-                    style={{ fontFamily: 'JetBrains Mono, monospace' }}
-                  >
-                    {finalReading !== null ? finalReading.toFixed(2) : '---.-'}
-                  </span>
-                </div>
-
-                {rawText && (
-                  <div className="rounded-xl bg-surface-2 p-2 mb-4 font-mono text-xs text-muted-foreground overflow-x-auto">
-                    Read: {rawText.trim() || '(empty)'}
-                  </div>
-                )}
-                </>)}
-
-                {ocrError && (
-                  <div className="rounded-2xl bg-danger/10 p-3 mb-4">
-                    <p className="text-danger text-sm">{ocrError}</p>
-                  </div>
-                )}
-
-                {(isLowConfidence && !isManualConfirmed) && (
-                  <div className="rounded-2xl bg-primary/35 p-4 mb-4">
-                    <p className="font-medium mb-2 flex items-center gap-2">
-                      <Info className="w-5 h-5" /> {typedOnly ? t('scan.typeReading') : t('scan.confirmManually')}
-                    </p>
-                    <div className="flex gap-2">
-                      <input
-                        type="number"
-                        value={manualValue}
-                        onChange={(e) => setManualValue(e.target.value)}
-                        placeholder="Enter meter fare (₹)"
-                        inputMode="decimal"
-                        autoFocus={typedOnly}
-                        className="field bg-surface"
-                      />
-                      <button onClick={handleManualConfirm} className="btn-dark w-20 shrink-0" aria-label={t('common.confirm')}>
-                        <Check className="w-5 h-5" />
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {typedOnly && isManualConfirmed && finalReading !== null && (
-                  <button onClick={() => setIsManualConfirmed(false)} className="w-full flex items-baseline justify-between mb-4 px-1 text-left" aria-label={t('common.edit')}>
-                    <span className="section-label mb-0">{t('verification.actualFare')}</span>
-                    <span className="text-3xl font-semibold">₹{finalReading.toFixed(2)}</span>
-                  </button>
-                )}
-
-                <div className="rounded-2xl bg-surface-2 p-4 mb-4">
-                  <p className="font-medium mb-2 flex items-center gap-2">
-                    <Clock className="w-4 h-4" /> Waiting time during the ride
-                  </p>
-                  <div className="flex gap-2 items-center">
-                    <input
-                      type="number"
-                      value={waitingManual}
-                      onChange={(e) => {
-                        setWaitingManual(e.target.value);
-                        const minutes = parseFloat(e.target.value);
-                        setMeterWaitingMinutes(Number.isFinite(minutes) && minutes >= 0 ? minutes : null);
-                      }}
-                      placeholder="Minutes waited (0)"
-                      min="0"
-                      max="120"
-                      className="field bg-surface flex-1"
-                    />
-                    <span className="text-sm text-muted-foreground">min</span>
-                  </div>
-                  {waitingManual && parseFloat(waitingManual) > 0 && (
-                    <p className="text-xs text-success mt-1">
-                      ₹{waitingChargeFor(parseFloat(waitingManual))} waiting charge will be added to the expected fare
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex gap-3 pt-2">
-                  <button onClick={resetAll} className="btn-ghost flex-1">
-                    {typedOnly ? t('common.back') : t('scan.retake')}
-                  </button>
-                  {finalReading !== null && (
-                    <button
-                      onClick={() => router.push('/fare/verify')}
-                      className="btn-dark flex-1"
-                    >
-                      {t('flow.result')} <ChevronRight className="w-5 h-5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+          <div className="grid grid-cols-[auto_1fr] gap-3">
+            <button onClick={() => { setValue(''); setStep('camera'); }} className="btn-ghost h-14 px-5">{t('scan2.scanAgain')}</button>
+            <button onClick={finish} disabled={!Number(value)} className="btn-dark h-14 text-lg">{t('scan2.seeResult')}</button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

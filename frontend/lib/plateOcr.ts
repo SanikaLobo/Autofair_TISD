@@ -1,11 +1,13 @@
-// Reads a number plate from a photo, offline (same Tesseract files as the meter scanner).
+// Reads a number plate from a photo: Google ML Kit on the phone (offline, much better on plates),
+// Tesseract in the page as the fallback.
+import { CapacitorPluginMlKitTextRecognition as MlKit } from '@pantrist/capacitor-plugin-ml-kit-text-recognition';
 import { IS_MOBILE_BUILD } from './platform';
 import { plateFromText } from './plate';
+import { isNative } from './native';
 
 let worker: Promise<any> | null = null;
 
-/** Returns the plate in the photo (a data URL), or null. */
-export async function readPlate(image: string): Promise<string | null> {
+const tesseract = async (image: string) => {
   if (!worker) {
     worker = (async () => {
       const { createWorker } = await import('tesseract.js');
@@ -17,11 +19,18 @@ export async function readPlate(image: string): Promise<string | null> {
       return w;
     })();
   }
-  try {
-    const { data } = await (await worker).recognize(image);
-    return plateFromText(data.text || '');
-  } catch {
-    worker = null;
-    return null;
+  try { return plateFromText((await (await worker).recognize(image)).data.text || ''); }
+  catch { worker = null; return null; }
+};
+
+/** Returns the plate in the photo (a data URL), or null. */
+export async function readPlate(image: string): Promise<string | null> {
+  if (isNative()) {
+    try {
+      const { text } = await MlKit.detectText({ base64Image: image.split(',')[1] });
+      const plate = plateFromText(text);
+      if (plate) return plate;
+    } catch {}
   }
+  return tesseract(image);
 }
