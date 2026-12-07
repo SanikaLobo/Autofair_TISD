@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { FileText, Filter, Search, ChevronDown, AlertTriangle, X } from '@/components/icons';
+import { complaintPdf } from '@/lib/reports';
 import { adminApi } from '@/lib/api';
 import { LoadingGrid, StatusBadge, PriorityBadge, EmptyState } from '@/components/shared/States';
 import { useToast } from '@/components/shared/Toast';
@@ -242,6 +243,11 @@ export default function AdminComplaintsPage() {
                 <p className="text-sm font-medium leading-relaxed italic">"{selectedComplaint.description || 'No description provided.'}"</p>
                 {selectedComplaint.descriptionEn && <p className="text-sm leading-relaxed mt-2"><span className="section-label">English</span> {selectedComplaint.descriptionEn}</p>}
               </div>
+
+              <button onClick={async () => { try { const d = await complaintPdf(selectedComplaint); toast.success('Signed PDF downloaded', d.docId); } catch (e: any) { toast.error('Could not make the PDF', e?.message); } }}
+                className="w-full h-12 rounded-xl bg-black text-white font-semibold flex items-center justify-center gap-2">
+                <FileText className="w-5 h-5" /> Signed PDF for police
+              </button>
 
               {/* Photos the passenger attached */}
               {[selectedComplaint.meterImage, ...(selectedComplaint.images || [])].filter(Boolean).length > 0 && (

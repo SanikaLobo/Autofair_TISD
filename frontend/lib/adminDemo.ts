@@ -69,6 +69,7 @@ const ok = (d: unknown) => Promise.resolve({ data: { success: true, data: d } })
 
 /** Answers a command center request from the sample data, or null if it isn't one. */
 export function adminDemo(url: string, method: string, params: Record<string, any> = {}, body: Doc = {}): Promise<any> | null {
+  if (url.includes('/verify/')) return demoVerify(url, method, body);
   if (!url.includes('/admin/')) return null;
   const d = data();
   const sosStatus = /\/admin\/sos\/([^/]+)\/status/.exec(url);
@@ -175,3 +176,31 @@ export function addDemoAlert(kind: 'sos' | 'report') {
   }
 }
 if (typeof window !== 'undefined') (window as any).__autofairDemo = { addDemoAlert };
+
+// ── Offline signing for demo builds with no laptop server: an ECDSA key made in this browser.
+// Real signing (Ed25519, key kept on the RTO server) happens in backend/routes/verify.js.
+const canon = (v: any): string => Array.isArray(v) ? `[${v.map(canon).join(',')}]`
+  : v && typeof v === 'object' ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(',')}}` : JSON.stringify(v ?? null);
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+let demoKey: Promise<CryptoKeyPair> | null = null;
+const issued = new Map<string, Doc>();
+
+async function demoVerify(url: string, method: string, body: Doc) {
+  if (method === 'POST' && url.endsWith('/verify/sign')) {
+    demoKey ||= crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']) as Promise<CryptoKeyPair>;
+    const k = await demoKey;
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canon(body.content)));
+    const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, k.privateKey, hash);
+    const pub = await crypto.subtle.exportKey('spki', k.publicKey);
+    const fp = hex(await crypto.subtle.digest('SHA-256', pub)).slice(0, 16).toUpperCase().match(/.{4}/g)!.join('-');
+    const docId = `AF-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${hex(crypto.getRandomValues(new Uint8Array(3)).buffer).toUpperCase()}`;
+    const d = { docId, sha256: hex(hash), signature: btoa(String.fromCharCode(...new Uint8Array(sig))), keyFingerprint: fp, signedAt: new Date().toISOString(), algorithm: 'ECDSA P-256', offline: true,
+      title: body.title, kind: body.kind, rows: body.content?.rows?.length || 0, valid: true };
+    issued.set(docId, d);
+    return { data: { success: true, data: d } };
+  }
+  const id = decodeURIComponent(url.split('/verify/')[1] || '').toUpperCase();
+  const d = issued.get(id);
+  if (!d) return Promise.reject(Object.assign(new Error('not found'), { response: { status: 404, data: { success: false, valid: false } } }));
+  return { data: { success: true, data: d } };
+}

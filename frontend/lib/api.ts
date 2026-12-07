@@ -192,7 +192,7 @@ export const adminApi = {
     api.get('/admin/offenders', { params: { format: 'csv' }, responseType: 'blob' }).then(r => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(r.data);
-      a.download = `repeat-offenders-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `repeat-offenders_${new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Kolkata' }).slice(0, 16).replace(' ', '_').replace(':', '')}.csv`;
       a.click();
       URL.revokeObjectURL(a.href);
     }),

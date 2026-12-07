@@ -18,6 +18,7 @@ const geoRoutes = require('./routes/geo');
 const plateRoutes = require('./routes/plates');
 const tripRoutes = require('./routes/trips');
 const insightRoutes = require('./routes/insights');
+const verifyRoutes = require('./routes/verify');
 
 // Origins allowed to call the API with credentials:
 // the web app, the Capacitor WebView (Android uses https://localhost, iOS capacitor://localhost),
@@ -72,6 +73,7 @@ const createApp = () => {
     });
   });
 
+  app.use('/api/verify', verifyRoutes);
   app.use('/api/auth', authRoutes);
   app.use('/api/users', userRoutes);
   app.use('/api/complaints', complaintRoutes);
