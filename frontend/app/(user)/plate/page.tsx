@@ -5,7 +5,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
-import { Camera, Search, Star, ShieldCheck, ShieldAlert, Sparkles, CircleHelp } from 'lucide-react';
+import { Camera, Search, Star, ShieldCheck, ShieldAlert, Sparkles, CircleHelp } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { plateApi, PlateProfile } from '@/lib/api';
 import { isPlate, normalizePlate, prettyPlate } from '@/lib/plate';
@@ -14,7 +14,7 @@ import { useFareStore } from '@/store';
 import { startRide } from '@/lib/ride';
 import { useToast } from '@/components/shared/Toast';
 import { QuickReport } from '@/components/home/QuickReport';
-import { Ban } from 'lucide-react';
+import { Ban } from '@/components/icons';
 
 const BADGE = {
   good: { cls: 'bg-success text-white', Icon: ShieldCheck },

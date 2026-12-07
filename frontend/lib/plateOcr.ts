@@ -2,10 +2,10 @@
 // Tesseract in the browser as the fallback.
 import { AutoFairNative } from './autofairNative';
 import { IS_MOBILE_BUILD } from './platform';
-import { plateFromText } from './plate';
+import { plateFromLines, plateFromText } from './plate';
 import { isNative } from './native';
 
-export const PLATE_GUIDE = { x: 0.1, y: 0.36, w: 0.8, h: 0.24 };
+export const PLATE_GUIDE = { x: 0.1, y: 0.3, w: 0.8, h: 0.34 };
 
 let worker: Promise<any> | null = null;
 const tesseract = async (image: string | HTMLCanvasElement) => {
@@ -24,14 +24,23 @@ const tesseract = async (image: string | HTMLCanvasElement) => {
   catch { worker = null; return null; }
 };
 
-const native = async (jpegDataUrl: string) => {
-  try { return plateFromText((await AutoFairNative.readText({ image: jpegDataUrl.split(',')[1] })).text); }
-  catch { return null; }
+const native = async (jpegDataUrl: string, rotation = 0) => {
+  try {
+    const r = await AutoFairNative.readText({ image: jpegDataUrl.split(',')[1], rotation });
+    return plateFromLines(r.lines?.length ? r.lines : r.text.split('\n'));
+  } catch { return null; }
 };
 
 /** A photo (data URL) → the plate, or null. */
 export async function readPlate(image: string): Promise<string | null> {
-  return (isNative() && (await native(image))) || tesseract(image);
+  if (isNative()) {
+    for (const rot of [0, 90, 270]) {
+      const p = await native(image, rot);
+      if (p) return p;
+    }
+    return null;
+  }
+  return tesseract(image);
 }
 
 let frameNo = 0;
@@ -43,6 +52,10 @@ export async function readPlateFrame(video: HTMLVideoElement): Promise<string | 
   const sw = w * PLATE_GUIDE.w, sh = h * PLATE_GUIDE.h, scale = Math.min(1.5, 1000 / sw);
   c.width = Math.round(sw * scale); c.height = Math.round(sh * scale);
   c.getContext('2d')!.drawImage(video, w * PLATE_GUIDE.x, h * PLATE_GUIDE.y, sw, sh, 0, 0, c.width, c.height);
-  if (isNative()) return native(c.toDataURL('image/jpeg', 0.85));
-  return ++frameNo % 4 === 0 ? tesseract(c) : null; // the browser fallback is slow: try every 4th frame
+  // Phone: straight first; every few frames also try it turned sideways
+  if (isNative()) {
+    const rot = [0, 0, 90, 0, 0, 270][frameNo++ % 6];
+    return native(c.toDataURL('image/jpeg', 0.85), rot);
+  }
+  return frameNo++ % 4 === 0 ? tesseract(c) : null; // the browser fallback is slow: try every 4th frame
 }

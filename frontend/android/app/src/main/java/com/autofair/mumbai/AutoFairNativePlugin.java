@@ -104,7 +104,8 @@ public class AutoFairNativePlugin extends Plugin {
             Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
             if (bmp == null) { call.reject("Not an image"); return; }
             if (recognizer == null) recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
-            recognizer.process(InputImage.fromBitmap(bmp, 0))
+            int rotation = call.getInt("rotation", 0); // 0, 90, 180 or 270: plates and meters held sideways
+            recognizer.process(InputImage.fromBitmap(bmp, rotation))
                 .addOnSuccessListener((Text result) -> {
                     JSArray lines = new JSArray();
                     for (Text.TextBlock block : result.getTextBlocks()) {

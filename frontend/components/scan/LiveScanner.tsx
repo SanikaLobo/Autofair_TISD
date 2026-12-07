@@ -4,7 +4,8 @@
 // and it reads by itself (two matching reads in a row, usually under a second). If nothing is read
 // after a few seconds it offers to type it instead, in the app's language.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Image as ImageIcon, Keyboard, X, Zap, ZapOff } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Image as ImageIcon, Keyboard, X, Zap, ZapOff } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { GUIDE, readMeterFrame, readMeterPhoto } from '@/lib/meterOcr';
 import { PLATE_GUIDE, readPlate, readPlateFrame } from '@/lib/plateOcr';
@@ -147,10 +148,12 @@ export function LiveScanner({ kind, onFound, onType, onClose, className = '' }: 
 
 /** Full-screen plate scanner, opened from a button. */
 export function PlateScannerOverlay({ open, onFound, onClose }: { open: boolean; onFound: (plate: string) => void; onClose: () => void }) {
-  if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-[260]">
+  if (!open || typeof document === 'undefined') return null;
+  // Drawn on <body>, so no page layout or animation can trap or hide it
+  return createPortal(
+    <div className="fixed inset-0 z-[260] bg-black">
       <LiveScanner kind="plate" className="absolute inset-0" onClose={onClose} onType={onClose} onFound={(p) => { onFound(p); onClose(); }} />
-    </div>
+    </div>,
+    document.body,
   );
 }

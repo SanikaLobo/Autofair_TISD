@@ -22,11 +22,33 @@ export const plateFromText = (text: string): string | null => {
       const c = flat.slice(i, i + len).split('');
       if (c.length < len) continue;
       // state (2 letters) + district (2 digits) + series (len-8 letters) + number (4 digits)
+      let swaps = 0;
       const fixed = c.map((ch, k) => {
         const digit = (k >= 2 && k < 4) || k >= len - 4;
-        return digit ? toDigit[ch] || ch : toLetter[ch] || ch;
+        const to = digit ? toDigit[ch] : toLetter[ch];
+        if (to) swaps++;
+        return to || ch;
       }).join('');
-      if (isPlate(fixed) && STATES.has(fixed.slice(0, 2))) return fixed;
+      // A real plate needs at most a couple of look-alike fixes; more means it was just random text
+      if (swaps <= 3 && isPlate(fixed) && STATES.has(fixed.slice(0, 2))) return fixed;
+    }
+  }
+  return null;
+};
+
+/**
+ * OCR returns the lines of text it found. The plate outside an auto is one line ("MH 02 AB 1234");
+ * the one inside is often two lines ("MH 02" over "AB 1234"), and the lines can come back in either order.
+ */
+export const plateFromLines = (lines: string[]): string | null => {
+  const clean = lines.map((l) => l.trim()).filter(Boolean);
+  const direct = plateFromText(clean.join(' '));
+  if (direct) return direct;
+  for (let i = 0; i < clean.length; i++) {
+    for (let j = 0; j < clean.length; j++) {
+      if (i === j) continue;
+      const p = plateFromText(`${clean[i]} ${clean[j]}`);
+      if (p) return p;
     }
   }
   return null;
