@@ -4,4 +4,8 @@
     <string name="title_activity_main">AutoFair</string>
     <string name="package_name">com.autofair.mumbai</string>
     <string name="custom_url_scheme">com.autofair.mumbai</string>
+    <string name="widget_description">Check an auto, check the fare or send SOS</string>
+    <string name="widget_check_auto">Check auto</string>
+    <string name="widget_check_fare">Fare</string>
+    <string name="widget_sos">SOS</string>
 </resources>
