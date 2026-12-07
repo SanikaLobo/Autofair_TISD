@@ -1,199 +1,142 @@
 'use client';
 
+// Analytics for the RTO: what passengers report, where, when, how much extra they were charged and
+// how fast SOS alerts were closed. Plain bars, one ink colour, the busiest value in yellow.
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
-import { BarChart3, TrendingUp, AlertTriangle, FileText, Activity } from '@/components/icons';
 import { adminApi } from '@/lib/api';
 import { LoadingGrid, ErrorState } from '@/components/shared/States';
-import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  BarChart, Bar, Legend, PieChart, Pie, Cell
-} from 'recharts';
 
-const COLORS = ['#F59E0B', '#EF4444', '#10B981', '#3B82F6', '#8B5CF6'];
+const CATEGORY: Record<string, string> = {
+  overcharging: 'Overcharging', refusal_to_go: 'Refused to go', rude_behavior: 'Rude behaviour', unsafe_driving: 'Unsafe driving',
+  harassment: 'Harassment', meter_tampering: 'Meter tampering', route_manipulation: 'Long route', other: 'Other',
+};
+const VERDICT: Array<[string, string, string]> = [
+  ['fair', 'Fair', 'bg-success'], ['slightly_high', 'Slightly high', 'bg-primary'],
+  ['suspicious', 'Suspicious', 'bg-warning'], ['likely_overcharged', 'Overcharged', 'bg-danger'],
+];
+
+function Kpi({ label, value, note }: { label: string; value: React.ReactNode; note?: string }) {
+  return (
+    <div className="rounded-2xl bg-white px-5 py-4">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="wide tabular text-3xl font-bold mt-1">{value}</p>
+      {note && <p className="text-sm text-muted-foreground mt-0.5">{note}</p>}
+    </div>
+  );
+}
+
+function Card({ title, note, children, className = '' }: { title: string; note?: string; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={`rounded-2xl bg-white p-5 ${className}`}>
+      <div className="flex items-baseline justify-between mb-4">
+        <h2 className="text-lg">{title}</h2>
+        {note && <p className="text-sm text-muted-foreground">{note}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Bars({ rows }: { rows: Array<{ label: string; n: number }> }) {
+  const max = Math.max(1, ...rows.map((r) => r.n));
+  if (!rows.length) return <p className="text-muted-foreground">No reports yet.</p>;
+  return (
+    <ul className="space-y-3">
+      {rows.map((r, i) => (
+        <li key={r.label} className="grid grid-cols-[150px_1fr_36px] items-center gap-3 text-[15px]">
+          <span className="truncate">{r.label}</span>
+          <span className="h-2.5 rounded-full bg-surface-2 overflow-hidden">
+            <span className={`block h-full rounded-full ${i === 0 ? 'bg-primary' : 'bg-black'}`} style={{ width: `${(r.n / max) * 100}%` }} />
+          </span>
+          <span className="tabular text-right font-semibold">{r.n}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Columns({ values, labels, height = 140 }: { values: number[]; labels: [string, string, string]; height?: number }) {
+  const max = Math.max(1, ...values);
+  const peak = values.indexOf(Math.max(...values));
+  return (
+    <div>
+      <div className="flex items-end gap-[3px]" style={{ height }}>
+        {values.map((n, i) => (
+          <div key={i} title={String(n)} className={`flex-1 rounded-t ${i === peak && n ? 'bg-primary' : 'bg-black'}`}
+            style={{ height: `${Math.max(2, (n / max) * 100)}%`, opacity: n ? 1 : 0.12 }} />
+        ))}
+      </div>
+      <div className="flex justify-between text-xs text-muted-foreground mt-2">{labels.map((l) => <span key={l}>{l}</span>)}</div>
+    </div>
+  );
+}
 
 export default function AdminAnalyticsPage() {
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['admin-analytics-full'],
-    queryFn: () => adminApi.getAnalytics(),
-  });
-
+  const [today] = React.useState(() => Date.now());
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['admin-analytics-full'], queryFn: () => adminApi.getAnalytics(), refetchInterval: 60000 });
   if (isLoading) return <LoadingGrid />;
   if (isError) return <ErrorState onRetry={refetch} />;
 
-  const analytics = data?.data;
-  const overview = analytics?.overview;
-  const dailyTrend = analytics?.dailyTrend || [];
-  const typeBreakdown = analytics?.typeBreakdown || [];
-
-  const barData = typeBreakdown.map((t: any) => ({
-    name: t._id.replace('_', ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()),
-    count: t.count,
-  }));
-
-  const lineData = dailyTrend.map((d: any) => ({
-    date: new Date(d._id).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
-    complaints: d.count,
-  }));
-
-  const pieData = [
-    { name: 'Pending', value: overview?.pendingComplaints || 0 },
-    { name: 'Resolved', value: overview?.resolvedComplaints || 0 },
-  ];
+  const a = data?.data || {};
+  const o = a.overview || {};
+  // last 30 days, one column per day (missing days are zero)
+  const byDay = new Map<string, number>((a.dailyTrend || []).map((d: any) => [d._id, d.count]));
+  const days = Array.from({ length: 30 }, (_, i) => {
+    const d = new Date(today - (29 - i) * 86400000);
+    return { key: d.toISOString().slice(0, 10), d };
+  });
+  const daily = days.map((d) => byDay.get(d.key) || 0);
+  const fmt = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const verdicts = new Map<string, number>((a.verdictBreakdown || []).map((v: any) => [v._id, v.count]));
+  const vTotal = VERDICT.reduce((s, [k]) => s + (verdicts.get(k) || 0), 0);
+  const resolvedPct = o.totalComplaints ? Math.round((o.resolvedComplaints / o.totalComplaints) * 100) : 0;
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="space-y-6">
       <div>
-        <h1 className="font-display text-4xl font-semibold mb-1">Data Intelligence</h1>
-        <p className="section-label">
-          Platform performance & behavior analytics
-        </p>
+        <h1 className="text-[32px] leading-tight">Analytics</h1>
+        <p className="text-muted-foreground mt-1">All reports from passengers, updated every minute</p>
       </div>
 
-      {/* KPI Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-        {[
-          { label: 'Total Complaints', value: overview?.totalComplaints || 0, icon: FileText, color: 'bg-primary' },
-          { label: 'SOS Alerts', value: overview?.totalSOS || 0, icon: AlertTriangle, color: 'bg-danger text-white' },
-          { label: 'Users Registered', value: overview?.totalUsers || 0, icon: Activity, color: 'bg-info text-white' },
-          { label: 'Fare Estimates', value: overview?.totalEstimates || 0, icon: TrendingUp, color: 'bg-success' },
-        ].map((kpi, i) => (
-          <motion.div
-            key={kpi.label}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.05 }}
-            className={`card p-6 ${kpi.color} rounded-2xl relative overflow-hidden`}
-          >
-            <kpi.icon className="absolute -bottom-2 -right-2 w-16 h-16 opacity-20 text-foreground" />
-            <p className="text-[10px] font-semibold mb-1">{kpi.label}</p>
-            <p className="font-display text-4xl font-semibold">{kpi.value}</p>
-          </motion.div>
-        ))}
+      <div className="grid grid-cols-4 gap-4">
+        <Kpi label="Reports" value={o.totalComplaints ?? 0} note={`${o.pendingComplaints ?? 0} waiting for action`} />
+        <Kpi label="Extra charged, on average" value={o.avgOvercharge != null ? `₹${o.avgOvercharge}` : '–'} note={o.avgOverchargePct != null ? `${o.avgOverchargePct}% above the fair fare` : undefined} />
+        <Kpi label="SOS alerts" value={o.totalSOS ?? 0} note={o.sosMinutes != null ? `marked safe in ${o.sosMinutes} min on average` : undefined} />
+        <Kpi label="Resolved" value={`${resolvedPct}%`} note={`${o.resolvedComplaints ?? 0} cases closed`} />
       </div>
 
-      {/* Charts Grid */}
-      <div className="grid lg:grid-cols-2 gap-8">
-        {/* Trend Chart */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="card p-6 flex flex-col h-[400px]"
-        >
-          <div className="flex items-center gap-3 mb-6 border-b-4 border-line pb-3">
-             <TrendingUp className="w-6 h-6 text-primary" />
-             <p className="font-display font-semibold text-xl">Incident Volume (30D)</p>
-          </div>
-          <div className="flex-1 w-full min-h-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={lineData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#000" vertical={false} />
-                <XAxis dataKey="date" tick={{ fill: '#000', fontSize: 10, fontWeight: 900 }} axisLine={{ strokeWidth: 3 }} />
-                <YAxis tick={{ fill: '#000', fontSize: 10, fontWeight: 900 }} axisLine={{ strokeWidth: 3 }} />
-                <Tooltip
-                  contentStyle={{ background: '#fff', border: '3px solid #000', borderRadius: 0, boxShadow: '6px 6px 0px 0px #000', fontWeight: 900 }}
-                />
-                <Line type="stepAfter" dataKey="complaints" stroke="#000" strokeWidth={5} dot={{ fill: '#FFD700', stroke: '#000', strokeWidth: 2, r: 5 }} activeDot={{ r: 8, fill: '#000' }} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </motion.div>
+      <Card title="Reports per day" note="Last 30 days">
+        <Columns values={daily} labels={[fmt(days[0].d), fmt(days[15].d), fmt(days[29].d)]} />
+      </Card>
 
-        {/* Categories Bar Chart */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="card p-6 flex flex-col h-[400px]"
-        >
-          <div className="flex items-center gap-3 mb-6 border-b-4 border-line pb-3">
-             <BarChart3 className="w-6 h-6 text-primary" />
-             <p className="font-display font-semibold text-xl">Category Distribution</p>
-          </div>
-          <div className="flex-1 w-full min-h-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={barData} layout="vertical" margin={{ top: 0, right: 20, left: 20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#000" horizontal={true} vertical={false} />
-                <XAxis type="number" tick={{ fill: '#000', fontSize: 10, fontWeight: 900 }} axisLine={{ strokeWidth: 3 }} />
-                <YAxis dataKey="name" type="category" tick={{ fill: '#000', fontSize: 10, fontWeight: 900 }} axisLine={{ strokeWidth: 3 }} width={110} />
-                <Tooltip
-                  contentStyle={{ background: '#fff', border: '3px solid #000', borderRadius: 0, boxShadow: '6px 6px 0px 0px #000', fontWeight: 900 }}
-                />
-                <Bar dataKey="count" fill="#3B82F6" stroke="#000" strokeWidth={3}>
-                  {barData.map((entry: any, index: number) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </motion.div>
-
-        {/* Resolution Status */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="card p-6 h-[400px] flex flex-col"
-        >
-          <div className="flex items-center gap-3 mb-6 border-b-4 border-line pb-3">
-             <Activity className="w-6 h-6 text-primary" />
-             <p className="font-display font-semibold text-xl">Efficiency Ratio</p>
-          </div>
-          <div className="flex-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={pieData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={70}
-                  outerRadius={100}
-                  paddingAngle={8}
-                  dataKey="value"
-                  stroke="#000"
-                  strokeWidth={3}
-                >
-                  <Cell fill="#F59E0B" /> {/* Pending */}
-                  <Cell fill="#10B981" /> {/* Resolved */}
-                </Pie>
-                <Tooltip contentStyle={{ background: '#fff', border: '3px solid #000', borderRadius: 0, boxShadow: '6px 6px 0px 0px #000', fontWeight: 900 }} />
-                <Legend verticalAlign="bottom" height={36} iconType="rect" formatter={(value) => <span className="font-semibold text-xs text-foreground">{value}</span>} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </motion.div>
-
-        {/* Quick Insights */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="card p-6 bg-ink text-white h-[400px]"
-        >
-          <div className="flex items-center gap-3 mb-6 border-b-4 border-primary pb-3">
-            <BarChart3 className="w-6 h-6 text-primary" />
-            <p className="font-display font-semibold text-xl text-primary underline decoration-primary decoration-4 underline-offset-8">Intelligence Brief</p>
-          </div>
-          <ul className="space-y-6">
-            <li className="flex items-start gap-4">
-              <div className="w-8 h-8 bg-primary text-foreground border border-white flex-shrink-0 flex items-center justify-center font-semibold shadow-soft">1</div>
-              <p className="text-sm font-semibold tracking-tight leading-relaxed">
-                <span className="text-primary">{barData[0]?.name || 'Overcharging'}</span> is the dominant dispute vector on the platform currently.
-              </p>
-            </li>
-            <li className="flex items-start gap-4">
-               <div className="w-8 h-8 bg-success text-foreground border border-white flex-shrink-0 flex items-center justify-center font-semibold shadow-soft">2</div>
-              <p className="text-sm font-semibold tracking-tight leading-relaxed">
-                System efficiency is at <span className="text-success">{Math.round((overview?.resolvedComplaints / (overview?.totalComplaints || 1)) * 100)}%</span> resolution rate.
-              </p>
-            </li>
-            <li className="flex items-start gap-4">
-               <div className="w-8 h-8 bg-danger text-white border border-white flex-shrink-0 flex items-center justify-center font-semibold shadow-soft">3</div>
-              <p className="text-sm font-semibold tracking-tight leading-relaxed">
-                <span className="text-danger">{overview?.totalSOS || 0} Critical SOS</span> events have been mitigated since deployment.
-              </p>
-            </li>
-          </ul>
-        </motion.div>
+      <div className="grid grid-cols-2 gap-6">
+        <Card title="What passengers report">
+          <Bars rows={(a.categoryBreakdown || []).map((c: any) => ({ label: CATEGORY[c._id] || c._id, n: c.count }))} />
+        </Card>
+        <Card title="Where" note="Most reported places">
+          <Bars rows={(a.topAreas || []).map((c: any) => ({ label: c._id, n: c.count }))} />
+        </Card>
+        <Card title="When" note="Reports by hour of day">
+          <Columns values={a.hours || Array(24).fill(0)} labels={['12 AM', '12 PM', '11 PM']} height={120} />
+        </Card>
+        <Card title="Meter checks" note={`${vTotal} fares checked`}>
+          {vTotal ? (
+            <>
+              <div className="flex h-4 rounded-full overflow-hidden">
+                {VERDICT.map(([k, , cls]) => (verdicts.get(k) ? <span key={k} className={cls} style={{ width: `${(verdicts.get(k)! / vTotal) * 100}%` }} /> : null))}
+              </div>
+              <ul className="grid grid-cols-2 gap-x-6 gap-y-2 mt-4 text-[15px]">
+                {VERDICT.map(([k, label, cls]) => (
+                  <li key={k} className="flex items-center gap-2">
+                    <span className={`w-2.5 h-2.5 rounded-full ${cls}`} /> {label}
+                    <span className="ml-auto tabular font-semibold">{verdicts.get(k) || 0}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : <p className="text-muted-foreground">No fare checks yet.</p>}
+        </Card>
       </div>
     </div>
   );

@@ -42,16 +42,17 @@ module.exports = async function addDemoData() {
   }
 
   // Fare reports (some fair, most overcharged), refusals and misconduct
-  for (let i = 0; i < 26; i++) {
+  const NOTES = ['Driver called to the RTO office and warned.', 'Meter sent for re-checking; driver fined under the MV Act.', 'Driver refunded the extra fare to the passenger.', 'Permit holder counselled; repeat offence will be escalated.', 'Spoke to the driver and the passenger; case closed.'];
+  for (let i = 0; i < 40; i++) {
     const u = pick(users);
     const from = pick(PLACES), to = pick(PLACES.filter((p) => p !== from));
     const plate = i < 12 ? pick(REPEAT) : pick(PLATES);
     const kind = i % 5 === 0 ? 'refusal' : i % 7 === 0 ? 'misconduct' : 'fare';
-    const created = daysAgo(Math.floor(rnd() * 14));
+    const created = daysAgo(Math.floor(rnd() * 28));
     const status = created < daysAgo(6) ? pick(['resolved', 'resolved', 'in_progress']) : pick(['pending', 'pending', 'in_progress']);
-    const base = { userId: u._id, autoPlate: plate, location: { ...near(from), address: from[0] }, status };
+    const base = { userId: u._id, autoPlate: plate, location: { ...near(from), address: from[0] }, status, ...(status === 'resolved' ? { adminNotes: pick(NOTES) } : {}) };
     if (kind === 'fare') {
-      const expected = Math.round(26 + rnd() * 140);
+      const expected = Math.round(27 + rnd() * 140);
       const actual = Math.round(expected * (1 + 0.05 + rnd() * 0.7));
       const v = getVerdict(expected, actual);
       await backdate(Complaint, { ...base, type: 'fare', categories: ['overcharging'], expectedFare: v.expectedFare, actualFare: v.actualFare,

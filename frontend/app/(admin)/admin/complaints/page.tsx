@@ -243,6 +243,20 @@ export default function AdminComplaintsPage() {
                 {selectedComplaint.descriptionEn && <p className="text-sm leading-relaxed mt-2"><span className="section-label">English</span> {selectedComplaint.descriptionEn}</p>}
               </div>
 
+              {/* Photos the passenger attached */}
+              {[selectedComplaint.meterImage, ...(selectedComplaint.images || [])].filter(Boolean).length > 0 && (
+                <div className="card p-4">
+                  <p className="section-label mb-2">Photos</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[selectedComplaint.meterImage, ...(selectedComplaint.images || [])].filter(Boolean).map((src: string, i: number) => (
+                      <a key={i} href={src} target="_blank" rel="noreferrer" className="block aspect-square rounded-xl overflow-hidden bg-surface-2">
+                        <img src={src} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Action Form */}
               <div className="card p-6 bg-ink text-white">
                 <p className="section-label mb-4 text-primary underline decoration-2 underline-offset-4">Administrative Action</p>

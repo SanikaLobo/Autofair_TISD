@@ -156,7 +156,7 @@ const getAllComplaints = async (req, res) => {
 
     const filter = {};
     if (type) filter.type = type;
-    if (status) filter.status = status;
+    if (status) filter.status = String(status).includes(',') ? { $in: String(status).split(',') } : status;
     if (priority) filter.priority = priority;
     if (verdict) filter.verdict = verdict;
     if (dateFrom || dateTo) {
@@ -291,6 +291,21 @@ const getAnalytics = async (req, res) => {
       ]),
     ]);
 
+    // What the RTO needs to act on: which problems, where, when, how much, how fast help reached
+    const [categoryBreakdown, topAreas, hourly, overcharge, sosTimes] = await Promise.all([
+      Complaint.aggregate([{ $unwind: '$categories' }, { $group: { _id: '$categories', count: { $sum: 1 } } }, { $sort: { count: -1 } }]),
+      Complaint.aggregate([{ $match: { 'location.address': { $nin: [null, ''] } } }, { $group: { _id: '$location.address', count: { $sum: 1 } } }, { $sort: { count: -1 } }, { $limit: 6 }]),
+      Complaint.aggregate([{ $group: { _id: { $hour: { date: '$createdAt', timezone: 'Asia/Kolkata' } }, count: { $sum: 1 } } }]),
+      Complaint.aggregate([{ $match: { actualFare: { $gt: 0 }, expectedFare: { $gt: 0 } } },
+        { $group: { _id: null, n: { $sum: 1 }, extra: { $avg: { $subtract: ['$actualFare', '$expectedFare'] } }, pct: { $avg: { $divide: [{ $subtract: ['$actualFare', '$expectedFare'] }, '$expectedFare'] } } } }]),
+      SosAlert.find({ resolvedAt: { $ne: null } }).select('createdAt resolvedAt').lean(),
+    ]);
+    const hours = Array(24).fill(0);
+    hourly.forEach((h) => { hours[h._id] = h.count; });
+    const sosMinutes = sosTimes.length
+      ? Math.round(sosTimes.reduce((a, s) => a + (new Date(s.resolvedAt) - new Date(s.createdAt)), 0) / sosTimes.length / 60000)
+      : null;
+
     return res.status(200).json({
       success: true,
       data: {
@@ -299,10 +314,16 @@ const getAnalytics = async (req, res) => {
           totalSOS,
           pendingComplaints,
           resolvedComplaints,
+          avgOvercharge: overcharge[0] ? Math.round(overcharge[0].extra) : null,
+          avgOverchargePct: overcharge[0] ? Math.round(overcharge[0].pct * 100) : null,
+          sosMinutes,
         },
         typeBreakdown,
         verdictBreakdown,
         dailyTrend,
+        categoryBreakdown,
+        topAreas,
+        hours,
       },
     });
   } catch (error) {

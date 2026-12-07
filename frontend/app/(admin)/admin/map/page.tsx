@@ -4,9 +4,16 @@
 import React from 'react';
 import dynamic from 'next/dynamic';
 import { useQuery } from '@tanstack/react-query';
-import { insightsApi } from '@/lib/api';
+import { insightsApi, type HeatCell } from '@/lib/api';
+import { nearestArea } from '@/lib/areas';
 
 const AutoMap = dynamic(() => import('@/components/map/AutoMap'), { ssr: false });
+
+const describe = (c: HeatCell) => {
+  const rows = [[c.overcharge, 'Overcharged'], [c.refusal, 'Refused to go'], [c.sos, 'SOS alerts'], [c.other, 'Other']]
+    .filter(([n]) => Number(n) > 0).map(([n, l]) => `<div class="af-pop-row"><span>${l}</span><b>${n}</b></div>`).join('');
+  return `<div class="af-pop"><p class="af-pop-t">${nearestArea(c.lat, c.lng)}</p><p class="af-pop-s">${c.total} reports in 90 days</p>${rows}</div>`;
+};
 
 export default function HotspotsPage() {
   const { data } = useQuery({ queryKey: ['admin-heat'], queryFn: insightsApi.heatmap, refetchInterval: 60000 });
@@ -21,7 +28,7 @@ export default function HotspotsPage() {
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
         <div className="rounded-2xl bg-white overflow-hidden relative h-[560px]">
-          <AutoMap heat={cells} bottomInset={0} />
+          <AutoMap heat={cells} bottomInset={0} describeHeat={describe} />
         </div>
         <div className="space-y-4">
           <section className="rounded-2xl bg-white p-5">
@@ -29,7 +36,7 @@ export default function HotspotsPage() {
             <ul className="mt-2 divide-y divide-line">
               {cells.slice(0, 6).map((c) => (
                 <li key={`${c.lat},${c.lng}`} className="py-2.5 flex justify-between text-[15px]">
-                  <span className="text-muted-foreground tabular">{c.lat.toFixed(3)}, {c.lng.toFixed(3)}</span>
+                  <span>{nearestArea(c.lat, c.lng)}</span>
                   <span className="font-semibold">{c.total} reports</span>
                 </li>
               ))}

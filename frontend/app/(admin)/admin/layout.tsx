@@ -1,7 +1,7 @@
 'use client';
 
 // RTO command center shell: a quiet white sidebar, the page on a light grey ground.
-// Live alerts arrive over Socket.IO: a new SOS beeps, shows a toast and refreshes every admin view at once.
+// Live alerts: a new SOS or report pops up at the top right (components/admin/LiveAlerts) and every view refreshes.
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -10,8 +10,7 @@ import { useAuthStore } from '@/store';
 import { authApi } from '@/lib/api';
 import { useSocket } from '@/app/SocketProvider';
 import { useQueryClient } from '@tanstack/react-query';
-import { useToast } from '@/components/shared/Toast';
-import { playAlertBeep } from '@/lib/alertSound';
+import { LiveAlerts } from '@/components/admin/LiveAlerts';
 
 const NAV = [
   { href: '/admin', icon: LayoutDashboard, label: 'Overview', exact: true },
@@ -31,13 +30,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [mounted, setMounted] = React.useState(false);
   const { socket } = useSocket();
   const queryClient = useQueryClient();
-  const toast = useToast();
 
   useEffect(() => {
     if (!socket) return;
     const refresh = () => queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith('admin-') });
-    const onSOS = (d: any) => { playAlertBeep(true); toast.error('New SOS', d?.userName ? `${d.userName}${d.batteryPercent != null ? ` · battery ${d.batteryPercent}%` : ''}` : undefined); refresh(); };
-    const onComplaint = () => { playAlertBeep(false); toast.info('New report'); refresh(); };
+    // a push just makes every view (and the pop-ups) fetch now; LiveAlerts shows the pop-up
+    const onSOS = refresh;
+    const onComplaint = refresh;
     socket.on('new_sos', onSOS);
     socket.on('new_complaint', onComplaint);
     socket.on('sos_updated', refresh);
@@ -91,6 +90,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </button>
         </div>
       </aside>
+      <LiveAlerts />
       <main className="pl-60">
         <div className="max-w-[1400px] mx-auto px-8 py-8">{children}</div>
       </main>
