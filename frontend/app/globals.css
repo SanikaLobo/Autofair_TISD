@@ -224,8 +224,14 @@
 }
 
 /* MapLibre controls and attribution, kept small and out of the way */
-.maplibregl-ctrl-attrib { font-size: 10px !important; background: rgba(255,255,255,.7) !important; }
-.maplibregl-ctrl-group { border-radius: 14px !important; box-shadow: var(--shadow-soft) !important; }
+.leaflet-container { background: #EDEDEA; font-family: var(--font-body); }
+.leaflet-control-attribution { font-size: 9px !important; background: rgba(255,255,255,.6) !important; }
+.af-pin { background: none; border: none; }
+@keyframes afpulse { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+
+/* Scanner line sweeping through the guide box */
+.scanline { position: absolute; left: 0; right: 0; height: 3px; background: #FFC800; box-shadow: 0 0 12px 2px rgba(255,200,0,.8); animation: sweep 1.6s ease-in-out infinite alternate; }
+@keyframes sweep { from { top: 6%; } to { top: 92%; } }
 
 /* Bottom sheet that slides over the map */
 .sheet {
@@ -233,15 +239,8 @@
   border-radius: 28px 28px 0 0;
   box-shadow: var(--shadow-lift);
 }
-.sheet::before {
-  content: "";
-  display: block;
-  width: 40px;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--color-muted);
-  margin: 10px auto 0;
-}
+/* Drag handle at the top of a sheet */
+.grabber { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--color-muted); }
 
 /* Range slider: black track, yellow thumb */
 input[type="range"].slider {
