@@ -57,23 +57,25 @@ export default function Dashboard() {
         </div>
       </Link>
 
-      {/* Shortcuts: same size, same layout, one icon colour */}
-      <div className="grid grid-cols-4 gap-2.5">
+      {/* Shortcuts: two per row, big enough to hit one-handed; same size, same layout */}
+      <div className="grid grid-cols-2 gap-3">
         {[
-          { href: '/plate', icon: ScanLine, label: t('dash.sCheck') },
-          { href: '/scan', icon: Camera, label: t('dash.sMeter') },
-          { onClick: () => setReporting(true), icon: Ban, label: t('dash.sReport') },
-          { href: '/ride?hot=1', icon: Flame, label: t('dash.sHot') },
-        ].map(({ href, onClick, icon: Icon, label }) => {
+          { href: '/plate', icon: ScanLine, label: t('dash.sCheck'), hint: t('dash.checkAutoHint') },
+          { href: '/scan', icon: Camera, label: t('dash.sMeter'), hint: t('dash.scanHint') },
+          { onClick: () => setReporting(true), icon: Ban, label: t('dash.sReport'), hint: t('dash.reportHint') },
+          { href: '/ride?hot=1', icon: Flame, label: t('dash.sHot'), hint: t('dash.hotHint') },
+        ].map(({ href, onClick, icon: Icon, label, hint }) => {
           const inner = (
             <>
-              <span className="w-full aspect-square rounded-2xl bg-white flex items-center justify-center"><Icon className="w-7 h-7" aria-hidden="true" /></span>
-              <span className="text-[13px] font-semibold text-center leading-tight">{label}</span>
+              <span className="w-14 h-14 rounded-2xl bg-background flex items-center justify-center"><Icon className="w-8 h-8" aria-hidden="true" /></span>
+              <span className="block text-[17px] font-bold mt-3 leading-tight">{label}</span>
+              <span className="block text-[13px] text-muted-foreground leading-snug mt-0.5">{hint}</span>
             </>
           );
+          const cls = 'rounded-3xl bg-white p-4 text-left active:scale-[0.98] transition-transform';
           return href
-            ? <Link key={label} href={href} className="flex flex-col items-center gap-1.5">{inner}</Link>
-            : <button key={label} onClick={onClick} className="flex flex-col items-center gap-1.5">{inner}</button>;
+            ? <Link key={label} href={href} className={cls}>{inner}</Link>
+            : <button key={label} onClick={onClick} className={cls}>{inner}</button>;
         })}
       </div>
 
@@ -81,7 +83,7 @@ export default function Dashboard() {
       <section className="rounded-2xl bg-white p-4">
         <p className="font-bold">{t('dash.tariff')}</p>
         <div className="grid grid-cols-3 mt-3 divide-x divide-line">
-          {[['₹26', t('dash.first')], ['₹17.14', t('dash.perKm')], ['+25%', t('dash.night')]].map(([v, l]) => (
+          {[['₹27', t('dash.first')], ['₹18.22', t('dash.perKm')], ['+25%', t('dash.night')]].map(([v, l]) => (
             <div key={v} className="px-3 first:pl-0">
               <p className="wide tabular text-xl font-bold">{v}</p>
               <p className="text-xs text-muted-foreground leading-snug">{l}</p>

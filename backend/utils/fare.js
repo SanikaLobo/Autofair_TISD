@@ -3,9 +3,9 @@
 // tests/fareParity.test.js runs both on the same inputs.
 
 const FARE_RULES = {
-  BASE_FARE: 26, // ₹ for the first 1.5 km
+  BASE_FARE: 27, // ₹ for the first 1.5 km (MMRTA, from 1 Sep 2026)
   BASE_DISTANCE: 1.5, // km included in the base fare
-  PER_KM_RATE: 17.14, // ₹ per km after the first 1.5 km
+  PER_KM_RATE: 18.22, // ₹ per km after the first 1.5 km
   WAITING_RATE: 1, // ₹ per waiting unit
   WAITING_INTERVAL: 80, // seconds per waiting unit
   NIGHT_SURCHARGE_RATE: 0.25, // +25% on base + distance + waiting

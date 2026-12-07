@@ -1,3 +1,4 @@
+import { adminDemo } from './adminDemo';
 // Sample responses used ONLY in demo mode (NEXT_PUBLIC_DEMO_MODE=true), when the backend cannot be reached.
 // Never active in normal or release builds: there, a failed request is shown to the user as an error.
 
@@ -33,6 +34,10 @@ export function demoFallback(error: any, API_BASE: string): Promise<any> | null 
       } catch (e) {}
     }
     normUrl = normUrl.split('?')[0]; // Remove query params
+
+    // Command center: a full sample dataset (lib/adminDemo.ts)
+    const admin = adminDemo(normUrl, method, error.config?.params || {}, requestData);
+    if (admin) return admin;
     
     // Let's match routes
     // 1. Auth routes
@@ -159,7 +164,7 @@ export function demoFallback(error: any, API_BASE: string): Promise<any> | null 
             estimateId: "est-" + Math.random().toString(36).substring(2, 9),
             expectedFare: 120,
             breakdown: {
-              baseFare: 26,
+              baseFare: 27,
               distanceCharge: 94,
               waitingCharge: 0,
               nightSurcharge: 0,

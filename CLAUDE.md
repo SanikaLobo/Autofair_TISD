@@ -66,7 +66,7 @@ Release builds: sync with `CAP_DEV=false` and an https `NEXT_PUBLIC_API_URL` (co
 
 ## Fare rules (mirrored in backend/controllers/fareController.js and frontend/lib/fare.ts)
 
-₹26 for the first 1.5 km, ₹17.14/km after, ₹1 per 80 s waiting, +25% night (00:00–05:00) on
+₹27 for the first 1.5 km, ₹18.22/km after (MMRTA revision effective 1 Sep 2026), ₹1 per 80 s waiting, +25% night (00:00–05:00) on
 base+distance+waiting, tolls added after, total rounded up; range ±10%.
 Verdict on (meter − estimate)/estimate: ≤10% fair, ≤20% slightly_high, ≤40% suspicious, >40% likely_overcharged.
 These rates must be verified against the current official notification (commit 8) before any public claim.

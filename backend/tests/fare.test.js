@@ -11,13 +11,13 @@ const pad = (n) => String(n).padStart(2, '0');
 const at = (h, m = 0) => new Date(`2026-01-15T${pad(h)}:${pad(m)}:00+05:30`);
 
 test('base fare covers exactly 1.5 km', () => {
-  assert.equal(calculateFare({ distance: 1.5 }).totalFare, 26);
-  assert.equal(calculateFare({ distance: 0.4 }).totalFare, 26);
+  assert.equal(calculateFare({ distance: 1.5 }).totalFare, 27);
+  assert.equal(calculateFare({ distance: 0.4 }).totalFare, 27);
 });
 
-test('distance beyond 1.5 km is charged at ₹17.14/km and rounded up', () => {
-  // 26 + 1.0 × 17.14 = 43.14 → 44
-  assert.equal(calculateFare({ distance: 2.5 }).totalFare, 44);
+test('distance beyond 1.5 km is charged at ₹18.22/km and rounded up', () => {
+  // 27 + 1.0 × 18.22 = 45.22 → 46
+  assert.equal(calculateFare({ distance: 2.5 }).totalFare, 46);
 });
 
 test('waiting is ₹1 per full 80 seconds', () => {
@@ -31,8 +31,8 @@ test('night surcharge applies from 00:00 up to but not including 05:00', () => {
   assert.equal(calculateFare({ distance: 1, departureTime: at(4, 59) }).isNightSurcharge, true);
   assert.equal(calculateFare({ distance: 1, departureTime: at(5, 0) }).isNightSurcharge, false);
   assert.equal(calculateFare({ distance: 1, departureTime: at(23, 59) }).isNightSurcharge, false);
-  // 26 × 1.25 = 32.5 → 33
-  assert.equal(calculateFare({ distance: 1, departureTime: at(1) }).totalFare, 33);
+  // 27 × 1.25 = 33.75 → 34
+  assert.equal(calculateFare({ distance: 1, departureTime: at(1) }).totalFare, 34);
 });
 
 test('night is judged in Mumbai time, not the server time zone', () => {
@@ -42,17 +42,17 @@ test('night is judged in Mumbai time, not the server time zone', () => {
 });
 
 test('tolls are added after the night surcharge', () => {
-  // (26 × 1.25) + 20 = 52.5 → 53
+  // (27 × 1.25) + 20 = 53.75 → 54
   const r = calculateFare({ distance: 1, departureTime: at(1), hasToll: true, tollAmount: 20 });
   assert.equal(r.breakdown.tollCharge, 20);
-  assert.equal(r.totalFare, 53);
+  assert.equal(r.totalFare, 54);
   assert.equal(calculateFare({ distance: 1, hasToll: false, tollAmount: 20 }).breakdown.tollCharge, 0);
 });
 
 test('fare range is ±10%', () => {
   const r = calculateFare({ distance: 1 });
-  assert.equal(r.fareRangeMin, 23);
-  assert.equal(r.fareRangeMax, 29);
+  assert.equal(r.fareRangeMin, 24);
+  assert.equal(r.fareRangeMax, 30);
 });
 
 test('verdict boundaries at 10%, 20% and 40%', () => {

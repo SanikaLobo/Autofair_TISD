@@ -12,10 +12,10 @@ test('waiting charge counts full 80-second units', () => {
 });
 
 test('expected fare uses the waiting time from the scan page when given', () => {
-  const estimate = calculateFare(input).totalFare; // 44
-  assert.equal(expectedFareFor(estimate, input, null), 44);
-  // 43.14 + 7 = 50.14 → 51
-  assert.equal(expectedFareFor(estimate, input, 10), 51);
-  assert.equal(expectedFareFor(estimate, null, 10), 44); // no inputs saved: keep the estimate
+  const estimate = calculateFare(input).totalFare; // 46
+  assert.equal(expectedFareFor(estimate, input, null), 46);
+  // 45.22 + 7 = 52.22 → 53
+  assert.equal(expectedFareFor(estimate, input, 10), 53);
+  assert.equal(expectedFareFor(estimate, null, 10), 46); // no inputs saved: keep the estimate
   assert.equal(expectedFareFor(null, null, null), null);
 });

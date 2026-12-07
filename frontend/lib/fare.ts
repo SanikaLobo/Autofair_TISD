@@ -2,9 +2,9 @@
 // Official rates as per Mumbai Traffic Police tariff
 
 export const MUMBAI_FARE_RULES = {
-  BASE_FARE: 26,          // ₹26 for first 1.5 km
+  BASE_FARE: 27,          // ₹27 for first 1.5 km (MMRTA, from 1 Sep 2026)
   BASE_DISTANCE: 1.5,     // km included in base fare
-  PER_KM_RATE: 17.14,    // ₹ per km after first 1.5 km
+  PER_KM_RATE: 18.22,    // ₹ per km after first 1.5 km
   WAITING_RATE: 1,        // ₹ per 80 seconds waiting
   WAITING_INTERVAL: 80,   // seconds per unit
   NIGHT_SURCHARGE_RATE: 0.25, // 25% surcharge
