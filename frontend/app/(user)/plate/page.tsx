@@ -64,14 +64,14 @@ export default function PlatePage() {
     if (!profile) return;
     setRidePlate(profile.plate);
     await startRide({ plate: profile.plate, startedBy: 'plate' }).catch(() => {}); // offline: the fare check still works
-    router.push('/fare');
+    router.push('/dashboard');
   };
 
   const badge = profile && BADGE[profile.badge];
 
   return (
     <div className="space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <h1 className="text-[28px] font-normal leading-tight">{t('plate.title')}</h1>
+      <h1 className="text-[28px] leading-tight">{t('plate.title')}</h1>
 
       <form onSubmit={(e) => { e.preventDefault(); load(text); }} className="flex gap-2">
         <input value={text} onChange={(e) => setText(e.target.value.toUpperCase())} className="field flex-1 uppercase tracking-wider text-lg"

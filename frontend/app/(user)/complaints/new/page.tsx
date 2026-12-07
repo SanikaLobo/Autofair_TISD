@@ -228,21 +228,21 @@ export default function NewComplaintPage() {
   return (
     <div className="space-y-6 max-w-2xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div>
-        <h1 className="text-[28px] font-normal leading-tight mb-1">{t('complaint.title')}</h1>
+        <h1 className="text-[28px] leading-tight mb-1">{t('complaint.title')}</h1>
       </div>
 
       {/* Step 1: Evidence */}
       <div className="card p-6">
-        <h2 className="section-label mb-4">1. Attach Evidence</h2>
+        <h2 className="section-label mb-4">Photos (optional)</h2>
         
         <div className="grid grid-cols-2 gap-4 mb-6">
-          <button onClick={startCamera} className="btn-primary h-24 flex-col bg-warning text-foreground border-line shadow-soft">
+          <button onClick={startCamera} className="btn-primary h-24 flex-col bg-primary text-foreground border-line shadow-soft">
             <Camera className="w-8 h-8" />
-            <span className="text-xs font-semibold uppercase mt-2">{t('scan.takePhoto')}</span>
+            <span className="text-xs font-semibold mt-2">{t('scan.takePhoto')}</span>
           </button>
           <button onClick={() => fileInputRef.current?.click()} className="btn-ghost h-24 flex-col border-line shadow-soft">
             <Upload className="w-8 h-8" />
-            <span className="text-xs font-semibold uppercase mt-2">{t('scan.uploadImage')}</span>
+            <span className="text-xs font-semibold mt-2">{t('scan.uploadImage')}</span>
           </button>
           <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileUpload} />
         </div>
@@ -261,7 +261,7 @@ export default function NewComplaintPage() {
                     newLabels[i] = e.target.value as EvidenceLabel;
                     setImageLabels(newLabels);
                   }}
-                  className="bg-transparent font-semibold uppercase text-xs focus:outline-none"
+                  className="bg-transparent font-semibold text-xs focus:outline-none"
                 >
                   <option>Meter Reading</option>
                   <option>Auto Plate</option>
@@ -278,7 +278,7 @@ export default function NewComplaintPage() {
 
       {/* Step 2: Details */}
       <div className="card p-6">
-        <h2 className="section-label mb-4">2. View Details</h2>
+        <h2 className="section-label mb-4">What happened</h2>
 
         <div className="space-y-6">
           {/* Complaint Type */}
@@ -289,7 +289,7 @@ export default function NewComplaintPage() {
                 <button
                   key={t_}
                   onClick={() => setType(t_)}
-                  className={`flex-1 py-3 border border-line rounded-xl font-semibold uppercase transition-all ${
+                  className={`flex-1 py-3 border border-line rounded-xl font-semibold transition-all ${
                     type === t_ ? 'bg-ink text-white shadow-none' : 'bg-surface hover:bg-surface-2 shadow-soft'
                   }`}
                 >
@@ -301,7 +301,7 @@ export default function NewComplaintPage() {
 
           {verdictResult && (
             <div className={`${verdictResult.isOvercharged ? 'bg-danger' : 'bg-success'} text-white p-4 rounded-2xl`}>
-              <p className="font-semibold uppercase mb-2">
+              <p className="font-semibold mb-2">
                 {t(`verification.${verdictResult.verdict === 'fair' ? 'fair' : 
                    verdictResult.verdict === 'slightly_high' ? 'slightlyHigh' : 
                    verdictResult.verdict === 'suspicious' ? 'suspicious' : 'overcharged'}`)}
@@ -322,7 +322,7 @@ export default function NewComplaintPage() {
                   key={cat}
                   onClick={() => toggleCategory(cat)}
                   aria-pressed={categories.includes(cat)}
-                  className={`min-h-11 px-3 py-2 text-xs font-semibold uppercase border border-line rounded-xl transition-all ${
+                  className={`min-h-11 px-3 py-2 text-xs font-semibold border border-line rounded-xl transition-all ${
                     categories.includes(cat) ? 'bg-primary text-black' : 'bg-white hover:bg-surface-2'
                   }`}
                 >
@@ -358,7 +358,7 @@ export default function NewComplaintPage() {
           <div>
             <button 
               onClick={captureLocation}
-              className={`w-full py-3 border border-line rounded-xl font-semibold uppercase flex items-center justify-center gap-2 transition-all ${
+              className={`w-full py-3 border border-line rounded-xl font-semibold flex items-center justify-center gap-2 transition-all ${
                 locationCaptured ? 'bg-success text-black' : 'bg-white hover:bg-surface-2'
               }`}
             >

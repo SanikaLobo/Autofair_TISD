@@ -32,11 +32,11 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   };
 
   if (!mounted) {
-    return <div className={`${compact ? 'h-11 w-[118px]' : 'h-9 w-[200px]'} rounded-full bg-surface`} />;
+    return <div className={`${compact ? 'h-11 w-[118px]' : 'h-12 w-full'} rounded-full bg-surface`} />;
   }
 
   return (
-    <div className={`flex items-center gap-0.5 rounded-full bg-surface p-1 ${compact ? 'h-11' : 'h-9'}`} role="group" aria-label="Language">
+    <div className={`flex items-center gap-0.5 rounded-full bg-surface p-1 ${compact ? 'h-11' : 'h-12'}`} role="group" aria-label="Language">
       {LANGUAGES.map(lang => (
         <button
           key={lang.code}
@@ -44,7 +44,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
           aria-pressed={current === lang.code}
           aria-label={lang.name}
           lang={lang.code}
-          className={`${compact ? 'min-w-9 h-9 px-2 text-sm' : 'h-7 px-3 text-xs'} rounded-full font-semibold transition-colors ${
+          className={`${compact ? 'min-w-9 h-9 px-2 text-sm' : 'h-10 px-4 text-sm flex-1'} rounded-full font-semibold transition-colors ${
             current === lang.code ? 'bg-ink text-white' : 'text-muted-foreground hover:text-foreground'
           }`}
         >

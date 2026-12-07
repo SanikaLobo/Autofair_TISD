@@ -107,9 +107,9 @@ export default function ProfilePage() {
   if (isLoading) return <LoadingGrid />;
 
   return (
-    <div className="space-y-6 max-w-xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="space-y-6 max-w-xl mx-auto ">
       <div>
-        <h1 className="text-[28px] font-normal leading-tight mb-1">{t('profile.title')}</h1>
+        <h1 className="text-[30px] leading-tight mb-1">{t('nav.account')}</h1>
       </div>
 
       {/* Header Card */}
@@ -121,10 +121,7 @@ export default function ProfilePage() {
         </div>
         <div>
           <h2 className="font-display font-semibold text-2xl">{user?.name}</h2>
-          <p className="font-semibold text-muted-foreground mb-2">{user?.phone ? `+91 ${user.phone.replace(/\D/g, '').slice(-10)}` : user?.email}</p>
-          <span className="pill bg-ink text-white px-3 py-1 font-semibold text-xs uppercase tracking-widest">
-            {user?.role}
-          </span>
+          <p className="font-semibold text-muted-foreground">{user?.phone ? `+91 ${user.phone.replace(/\D/g, '').slice(-10)}` : user?.email}</p>
         </div>
       </div>
 
@@ -243,7 +240,7 @@ export default function ProfilePage() {
             className="w-full min-h-12 rounded-full text-danger font-semibold flex items-center justify-center gap-2"
           >
             <Trash2 className="w-5 h-5" />
-            {t('common.delete')} ACCOUNT
+            {t('profile.deleteAccount')}
           </button>
         ) : (
           <div className="bg-surface-2 p-4 rounded-2xl">

@@ -25,7 +25,7 @@ export default function ComplaintsPage() {
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-[28px] font-normal leading-tight mb-1">{t('nav.complaints')}</h1>
+          <h1 className="text-[28px] leading-tight mb-1">{t('nav.complaints')}</h1>
         </div>
         <Link href="/complaints/new" className="btn-dark h-11 min-h-11 px-4 text-sm whitespace-nowrap">
           <Plus className="w-4 h-4" />

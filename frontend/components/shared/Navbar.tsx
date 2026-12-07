@@ -1,100 +1,64 @@
 'use client';
 
-// One navigation for the whole passenger app:
-// - top bar: back (on inner screens) or the logo, language, and SOS, always in the same place
-// - bottom bar: Home, History, [Check fare], Complaints, Profile.
-//   "Check fare" is the main job, so it is the large raised button in the middle.
-// Signing out lives on the Profile screen, away from the buttons people tap often.
+// Navigation for the passenger app:
+// - three tabs at the bottom: Ride (the map), Activity, Account
+// - inner screens get a slim top bar with back and SOS
+// While a trip is being planned or a ride is on, the home sheet needs the space, so the tabs hide there.
 import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import dynamic from 'next/dynamic';
-import { ChevronLeft, Clock, FileText, Home, IndianRupee, User } from 'lucide-react';
-import { SOSButton } from '@/components/complaint/SOSButton';
+import { ChevronLeft, Clock, Map, User } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-const LanguageSwitcher = dynamic(() => import('@/components/shared/LanguageSwitcher').then(m => m.LanguageSwitcher), { ssr: false });
+import { SOSButton } from '@/components/complaint/SOSButton';
+import { usePlan, useRideStore } from '@/store';
 
-// Screens reached from another screen get a back button instead of the logo
-const INNER_SCREENS = ['/scan', '/fare/verify', '/complaints/new', '/plate', '/heatmap'];
+const TAB_ROOTS = ['/dashboard', '/history', '/profile'];
 
-export function Navbar() {
+export function TopBar() {
   const { t } = useTranslation();
-  const pathname = usePathname().replace(/\/$/, '') || '/';
   const router = useRouter();
+  const path = usePathname().replace(/\/$/, '') || '/';
+  if (path === '/dashboard') return null; // the map screen floats its own buttons
+  const isTab = TAB_ROOTS.includes(path);
+  return (
+    <header className="fixed top-0 inset-x-0 z-50 pt-safe bg-background/90 backdrop-blur-md">
+      <div className="max-w-xl mx-auto h-14 flex items-center justify-between px-3">
+        {isTab ? <span className="w-11" /> : (
+          <button onClick={() => router.back()} className="w-11 h-11 flex items-center justify-center rounded-full active:bg-muted" aria-label={t('nav.back')}>
+            <ChevronLeft className="w-6 h-6" />
+          </button>
+        )}
+        <SOSButton compact />
+      </div>
+    </header>
+  );
+}
 
-  const isActive = (href: string) =>
-    href === '/fare'
-      ? ['/fare', '/scan'].some((p) => pathname === p || pathname.startsWith(p + '/')) // the whole fare check flow
-      : pathname === href || pathname.startsWith(href + '/');
+export function TabBar() {
+  const { t } = useTranslation();
+  const path = usePathname().replace(/\/$/, '') || '/';
+  const planning = !!usePlan((s) => s.drop);
+  const riding = !!useRideStore((s) => s.trip);
+  if (path === '/dashboard' && (planning || riding)) return null;
 
   const tabs = [
-    { href: '/dashboard', icon: Home, label: t('nav.home') },
-    { href: '/history', icon: Clock, label: t('nav.history') },
-    { href: '/fare', icon: IndianRupee, label: t('nav.checkFare'), main: true },
-    { href: '/complaints', icon: FileText, label: t('nav.complaints') },
-    { href: '/profile', icon: User, label: t('nav.profile') },
+    { href: '/dashboard', icon: Map, label: t('nav.ride') },
+    { href: '/history', icon: Clock, label: t('nav.activity') },
+    { href: '/profile', icon: User, label: t('nav.account') },
   ];
-
-  const inner = INNER_SCREENS.includes(pathname);
-
   return (
-    <>
-      {/* Top bar */}
-      <header className="fixed top-0 left-0 right-0 z-50 pt-safe bg-background/90 backdrop-blur-md">
-        <div className="max-w-xl mx-auto h-16 flex items-center justify-between gap-2 px-4">
-          {inner ? (
-            <button
-              onClick={() => router.back()}
-              className="w-11 h-11 -ml-2 flex items-center justify-center rounded-full active:bg-muted"
-              aria-label={t('nav.back')}
-            >
-              <ChevronLeft className="w-6 h-6" />
-            </button>
-          ) : (
-            <Link href="/dashboard" className="flex items-center gap-2 shrink-0" aria-label="AutoFair home">
-              <span className="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-xs font-semibold">AF</span>
-              <span className="hidden min-[400px]:inline text-xs font-semibold uppercase tracking-[0.18em]">AutoFair</span>
+    <nav className="fixed bottom-0 inset-x-0 z-50 pb-safe bg-white border-t border-line" aria-label="Main">
+      <div className="max-w-xl mx-auto grid grid-cols-3 h-[68px]">
+        {tabs.map(({ href, icon: Icon, label }) => {
+          const active = path === href || path.startsWith(href + '/');
+          return (
+            <Link key={href} href={href} aria-current={active ? 'page' : undefined} className="flex flex-col items-center justify-center gap-1">
+              <Icon className={`w-6 h-6 ${active ? 'text-black' : 'text-muted-foreground'}`} strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
+              <span className={`text-xs ${active ? 'font-bold' : 'text-muted-foreground'}`}>{label}</span>
             </Link>
-          )}
-
-          <div className="flex items-center gap-2">
-            <LanguageSwitcher compact />
-            <SOSButton compact />
-          </div>
-        </div>
-      </header>
-
-      {/* Bottom bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 pb-safe bg-surface rounded-t-[28px] shadow-[0_-8px_30px_-12px_rgba(28,27,25,0.18)]" aria-label="Main">
-        <div className="max-w-xl mx-auto grid grid-cols-5 h-[68px] items-end pb-2">
-          {tabs.map((tab) => {
-            const active = isActive(tab.href);
-            if (tab.main) {
-              return (
-                <Link key={tab.href} href={tab.href} aria-current={active ? 'page' : undefined} className="flex flex-col items-center gap-1 -mt-8">
-                  <span className={`w-16 h-16 rounded-full flex items-center justify-center ring-[6px] ring-background shadow-lift ${active ? 'bg-ink text-primary' : 'bg-primary text-foreground'}`}>
-                    <tab.icon className="w-7 h-7" aria-hidden="true" />
-                  </span>
-                  <span className="text-[11px] font-semibold leading-none">{tab.label}</span>
-                </Link>
-              );
-            }
-            return (
-              <Link
-                key={tab.href}
-                href={tab.href}
-                aria-current={active ? 'page' : undefined}
-                className="flex flex-col items-center justify-end gap-1 h-full min-w-0 px-1"
-              >
-                <tab.icon className={`w-6 h-6 ${active ? 'text-foreground' : 'text-muted-foreground/70'}`} aria-hidden="true" />
-                <span className={`w-full truncate text-center text-[11px] leading-none ${active ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
-                  {tab.label}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-    </>
+          );
+        })}
+      </div>
+    </nav>
   );
 }

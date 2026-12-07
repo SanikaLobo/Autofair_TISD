@@ -1,55 +1,57 @@
 @import "tailwindcss";
 
-/* Soft minimal theme: warm off-white background, white and charcoal cards with large radii,
-   one yellow accent, red only for danger. Text sizes and touch targets stay phone-friendly. */
+/* Kaali-peeli: the Mumbai auto's black body and yellow roof. A light road-grey ground so the map reads first,
+   true black for ink and primary actions, auto yellow for "go" moments, red only for SOS and overcharging.
+   Archivo carries everything; its wide cut is used for numbers and headlines, like signage and fare meters. */
 @theme {
-  --color-background: #F3EFEA;
-  --color-foreground: #1C1B19;
+  --color-background: #F2F2F0;
+  --color-foreground: #000000;
 
   --color-surface: #FFFFFF;
-  --color-surface-2: #F7F4F0;
-  --color-ink: #1F1E1C;          /* dark cards and dark buttons */
+  --color-surface-2: #EFEFEC;
+  --color-ink: #000000;
 
-  --color-primary: #F5C952;      /* the yellow accent */
-  --color-primary-foreground: #1C1B19;
+  --color-primary: #FFC800;
+  --color-primary-foreground: #000000;
 
-  --color-danger: #E5484D;
+  --color-danger: #E8361E;
   --color-danger-foreground: #FFFFFF;
 
-  --color-success: #2F9E62;
+  --color-success: #12A150;
   --color-success-foreground: #FFFFFF;
 
-  --color-warning: #E9A23B;
-  --color-warning-foreground: #1C1B19;
+  --color-warning: #F59E0B;
+  --color-warning-foreground: #000000;
 
-  --color-info: #3E7BFA;
+  --color-info: #2563EB;
   --color-info-foreground: #FFFFFF;
 
-  --color-muted: #ECE7E1;
-  --color-muted-foreground: #7D776F;
+  --color-muted: #E6E6E3;
+  --color-muted-foreground: #66665F;
 
-  --color-line: #E8E2DA;         /* hairline borders */
-  --color-border: #E8E2DA;
+  --color-line: #E3E3DF;
+  --color-border: #E3E3DF;
 
-  /* Fonts */
-  --font-display: "DM Sans", "Noto Sans Devanagari", sans-serif;
-  --font-heading: "DM Sans", "Noto Sans Devanagari", sans-serif;
-  --font-body: "DM Sans", "Noto Sans Devanagari", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-display: "Archivo Variable", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-heading: "Archivo Variable", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-body: "Archivo Variable", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-mono: "Archivo Variable", monospace;
 
-  /* Rounded corners */
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --radius-2xl: 24px;
-  --radius-3xl: 32px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 20px;
+  --radius-3xl: 28px;
   --radius-full: 9999px;
 
-  /* Soft shadows */
-  --shadow-soft: 0 6px 24px -8px rgba(28, 27, 25, 0.12);
-  --shadow-lift: 0 14px 34px -10px rgba(28, 27, 25, 0.22);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px -12px rgba(0, 0, 0, 0.18);
+  --shadow-lift: 0 -8px 30px -10px rgba(0, 0, 0, 0.25);
 }
+
+/* Wide cut for headlines and fare figures */
+.wide { font-stretch: 118%; letter-spacing: -0.02em; }
+.tabular { font-variant-numeric: tabular-nums; }
 
 @layer base {
   * {
@@ -74,8 +76,9 @@
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-weight: 700;
+    font-stretch: 112%;
+    letter-spacing: -0.02em;
     color: var(--color-foreground);
   }
 
@@ -107,11 +110,11 @@
     justify-content: center;
     gap: 0.5rem;
     font-family: var(--font-heading);
-    font-weight: 600;
-    font-size: 0.95rem;
+    font-weight: 650;
+    font-size: 1rem;
     border-radius: var(--radius-full);
     padding: 0.75rem 1.5rem;
-    min-height: 48px;
+    min-height: 52px;
     transition: transform 0.1s ease-out, background-color 0.15s ease, opacity 0.15s ease;
     cursor: pointer;
   }
@@ -163,7 +166,7 @@
     outline: none;
     background-color: var(--color-surface);
     border-color: var(--color-foreground);
-    box-shadow: 0 0 0 3px rgba(245, 201, 82, 0.45);
+    box-shadow: 0 0 0 3px rgba(255, 200, 0, 0.5);
   }
 
   /* Small rounded tags (status, counts) */
@@ -173,10 +176,8 @@
     gap: 0.375rem;
     padding: 0.2rem 0.6rem;
     border-radius: var(--radius-full);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     white-space: nowrap;
     background-color: var(--color-surface-2);
     color: var(--color-foreground);
@@ -202,12 +203,10 @@
     opacity: 0.8;
   }
 
-  /* Section label: small, spaced capitals */
+  /* Section label */
   .section-label {
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
     color: var(--color-muted-foreground);
     font-family: var(--font-heading);
     margin-bottom: 0.5rem;
@@ -224,12 +223,46 @@
   }
 }
 
-/* Leaflet zoom buttons, matching the soft cards */
-.leaflet-touch .leaflet-bar {
-  border: none !important;
-  border-radius: 14px !important;
-  overflow: hidden;
-  box-shadow: var(--shadow-soft) !important;
+/* MapLibre controls and attribution, kept small and out of the way */
+.maplibregl-ctrl-attrib { font-size: 10px !important; background: rgba(255,255,255,.7) !important; }
+.maplibregl-ctrl-group { border-radius: 14px !important; box-shadow: var(--shadow-soft) !important; }
+
+/* Bottom sheet that slides over the map */
+.sheet {
+  background: var(--color-surface);
+  border-radius: 28px 28px 0 0;
+  box-shadow: var(--shadow-lift);
+}
+.sheet::before {
+  content: "";
+  display: block;
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--color-muted);
+  margin: 10px auto 0;
+}
+
+/* Range slider: black track, yellow thumb */
+input[type="range"].slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, #000 var(--fill, 0%), var(--color-muted) var(--fill, 0%));
+}
+input[type="range"].slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  border: 3px solid #000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
 /* ── Mobile: safe areas (notch, status bar, gesture bar) and touch ─────────── */
