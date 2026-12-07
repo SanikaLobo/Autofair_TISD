@@ -1,27 +1,27 @@
 'use client';
 
-// Home: the map with one bottom sheet that walks the passenger through a ride in a few taps.
-//   idle   → "Where to?", check an auto, scan the meter, report a refusal
-//   route  → fair fare for the trip, a waiting-time slider, Start ride
-//   ride   → live ride: share link, "I've arrived · check meter"
-// Without a destination the ride can still start: the GPS distance becomes the estimate at the end.
+// Home: the map with one bottom sheet that walks a passenger through a ride.
+//   idle   → where you are, "Where to?", recent places, check an auto / scan the meter / report a refusal
+//   route  → the auto option with its fair fare, a waiting slider, Start ride
+//   ride   → the auto you're in (plate, rating), share your location, "I've arrived · check meter"
+// A ride can start without a destination: the GPS distance becomes the estimate at the end.
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { Ban, Camera, Flame, Moon, Plus, ScanLine, Search, Share2, X } from 'lucide-react';
+import { Ban, Camera, Clock, Flame, LocateFixed, MapPin, Moon, ScanLine, Search, Share2, Star, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore, useFareStore, usePlan, useRideStore } from '@/store';
-import { geoApi, insightsApi, plateApi } from '@/lib/api';
+import { geoApi, insightsApi, plateApi, type Place } from '@/lib/api';
 import { calculateFare } from '@/lib/fare';
 import { DEMO_MODE } from '@/lib/demoData';
-import { lastKnownFix, locate, quickFix, type LatLon } from '@/lib/location';
+import { lastKnownFix, locate, quickFix, recentPlaces, type LatLon } from '@/lib/location';
 import { startRide, endRide } from '@/lib/ride';
 import { prettyPlate } from '@/lib/plate';
 import { SOSButton } from '@/components/complaint/SOSButton';
 import { PlaceSearch } from '@/components/home/PlaceSearch';
-import { FareMeter } from '@/components/home/FareMeter';
+import { QuickReport } from '@/components/home/QuickReport';
 import { useToast } from '@/components/shared/Toast';
 
 const AutoMap = dynamic(() => import('@/components/map/AutoMap'), { ssr: false });
@@ -31,6 +31,18 @@ const mmss = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
+// Small auto drawn in the option card
+const AutoIcon = () => (
+  <svg width="52" height="36" viewBox="0 0 96 64" aria-hidden="true">
+    <path d="M14 46 V22 Q14 8 30 8 H56 Q66 8 70 18 L80 40 Q82 46 76 46 Z" fill="#000" />
+    <path d="M22 22 Q22 15 30 15 H44 V32 H22 Z" fill="#FFC800" /><path d="M50 15 H58 Q63 15 65 21 L71 34 H50 Z" fill="#FFC800" />
+    <rect x="10" y="40" width="72" height="8" rx="4" fill="#000" />
+    <circle cx="26" cy="52" r="9" fill="#000" /><circle cx="74" cy="52" r="9" fill="#000" />
+  </svg>
+);
+
+const BADGE_TONE: Record<string, string> = { good: 'bg-success text-white', avoid: 'bg-danger text-white', mixed: 'bg-warning text-black', new: 'bg-surface-2' };
+
 export default function Home() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -39,17 +51,35 @@ export default function Home() {
   const plan = usePlan();
   const fare = useFareStore();
   const { trip } = useRideStore();
-  const [me, setMe] = useState<LatLon | null>(() => lastKnownFix()?.position || null);
+  const [me, setMe] = useState<LatLon | null>(null);
+  const [meName, setMeName] = useState('');
+  const [locError, setLocError] = useState(false);
   const [searching, setSearching] = useState(false);
   const [routing, setRouting] = useState(false);
   const [hot, setHot] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const [now, setNow] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [recent, setRecent] = useState<Place[]>([]);
 
-  useEffect(() => locate((f) => setMe(f.position)), []);
+  // Where the passenger is: saved position at once, then the phone's location, then a street name
+  const findMe = () => locate((f) => { setMe(f.position); setLocError(false); }, () => setLocError(true));
+  useEffect(() => {
+    const saved = lastKnownFix();
+    if (saved) setMe(saved.position);
+    setRecent(recentPlaces().slice(0, 3));
+    return findMe();
+  }, []);
+  const meKey = me ? `${me[0].toFixed(3)},${me[1].toFixed(3)}` : '';
+  useEffect(() => {
+    if (!me) return;
+    geoApi.reverse(me[0], me[1]).then((r) => setMeName(r.display_name.split(',').slice(0, 2).join(','))).catch(() => {});
+  }, [meKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => { if (!trip) return; const tick = () => setNow(Date.now()); tick(); const id = setInterval(tick, 1000); return () => clearInterval(id); }, [trip]);
 
   const heat = useQuery({ queryKey: ['heatmap'], queryFn: insightsApi.heatmap, enabled: hot });
+  const auto = useQuery({ queryKey: ['plate', trip?.plate], queryFn: () => plateApi.get(trip!.plate!), enabled: !!trip?.plate });
 
   // Route + fair fare whenever pickup or destination changes
   const pickupPos = plan.pickup?.pos || me;
@@ -68,15 +98,18 @@ export default function Home() {
     ? calculateFare({ distance: plan.route.km, waitingMinutes: plan.waiting, departureTime: new Date() })
     : null, [plan.route, plan.waiting]);
 
-  // The estimate goes into the fare store so the meter check and the result screen can use it
+  // The estimate goes into the fare store so the meter check and the result can use it
   const commitEstimate = () => {
     if (!estimate || !plan.route) return;
     const input = { distance: plan.route.km, waitingMinutes: plan.waiting, departureTime: new Date() };
     fare.setFareInput(input);
     fare.setEstimate(estimate.totalFare, estimate.breakdown);
-    fare.setRoute(plan.pickup?.name || t('home.currentLocation'), plan.drop?.name || '', plan.route.km);
+    fare.setRoute(plan.pickup?.name || meName || t('home.currentLocation'), plan.drop?.name || '', plan.route.km);
     fare.setMeterWaitingMinutes(null);
   };
+  useEffect(() => { if (trip && estimate && !fare.estimatedFare) commitEstimate(); }, [trip, estimate]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const goTo = (p: Place) => plan.set({ pickup: null, drop: { name: p.name || p.display_name.split(',')[0], pos: [Number(p.lat), Number(p.lon)] }, route: null });
 
   const onStart = async () => {
     setBusy(true);
@@ -85,7 +118,11 @@ export default function Home() {
     catch (e: any) { toast.error(t('common.error'), e.message || ''); }
     finally { setBusy(false); }
   };
-
+  const quickStart = async () => {
+    setBusy(true);
+    await startRide({ startedBy: 'manual' }).catch((e) => toast.error(t('common.error'), e.message || ''));
+    setBusy(false);
+  };
   const onArrived = async () => {
     setBusy(true);
     if (!fare.estimatedFare) commitEstimate();
@@ -93,23 +130,11 @@ export default function Home() {
     setBusy(false);
     router.push('/scan');
   };
-
   const checkNow = () => { commitEstimate(); router.push('/scan'); };
-
-  // Destination added during a ride: its estimate becomes the fare to check against
-  useEffect(() => { if (trip && estimate && !fare.estimatedFare) commitEstimate(); }, [trip, estimate]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const refuse = async () => {
-    const fix = await quickFix();
-    await plateApi.refusal({ plate: fare.ridePlate || undefined, location: fix ? { lat: fix.position[0], lng: fix.position[1] } : undefined })
-      .then(() => toast.success(t('plate.refusalSent'), t('plate.refusalSentHint')))
-      .catch((e) => toast.error(t('common.error'), e.message || ''));
-  };
 
   const share = async () => {
     if (!trip) return;
-    // The demo app has no server for live links, so it shares the current spot on Google Maps
-    const fix = DEMO_MODE ? await quickFix() : null;
+    const fix = DEMO_MODE ? await quickFix() : null; // the demo app has no server for live links
     const link = fix ? `https://maps.google.com/?q=${fix.position[0]},${fix.position[1]}` : trip.shareUrl;
     const text = `${t('ride.shareText')} ${link}`;
     try { await navigator.share({ text }); } catch { window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank'); }
@@ -117,58 +142,84 @@ export default function Home() {
 
   const mode = searching ? 'search' : trip ? 'ride' : plan.drop ? 'route' : 'idle';
   const first = user?.name?.split(' ')[0] || '';
+  const inset = mode === 'route' ? 440 : mode === 'ride' ? 330 : 400;
 
   return (
     <div className={`fixed inset-0 overflow-hidden ${mode === 'search' ? 'z-[60]' : ''}`}>
       <AutoMap me={me} pickup={plan.pickup?.pos} drop={plan.drop?.pos} route={plan.route?.coords}
-        heat={hot ? heat.data?.cells || [] : null} bottomInset={mode === 'route' ? 420 : 300} />
+        heat={hot ? heat.data?.cells || [] : null} bottomInset={inset} />
 
-      {/* Floating top: account, hotspots, SOS */}
       {mode !== 'search' && (
-        <div className="absolute top-0 inset-x-0 pt-[calc(env(safe-area-inset-top,0px)+12px)] px-4 flex items-start justify-between gap-3 pointer-events-none">
-          <Link href="/profile" className="pointer-events-auto w-12 h-12 rounded-full bg-white shadow-[var(--shadow-soft)] flex items-center justify-center text-lg font-bold" aria-label={t('nav.profile')}>
-            {first.charAt(0) || 'A'}
-          </Link>
-          <div className="flex flex-col items-end gap-2 pointer-events-auto">
-            <SOSButton compact />
-            <button onClick={() => setHot(!hot)} aria-pressed={hot}
-              className={`h-10 px-3.5 rounded-full shadow-[var(--shadow-soft)] flex items-center gap-1.5 text-sm font-semibold ${hot ? 'bg-black text-primary' : 'bg-white'}`}>
-              <Flame className="w-4 h-4" aria-hidden="true" /> {t('home.hotspots')}
+        <>
+          <div className="absolute top-0 inset-x-0 pt-[calc(env(safe-area-inset-top,0px)+12px)] px-4 flex items-center justify-between pointer-events-none">
+            <Link href="/profile" className="pointer-events-auto w-12 h-12 rounded-full bg-white shadow-[var(--shadow-soft)] flex items-center justify-center text-lg font-bold" aria-label={t('nav.account')}>
+              {first.charAt(0) || 'A'}
+            </Link>
+            <div className="pointer-events-auto"><SOSButton compact /></div>
+          </div>
+
+          {/* Map buttons, just above the sheet */}
+          <div className="absolute right-4 flex flex-col gap-2" style={{ bottom: `calc(${inset}px + env(safe-area-inset-bottom,0px))` }}>
+            <button onClick={() => setHot(!hot)} aria-pressed={hot} aria-label={t('home.hotspots')}
+              className={`w-12 h-12 rounded-full shadow-[var(--shadow-soft)] flex items-center justify-center ${hot ? 'bg-black text-primary' : 'bg-white'}`}>
+              <Flame className="w-5 h-5" />
+            </button>
+            <button onClick={() => { findMe(); }} aria-label={t('home.myLocation')} className="w-12 h-12 rounded-full bg-white shadow-[var(--shadow-soft)] flex items-center justify-center">
+              <LocateFixed className="w-5 h-5" />
             </button>
           </div>
-        </div>
+        </>
       )}
 
-      {/* The sheet */}
-      <section className={`sheet absolute inset-x-0 bottom-0 ${mode === 'search' ? 'top-0 rounded-none z-[60]' : 'z-10'} ${mode === 'idle' ? 'pb-[calc(env(safe-area-inset-bottom,0px)+84px)]' : 'pb-[calc(env(safe-area-inset-bottom,0px)+16px)]'}`}>
+      <section className={`sheet absolute inset-x-0 bottom-0 ${mode === 'search' ? 'top-0 rounded-none' : ''} ${mode === 'idle' ? 'pb-[calc(env(safe-area-inset-bottom,0px)+84px)]' : 'pb-[calc(env(safe-area-inset-bottom,0px)+16px)]'}`}>
         {mode === 'search' && (
           <div className="h-full pt-[env(safe-area-inset-top,0px)]">
-            <PlaceSearch me={me} pickup={plan.pickup}
-              onClose={() => setSearching(false)}
+            <PlaceSearch me={me} pickup={plan.pickup} onClose={() => setSearching(false)}
               onDone={(pickup, drop) => { plan.set({ pickup, drop, route: null }); setSearching(false); }} />
           </div>
         )}
 
         {mode === 'idle' && (
           <div className="px-5 pt-4 space-y-4">
-            {hot && <p className="text-sm text-muted-foreground">{t('home.hotspotsHint')}</p>}
-            <button onClick={() => setSearching(true)} className="w-full h-14 rounded-2xl bg-surface-2 flex items-center gap-3 px-4 text-left">
-              <Search className="w-5 h-5" aria-hidden="true" />
-              <span className="text-lg font-semibold wide">{t('home.whereTo')}</span>
-            </button>
-            <div className="grid grid-cols-2 gap-3">
-              <Link href="/plate" className="h-[92px] rounded-2xl bg-primary p-4 flex flex-col justify-between active:scale-[0.98] transition-transform">
-                <ScanLine className="w-6 h-6" aria-hidden="true" />
-                <span className="font-semibold leading-tight">{t('home.checkAuto')}</span>
+            {hot ? <p className="text-sm">{t('home.hotspotsHint')}</p> : (
+              <p className="flex items-center gap-2 text-sm text-muted-foreground min-h-5">
+                <MapPin className="w-4 h-4 shrink-0 text-black" />
+                <span className="truncate">{locError ? t('home.locationOff') : meName ? `${t('home.youAreAt')} ${meName}` : t('report.locating')}</span>
+              </p>
+            )}
+            <div className="flex gap-2">
+              <button onClick={() => setSearching(true)} className="flex-1 h-14 rounded-2xl bg-surface-2 flex items-center gap-3 px-4 text-left">
+                <Search className="w-5 h-5" aria-hidden="true" />
+                <span className="text-lg font-semibold wide">{t('home.whereTo')}</span>
+              </button>
+              <button onClick={quickStart} disabled={busy} className="h-14 px-4 rounded-2xl bg-black text-primary font-semibold text-sm shrink-0">{t('home.justStart')}</button>
+            </div>
+            {recent.length > 0 && (
+              <ul className="-mt-1">
+                {recent.map((p) => (
+                  <li key={`${p.lat},${p.lon}`}>
+                    <button onClick={() => goTo(p)} className="w-full flex items-center gap-3 py-2.5 text-left">
+                      <span className="w-9 h-9 rounded-full bg-surface-2 flex items-center justify-center shrink-0"><Clock className="w-4 h-4" /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold truncate">{p.name || p.display_name.split(',')[0]}</span>
+                        <span className="block text-xs text-muted-foreground truncate">{p.display_name}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="grid grid-cols-3 gap-2.5">
+              <Link href="/plate" className="h-[88px] rounded-2xl bg-primary p-3 flex flex-col justify-between">
+                <ScanLine className="w-6 h-6" aria-hidden="true" /><span className="text-[15px] font-semibold leading-tight">{t('home.checkAuto')}</span>
               </Link>
-              <button onClick={() => router.push('/scan')} className="h-[92px] rounded-2xl bg-black text-white p-4 flex flex-col justify-between text-left active:scale-[0.98] transition-transform">
-                <Camera className="w-6 h-6 text-primary" aria-hidden="true" />
-                <span className="font-semibold leading-tight">{t('nav.scanMeter')}</span>
+              <Link href="/scan" className="h-[88px] rounded-2xl bg-black text-white p-3 flex flex-col justify-between">
+                <Camera className="w-6 h-6 text-primary" aria-hidden="true" /><span className="text-[15px] font-semibold leading-tight">{t('nav.scanMeter')}</span>
+              </Link>
+              <button onClick={() => setReporting(true)} className="h-[88px] rounded-2xl bg-white border border-line p-3 flex flex-col justify-between text-left">
+                <Ban className="w-6 h-6 text-danger" aria-hidden="true" /><span className="text-[15px] font-semibold leading-tight">{t('home.refused')}</span>
               </button>
             </div>
-            <button onClick={refuse} className="w-full h-12 rounded-2xl border border-line flex items-center justify-center gap-2 font-semibold">
-              <Ban className="w-5 h-5" aria-hidden="true" /> {t('plate.refused')}
-            </button>
           </div>
         )}
 
@@ -176,39 +227,39 @@ export default function Home() {
           <div className="px-5 pt-3 space-y-4">
             <div className="flex items-start gap-3">
               <div className="flex-1 min-w-0">
-                <p className="font-semibold truncate">{plan.pickup?.name || t('home.currentLocation')} → {plan.drop?.name}</p>
-                <p className="text-sm text-muted-foreground">
-                  {routing || !plan.route ? t('home.findingRoute') : `${plan.route.km.toFixed(1)} km${plan.route.min ? ` · ${plan.route.min} min` : ''}`}
-                </p>
+                <p className="text-sm text-muted-foreground truncate">{plan.pickup?.name || meName || t('home.currentLocation')}</p>
+                <p className="text-lg font-bold truncate">{plan.drop?.name}</p>
               </div>
               <button onClick={() => plan.reset()} className="w-10 h-10 -mr-2 rounded-full bg-surface-2 flex items-center justify-center shrink-0" aria-label={t('common.close')}>
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {estimate ? (
-              <FareMeter amount={estimate.totalFare} label={t('home.fairFare')}
-                sub={t('home.fairRange', { min: estimate.fareRangeMin, max: estimate.fareRangeMax })} />
-            ) : <div className="h-[104px] rounded-2xl bg-surface-2 animate-pulse" />}
+            {/* The auto option, with its fair fare */}
+            <div className="rounded-2xl border-2 border-black p-3.5 flex items-center gap-3">
+              <AutoIcon />
+              <div className="flex-1 min-w-0">
+                <p className="font-bold">{t('home.autoMeter')}</p>
+                <p className="text-sm text-muted-foreground">
+                  {routing || !plan.route ? t('home.findingRoute') : `${plan.route.km.toFixed(1)} km${plan.route.min ? ` · ${plan.route.min} min` : ''}`}
+                </p>
+              </div>
+              <div className="text-right">
+                {estimate ? <p className="wide tabular text-[28px] font-bold leading-none">₹{estimate.totalFare}</p> : <span className="block w-16 h-7 rounded bg-surface-2 animate-pulse" />}
+                {estimate && <p className="text-xs text-muted-foreground mt-1">₹{estimate.fareRangeMin}–{estimate.fareRangeMax}</p>}
+              </div>
+            </div>
 
             <div>
               <div className="flex justify-between text-sm font-semibold mb-2">
                 <label htmlFor="waiting">{t('home.waiting')}</label>
-                <span className="tabular">{plan.waiting} min</span>
+                <span className="tabular">{plan.waiting ? `+${plan.waiting} min` : t('home.noWaiting')}</span>
               </div>
-              <input id="waiting" type="range" min={0} max={30} step={1} value={plan.waiting} className="slider"
+              <input id="waiting" type="range" min={0} max={30} value={plan.waiting} className="slider"
                 style={{ ['--fill' as any]: `${(plan.waiting / 30) * 100}%` }}
                 onChange={(e) => plan.set({ waiting: Number(e.target.value) })} />
-              {estimate?.isNightSurcharge && (
-                <p className="mt-2 text-sm flex items-center gap-1.5"><Moon className="w-4 h-4" /> {t('home.nightOn')}</p>
-              )}
+              {estimate?.isNightSurcharge && <p className="mt-2 text-sm flex items-center gap-1.5"><Moon className="w-4 h-4" /> {t('home.nightOn')}</p>}
             </div>
-
-            <Link href="/plate" className="flex items-center gap-2 text-sm font-semibold">
-              {fare.ridePlate
-                ? <span className="px-3 py-1.5 rounded-lg border-2 border-black font-bold tracking-wider">{prettyPlate(fare.ridePlate)}</span>
-                : <><Plus className="w-4 h-4" /> {t('home.addPlate')}</>}
-            </Link>
 
             <div className="grid grid-cols-[1fr_auto] gap-3">
               <button onClick={onStart} disabled={!estimate || busy} className="btn-primary h-14 text-lg">{t('home.startRide')}</button>
@@ -219,28 +270,47 @@ export default function Home() {
 
         {mode === 'ride' && trip && (
           <div className="px-5 pt-3 space-y-4">
-            <div className="flex items-center gap-3">
-              <span className="w-3 h-3 rounded-full bg-success animate-pulse shrink-0" aria-hidden="true" />
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold">{t('ride.onRide')} <span className="tabular text-muted-foreground font-medium">· {mmss(now - +new Date(trip.startedAt))}</span></p>
-                <p className="text-sm text-muted-foreground truncate">
-                  {trip.plate ? prettyPlate(trip.plate) : t('ride.familyCanFollow')}
-                  {plan.drop ? ` · ${plan.drop.name}` : ''}
-                </p>
-              </div>
-              <button onClick={share} className="h-11 px-4 rounded-full bg-surface-2 flex items-center gap-2 text-sm font-semibold shrink-0">
+            <div className="flex items-center justify-between">
+              <p className="font-bold flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-success animate-pulse" aria-hidden="true" />
+                {t('ride.onRide')} <span className="tabular font-medium text-muted-foreground">{mmss(now - +new Date(trip.startedAt))}</span>
+              </p>
+              <button onClick={share} className="h-10 px-4 rounded-full bg-surface-2 flex items-center gap-2 text-sm font-semibold">
                 <Share2 className="w-4 h-4" /> {t('ride.share')}
               </button>
             </div>
-            {fare.estimatedFare
-              ? <FareMeter amount={fare.estimatedFare} label={t('home.fairFare')} sub={t('home.payOnly')} />
-              : <button onClick={() => setSearching(true)} className="w-full h-12 rounded-2xl bg-surface-2 flex items-center gap-3 px-4 font-semibold">
-                  <Search className="w-5 h-5" /> {t('home.addDestination')}
-                </button>}
+
+            {/* The auto you're in */}
+            {trip.plate ? (
+              <div className="rounded-2xl bg-surface-2 p-3.5 flex items-center gap-3">
+                <span className="px-3 py-2 rounded-lg border-[3px] border-black bg-white font-bold tracking-widest text-[15px] whitespace-nowrap">{prettyPlate(trip.plate)}</span>
+                <div className="flex-1 min-w-0 text-sm">
+                  {auto.data?.rating != null && <p className="font-semibold flex items-center gap-1"><Star className="w-4 h-4 fill-primary text-primary" /> {auto.data.rating} · {auto.data.reviewCount} {t('plate.reviews')}</p>}
+                  {auto.data && <span className={`inline-block mt-1 px-2 py-0.5 rounded-md text-xs font-semibold ${BADGE_TONE[auto.data.badge]}`}>{t(`plate.badge.${auto.data.badge}`)}</span>}
+                </div>
+              </div>
+            ) : (
+              <Link href="/plate" className="rounded-2xl bg-surface-2 p-3.5 flex items-center gap-3 font-semibold">
+                <ScanLine className="w-5 h-5" /> {t('home.addPlate')}
+              </Link>
+            )}
+
+            {fare.estimatedFare ? (
+              <div className="flex items-baseline justify-between">
+                <span className="text-muted-foreground">{t('home.fairFare')}{plan.drop ? ` · ${plan.drop.name}` : ''}</span>
+                <span className="wide tabular text-[28px] font-bold">₹{fare.estimatedFare}</span>
+              </div>
+            ) : (
+              <button onClick={() => setSearching(true)} className="w-full h-12 rounded-2xl border border-line flex items-center gap-3 px-4 font-semibold">
+                <Search className="w-5 h-5" /> {t('home.addDestination')}
+              </button>
+            )}
             <button onClick={onArrived} disabled={busy} className="btn-dark w-full h-14 text-lg">{t('home.arrived')}</button>
           </div>
         )}
       </section>
+
+      <QuickReport open={reporting} onClose={() => setReporting(false)} />
     </div>
   );
 }

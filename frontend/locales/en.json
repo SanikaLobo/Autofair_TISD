@@ -33,7 +33,7 @@
     "first": "first 1.5 km",
     "perKm": "per km after",
     "night": "night, 12–5 am",
-    "checkAuto": "Check an auto",
+    "checkAuto": "Check auto",
     "checkAutoHint": "Scan the number plate before you get in",
     "currentLocation": "Current location",
     "pickup": "Pickup",
@@ -53,7 +53,14 @@
     "findingRoute": "Finding the route…",
     "payOnly": "Pay around this. Scan the meter when you arrive.",
     "addDestination": "Add destination for a fare estimate",
-    "arrived": "I've arrived · Check meter"
+    "arrived": "I've arrived · Check meter",
+    "youAreAt": "You are at",
+    "locationOff": "Location is off. Turn it on to see where you are.",
+    "myLocation": "My location",
+    "justStart": "Just start",
+    "refused": "Driver refused",
+    "autoMeter": "Auto · by meter",
+    "noWaiting": "None"
   },
   "fare": {
     "title": "Estimate fare",
@@ -382,7 +389,7 @@
   },
   "verify2": {
     "noEstimate": "Where did you go?",
-    "noEstimateHint": "Pick the destination to work out the fair fare, then check the meter again.",
+    "noEstimateHint": "Pick where you went. The fair fare and the verdict appear right away.",
     "payIt": "The meter matches the official fare. Pay it.",
     "over": "₹{{amount}} more than the official fare ({{pct}}%)",
     "report": "Report this driver",
@@ -391,7 +398,14 @@
     "autoDescription": "Meter showed ₹{{meter}}; the official fare for the trip is ₹{{fair}}.",
     "share": "Share on WhatsApp",
     "shareText": "AutoFair: meter ₹{{meter}}, official fare ₹{{fair}}. Verdict: {{verdict}}.",
-    "done": "Done"
+    "done": "Done",
+    "receipt": "Fare receipt",
+    "base": "First 1.5 km",
+    "distance": "Rest of the distance",
+    "waiting": "Waiting",
+    "night": "Night (+25%)",
+    "toll": "Toll",
+    "overBy": "Overcharged by ₹{{amount}}"
   },
   "activity": {
     "title": "Activity",
@@ -406,5 +420,28 @@
     "tagline": "Know the fair auto fare before you pay.",
     "phone": "Mobile number",
     "oneAccount": "One account per number."
+  },
+  "report": {
+    "title": "Report a driver",
+    "what": "What happened",
+    "plate": "Auto number",
+    "note": "Anything else? (optional, you can speak)",
+    "yourLocation": "Your location",
+    "locating": "Finding where you are…",
+    "send": "Send report",
+    "sent": "Report sent to the RTO",
+    "sentHint": "It counts against this auto, so the next passenger sees it.",
+    "where": "Where",
+    "when": "When",
+    "repeat": "This auto now has {{count}} reports.",
+    "viewActivity": "See in Activity",
+    "kinds": {
+      "refused_to_go": "Refused to go",
+      "overcharging": "Overcharged",
+      "refused_meter": "No meter",
+      "rude_behavior": "Rude",
+      "unsafe_driving": "Rash driving",
+      "harassment": "Harassment"
+    }
   }
 }

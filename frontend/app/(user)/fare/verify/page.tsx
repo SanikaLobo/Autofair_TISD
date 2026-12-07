@@ -3,11 +3,13 @@
 // The result: one big verdict, the fair fare next to what the meter showed, and the next step in one tap.
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, CheckCircle2, Flag, Share2 } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Flag, Share2 } from 'lucide-react';
+import { prettyPlate } from '@/lib/plate';
 import { useTranslation } from 'react-i18next';
-import { useFareStore, usePlan, useRideStore } from '@/store';
-import { getVerdict, expectedFareFor } from '@/lib/fare';
-import { complaintApi } from '@/lib/api';
+import { useFareStore, usePlan, useRideStore, type PlanPlace } from '@/store';
+import { getVerdict, expectedFareFor, calculateFare } from '@/lib/fare';
+import { complaintApi, geoApi } from '@/lib/api';
+import { PlaceSearch } from '@/components/home/PlaceSearch';
 import { quickFix } from '@/lib/location';
 import { endRide } from '@/lib/ride';
 import { logRide } from '@/lib/localDb';
@@ -26,12 +28,13 @@ export default function VerifyPage() {
   const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
-  const { estimatedFare: estimateOnly, fareInput, meterWaitingMinutes, meterReading, pickupAddress, dropoffAddress, distance, ridePlate, clearFareState, setRidePlate } = useFareStore();
+  const { estimatedFare: estimateOnly, fareInput, meterWaitingMinutes, meterReading, pickupAddress, dropoffAddress, distance, ridePlate, clearFareState, setRidePlate, setFareInput, setEstimate, setRoute } = useFareStore();
   const resetPlan = usePlan((s) => s.reset);
   const rideOn = !!useRideStore((s) => s.trip);
   const estimatedFare = expectedFareFor(estimateOnly, fareInput, meterWaitingMinutes);
   const [reported, setReported] = useState(false);
   const [sending, setSending] = useState(false);
+  const [picking, setPicking] = useState(false);
   const logged = useRef(false);
 
   const result = estimatedFare && meterReading ? getVerdict(estimatedFare, meterReading) : null;
@@ -44,13 +47,33 @@ export default function VerifyPage() {
     logRide({ pickup: pickupAddress, dropoff: dropoffAddress, totalFare: result.actualFare, expectedFare: result.expectedFare, verdict: result.verdict, plate: ridePlate });
   }, [result]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Meter read but no trip planned: pick where you went, and the verdict appears right here
+  const pickDestination = async (pickup: PlanPlace | null, drop: PlanPlace) => {
+    setPicking(false);
+    const from = pickup?.pos || (await quickFix())?.position;
+    if (!from) return toast.error(t('common.error'), t('home.locationOff'));
+    const r = await geoApi.route(from, drop.pos).catch(() => null);
+    if (!r) return toast.error(t('common.error'), t('home.noRoute'));
+    const input = { distance: r.distanceKm, waitingMinutes: meterWaitingMinutes ?? 0, departureTime: new Date() };
+    const est = calculateFare(input);
+    setFareInput(input);
+    setEstimate(est.totalFare, est.breakdown);
+    setRoute(pickup?.name || t('home.currentLocation'), drop.name, r.distanceKm);
+  };
+
   if (!result || !estimatedFare) {
     return (
-      <div className="pt-10 space-y-4">
+      <div className="pt-6 space-y-4">
+        {meterReading ? <p className="text-muted-foreground">{t('scan2.meterShows')} <b className="text-foreground tabular">₹{meterReading}</b></p> : null}
         <h1 className="text-[28px] leading-tight">{t('verify2.noEstimate')}</h1>
         <p className="text-muted-foreground">{t('verify2.noEstimateHint')}</p>
-        <button onClick={() => router.push('/dashboard')} className="btn-dark w-full h-14">{t('home.whereTo')}</button>
+        <button onClick={() => setPicking(true)} className="btn-dark w-full h-14 text-lg">{t('home.whereTo')}</button>
         {ridePlate && <RateRide plate={ridePlate} />}
+        {picking && (
+          <div className="fixed inset-0 z-[70] bg-white pt-[env(safe-area-inset-top,0px)]">
+            <PlaceSearch me={null} pickup={null} onClose={() => setPicking(false)} onDone={pickDestination} />
+          </div>
+        )}
       </div>
     );
   }
@@ -75,7 +98,6 @@ export default function VerifyPage() {
       if (pickupAddress || dropoffAddress) fd.append('route', JSON.stringify({ pickup: pickupAddress, dropoff: dropoffAddress, distance: distance ?? undefined }));
       await complaintApi.create(fd);
       setReported(true);
-      toast.success(t('verify2.reported'), t('verify2.reportedHint'));
     } catch (e: any) {
       toast.error(t('common.error'), e.message || '');
     } finally {
@@ -100,21 +122,46 @@ export default function VerifyPage() {
         </p>
       </section>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl bg-white p-4">
-          <p className="text-sm text-muted-foreground">{t('home.fairFare')}</p>
-          <p className="wide tabular text-[34px] font-bold leading-none mt-1">₹{result.expectedFare}</p>
-        </div>
-        <div className="rounded-2xl bg-black text-white p-4">
-          <p className="text-sm text-white/60">{t('scan2.meterShows')}</p>
-          <p className={`wide tabular text-[34px] font-bold leading-none mt-1 ${over && result.verdict !== 'fair' ? 'text-[#FF6A55]' : 'text-primary'}`}>₹{result.actualFare}</p>
-        </div>
-      </div>
+      {/* Receipt: how the fair fare adds up, and what the meter said */}
+      {(() => {
+        const b = fareInput ? calculateFare({ ...fareInput, waitingMinutes: meterWaitingMinutes ?? fareInput.waitingMinutes }).breakdown : null;
+        const row = (label: string, v: number) => v > 0 && (
+          <div className="flex justify-between py-1.5"><span className="text-muted-foreground">{label}</span><span className="tabular">₹{v.toFixed(2)}</span></div>
+        );
+        return (
+          <section className="rounded-2xl bg-white p-4">
+            <p className="font-bold">{t('verify2.receipt')}{distance ? ` · ${distance.toFixed(1)} km` : ''}</p>
+            {b && <div className="mt-2 text-[15px]">
+              {row(t('verify2.base'), b.baseFare)}
+              {row(t('verify2.distance'), b.distanceCharge)}
+              {row(t('verify2.waiting'), b.waitingCharge)}
+              {row(t('verify2.night'), b.nightSurcharge)}
+              {row(t('verify2.toll'), b.tollCharge)}
+            </div>}
+            <div className="flex justify-between items-baseline border-t border-line mt-2 pt-3">
+              <span className="font-semibold">{t('home.fairFare')}</span><span className="wide tabular text-2xl font-bold">₹{result.expectedFare}</span>
+            </div>
+            <div className="flex justify-between items-baseline mt-1">
+              <span className="font-semibold">{t('scan2.meterShows')}</span>
+              <span className={`wide tabular text-2xl font-bold ${result.verdict === 'fair' ? '' : 'text-danger'}`}>₹{result.actualFare}</span>
+            </div>
+          </section>
+        );
+      })()}
 
-      {result.isOvercharged && (
-        <button onClick={report} disabled={reported || sending} className="btn-danger w-full h-14 text-lg">
-          <Flag className="w-5 h-5" /> {reported ? t('verify2.reported') : t('verify2.report')}
+      {result.isOvercharged && !reported && (
+        <button onClick={report} disabled={sending} className="btn-danger w-full h-14 text-lg">
+          <Flag className="w-5 h-5" /> {t('verify2.report')}
         </button>
+      )}
+      {reported && (
+        <div className="rounded-2xl bg-success/10 p-4 flex items-start gap-3">
+          <span className="w-9 h-9 rounded-full bg-success text-white flex items-center justify-center shrink-0"><Check className="w-5 h-5" strokeWidth={3} /></span>
+          <div>
+            <p className="font-bold">{t('report.sent')}</p>
+            <p className="text-sm text-muted-foreground">{ridePlate ? `${prettyPlate(ridePlate)} · ` : ''}{t('verify2.overBy', { amount: Math.abs(result.difference).toFixed(0) })}</p>
+          </div>
+        </div>
       )}
       <button onClick={share} className="btn-ghost w-full h-14"><Share2 className="w-5 h-5" /> {t('verify2.share')}</button>
 

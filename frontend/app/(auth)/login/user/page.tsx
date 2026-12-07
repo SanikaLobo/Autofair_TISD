@@ -7,7 +7,6 @@ import { ArrowRight } from 'lucide-react';
 import { useAuthStore } from '@/store';
 import { useToast } from '@/components/shared/Toast';
 import { useTranslation } from 'react-i18next';
-import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 import { authApi } from '@/lib/api';
 
 export default function UserLoginPage() {
@@ -40,7 +39,7 @@ export default function UserLoginPage() {
 
   return (
     <div className="min-h-screen bg-primary flex flex-col">
-      <div className="px-5 pt-[calc(env(safe-area-inset-top,0px)+16px)] flex justify-end"><LanguageSwitcher compact /></div>
+      <div className="pt-[env(safe-area-inset-top,0px)]" />
 
       {/* Kaali-peeli: the auto's yellow roof over its black body */}
       <div className="flex-1 flex flex-col justify-end px-5 pb-8">
