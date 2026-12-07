@@ -57,11 +57,23 @@ jobs:
           name: autofair-apk
           path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
 
-      # Also keep the latest APK on the "apk" branch, so it can be fetched with plain git
+      # Our build repo keeps the latest APK on an "apk" branch (fetched with plain git)
       - name: Save APK to the apk branch
+        if: github.repository == 'How2Invade/avish'
         working-directory: .
         run: |
           mkdir /tmp/out && cp frontend/android/app/build/outputs/apk/debug/app-debug.apk /tmp/out/AutoFair.apk
           cd /tmp/out && git init -q -b apk && git add AutoFair.apk
           git -c user.name="Meet Mangaonkar" -c user.email="meetmangaonkar@gmail.com" commit -qm "apk from ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk
+
+      # Everywhere else the APK goes on the Releases page (not downloaded by git clone)
+      - name: Publish APK as the latest release
+        if: github.repository != 'How2Invade/avish'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp frontend/android/app/build/outputs/apk/debug/app-debug.apk AutoFair.apk
+          gh release delete latest --cleanup-tag -y || true
+          gh release create latest AutoFair.apk --target "$GITHUB_SHA" --title "AutoFair app (latest)" \
+            --notes "Android app built from ${GITHUB_SHA::7}. Download AutoFair.apk, open it on the phone and allow installing from this source. Uninstall an older AutoFair first."

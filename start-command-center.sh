@@ -2,7 +2,7 @@
 # AutoFair command center on this Mac: the backend (with its own database) + the RTO dashboard.
 # Connect the Mac and the phone to the same Wi-Fi or the phone's hotspot, then run:  ./start-command-center.sh
 cd "$(dirname "$0")"
-IP=$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null)
+IP=$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || hostname -I 2>/dev/null | cut -d" " -f1)
 
 echo "Installing (first run only)…"
 (cd backend && npm install --no-audit --no-fund --loglevel=error)
@@ -22,5 +22,5 @@ echo "  Command center: http://localhost:3005/login/admin"
 echo "  Login: admin@autofair.demo / AutoFair@2026"
 echo "  Stop: press Ctrl+C"
 echo "==============================================================="
-sleep 6 && open "http://localhost:3005/login/admin"
+sleep 6 && (open "http://localhost:3005/login/admin" 2>/dev/null || xdg-open "http://localhost:3005/login/admin" 2>/dev/null &)
 wait
