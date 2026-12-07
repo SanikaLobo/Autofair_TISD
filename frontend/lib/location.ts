@@ -1,6 +1,34 @@
 // Device location for the fare screen: shows a position instantly and then sharpens it,
 // and remembers the places a passenger picked recently.
 import type { Place } from './api';
+import { Geolocation } from '@capacitor/geolocation';
+import { Capacitor } from '@capacitor/core';
+
+// On the phone, location comes from Android's own location service (fast last-known fix, proper permission
+// prompt). On the web, from the browser. Both behave like navigator.geolocation.
+type Ok = (p: GeolocationPosition) => void;
+type Fail = (e: { code: number }) => void;
+const nativeWatches = new Map<number, Promise<string>>();
+let nextWatch = 1;
+const failWith = (fail: Fail) => (e: any) => fail({ code: /denied|permission/i.test(String(e?.message)) ? 1 : 2 });
+const geo = {
+  available: () => Capacitor.isNativePlatform() || (typeof navigator !== 'undefined' && 'geolocation' in navigator),
+  getCurrentPosition(ok: Ok, fail: Fail, opts: PositionOptions) {
+    if (!Capacitor.isNativePlatform()) return navigator.geolocation.getCurrentPosition(ok, fail, opts);
+    Geolocation.getCurrentPosition(opts).then((p) => ok(p as unknown as GeolocationPosition), failWith(fail));
+  },
+  watchPosition(ok: Ok, fail: Fail, opts: PositionOptions): number {
+    if (!Capacitor.isNativePlatform()) return navigator.geolocation.watchPosition(ok, fail, opts);
+    const id = nextWatch++;
+    nativeWatches.set(id, Geolocation.watchPosition(opts, (p, err) => (p ? ok(p as unknown as GeolocationPosition) : err && failWith(fail)(err))));
+    return id;
+  },
+  clearWatch(id: number) {
+    if (!Capacitor.isNativePlatform()) return navigator.geolocation.clearWatch(id);
+    nativeWatches.get(id)?.then((cb) => Geolocation.clearWatch({ id: cb }));
+    nativeWatches.delete(id);
+  },
+};
 
 export type LatLon = [number, number];
 export interface Fix { position: LatLon; accuracy: number }
@@ -28,7 +56,7 @@ const save = (fix: Fix) => localStorage.setItem(LAST_KEY, JSON.stringify({ ...fi
  * Returns a function that stops listening.
  */
 export const locate = (onFix: (fix: Fix) => void, onError?: (code: number) => void) => {
-  if (!('geolocation' in navigator)) {
+  if (!geo.available()) {
     onError?.(2);
     return () => {};
   }
@@ -42,18 +70,18 @@ export const locate = (onFix: (fix: Fix) => void, onError?: (code: number) => vo
     onFix(fix);
     if (best <= 25) stop();
   };
-  const fail = (err: GeolocationPositionError) => {
+  const fail = (err: { code: number }) => {
     if (best === Infinity) onError?.(err.code); // only an error if we never got any position
   };
 
   // A position the phone already has (up to 10 min old) comes back in milliseconds; GPS then corrects it
-  navigator.geolocation.getCurrentPosition(accept, fail, { enableHighAccuracy: false, maximumAge: 600_000, timeout: 5_000 });
-  const watchId = navigator.geolocation.watchPosition(accept, fail, { enableHighAccuracy: true, maximumAge: 0, timeout: 20_000 });
+  geo.getCurrentPosition(accept, fail, { enableHighAccuracy: false, maximumAge: 600_000, timeout: 5_000 });
+  const watchId = geo.watchPosition(accept, fail, { enableHighAccuracy: true, maximumAge: 0, timeout: 20_000 });
   const timer = window.setTimeout(() => stop(), 20_000);
 
   function stop() {
     stopped = true;
-    navigator.geolocation.clearWatch(watchId);
+    geo.clearWatch(watchId);
     window.clearTimeout(timer);
   }
   return stop;
@@ -62,8 +90,8 @@ export const locate = (onFix: (fix: Fix) => void, onError?: (code: number) => vo
 /** One position within a few seconds (last known or network), or null. For SOS, refusals and reports. */
 export const quickFix = (): Promise<Fix | null> =>
   new Promise((resolve) => {
-    if (!('geolocation' in navigator)) return resolve(lastKnownFix());
-    navigator.geolocation.getCurrentPosition(
+    if (!geo.available()) return resolve(lastKnownFix());
+    geo.getCurrentPosition(
       (p) => { const fix: Fix = { position: [p.coords.latitude, p.coords.longitude], accuracy: p.coords.accuracy }; save(fix); resolve(fix); },
       () => resolve(lastKnownFix()),
       { enableHighAccuracy: false, maximumAge: 120_000, timeout: 4_000 }
