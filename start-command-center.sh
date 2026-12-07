@@ -9,6 +9,7 @@ echo "Installing (first run only)…"
 (cd frontend && npm install --no-audit --no-fund --loglevel=error)
 
 (cd backend && node scripts/demo-server.js) &
+rm -rf frontend/.next   # old cached pages would hide updates
 (cd frontend && NEXT_PUBLIC_API_URL=http://localhost:5001/api npx next dev -p 3005 > /dev/null 2>&1) &
 
 # Wait for the server to answer
