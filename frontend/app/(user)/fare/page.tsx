@@ -6,6 +6,6 @@ import { useRouter } from 'next/navigation';
 
 export default function FareRedirect() {
   const router = useRouter();
-  useEffect(() => { router.replace('/dashboard'); }, [router]);
+  useEffect(() => { router.replace('/ride'); }, [router]);
   return null;
 }

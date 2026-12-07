@@ -12,7 +12,7 @@ import { useRouter } from 'next/navigation';
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 import { useTranslation } from 'react-i18next';
 import { RideSettings } from '@/components/ride/RideSettings';
-import { OfflineMapCard } from '@/components/map/OfflineMapCard';
+import { ServerCard } from '@/components/shared/ServerCard';
 
 export default function ProfilePage() {
   const { t } = useTranslation();
@@ -161,7 +161,8 @@ export default function ProfilePage() {
 
       <RideSettings />
 
-      <OfflineMapCard />
+      <ServerCard />
+
 
       {/* Emergency Contacts (SOS) */}
       <div className="card p-6 space-y-4">

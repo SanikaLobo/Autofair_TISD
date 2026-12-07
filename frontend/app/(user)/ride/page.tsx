@@ -5,7 +5,7 @@
 //   route  → the auto option with its fair fare, a waiting slider, Start ride
 //   ride   → the auto you're in (plate, rating), share your location, "I've arrived · check meter"
 // A ride can start without a destination: the GPS distance becomes the estimate at the end.
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
@@ -43,7 +43,7 @@ const AutoIcon = () => (
 
 const BADGE_TONE: Record<string, string> = { good: 'bg-success text-white', avoid: 'bg-danger text-white', mixed: 'bg-warning text-black', new: 'bg-surface-2' };
 
-export default function Home() {
+export default function RidePage() {
   const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
@@ -61,9 +61,17 @@ export default function Home() {
   const [now, setNow] = useState(0);
   const [busy, setBusy] = useState(false);
   const [recent, setRecent] = useState<Place[]>([]);
+  const [collapsed, setCollapsed] = useState(false);
+  const dragY = useRef(0);
 
   // Where the passenger is: saved position at once, then the phone's location, then a street name
   const findMe = () => locate((f) => { setMe(f.position); setLocError(false); }, () => setLocError(true));
+  // Links from the dashboard: /ride?search=1 opens "Where to?", /ride?hot=1 shows hotspots
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('search')) setSearching(true);
+    if (q.get('hot')) setHot(true);
+  }, []);
   useEffect(() => {
     const saved = lastKnownFix();
     if (saved) setMe(saved.position);
@@ -142,7 +150,7 @@ export default function Home() {
 
   const mode = searching ? 'search' : trip ? 'ride' : plan.drop ? 'route' : 'idle';
   const first = user?.name?.split(' ')[0] || '';
-  const inset = mode === 'route' ? 440 : mode === 'ride' ? 330 : 400;
+  const inset = (collapsed ? 76 : mode === 'route' ? 440 : mode === 'ride' ? 330 : 400) + 68;
 
   return (
     <div className={`fixed inset-0 overflow-hidden ${mode === 'search' ? 'z-[60]' : ''}`}>
@@ -151,7 +159,7 @@ export default function Home() {
 
       {mode !== 'search' && (
         <>
-          <div className="absolute top-0 inset-x-0 pt-[calc(env(safe-area-inset-top,0px)+12px)] px-4 flex items-center justify-between pointer-events-none">
+          <div className="absolute top-0 inset-x-0 z-10 pt-[calc(env(safe-area-inset-top,0px)+12px)] px-4 flex items-center justify-between pointer-events-none">
             <Link href="/profile" className="pointer-events-auto w-12 h-12 rounded-full bg-white shadow-[var(--shadow-soft)] flex items-center justify-center text-lg font-bold" aria-label={t('nav.account')}>
               {first.charAt(0) || 'A'}
             </Link>
@@ -159,7 +167,7 @@ export default function Home() {
           </div>
 
           {/* Map buttons, just above the sheet */}
-          <div className="absolute right-4 flex flex-col gap-2" style={{ bottom: `calc(${inset}px + env(safe-area-inset-bottom,0px))` }}>
+          <div className="absolute right-4 z-10 flex flex-col gap-2" style={{ bottom: `calc(${inset}px + env(safe-area-inset-bottom,0px))` }}>
             <button onClick={() => setHot(!hot)} aria-pressed={hot} aria-label={t('home.hotspots')}
               className={`w-12 h-12 rounded-full shadow-[var(--shadow-soft)] flex items-center justify-center ${hot ? 'bg-black text-primary' : 'bg-white'}`}>
               <Flame className="w-5 h-5" />
@@ -171,7 +179,14 @@ export default function Home() {
         </>
       )}
 
-      <section className={`sheet absolute inset-x-0 bottom-0 ${mode === 'search' ? 'top-0 rounded-none' : ''} ${mode === 'idle' ? 'pb-[calc(env(safe-area-inset-bottom,0px)+84px)]' : 'pb-[calc(env(safe-area-inset-bottom,0px)+16px)]'}`}>
+      <section className={`sheet absolute inset-x-0 z-10 ${mode === 'search' ? 'top-0 bottom-0 rounded-none' : 'bottom-[calc(68px+env(safe-area-inset-bottom,0px))] pb-4'}`}>
+        {mode !== 'search' && (
+          <button onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? t('home.expand') : t('home.collapse')} aria-expanded={!collapsed}
+            onPointerDown={(e) => { dragY.current = e.clientY; }}
+            onPointerUp={(e) => { const d = e.clientY - dragY.current; if (Math.abs(d) > 30) setCollapsed(d > 0); dragY.current = 0; }}
+            className="w-full h-8 flex justify-center items-center touch-none"><span className="grabber" /></button>
+        )}
+        <div className={collapsed && mode !== 'search' ? 'max-h-[76px] overflow-hidden' : ''}>
         {mode === 'search' && (
           <div className="h-full pt-[env(safe-area-inset-top,0px)]">
             <PlaceSearch me={me} pickup={plan.pickup} onClose={() => setSearching(false)}
@@ -180,7 +195,7 @@ export default function Home() {
         )}
 
         {mode === 'idle' && (
-          <div className="px-5 pt-4 space-y-4">
+          <div className="px-5 pt-1 space-y-4">
             {hot ? <p className="text-sm">{t('home.hotspotsHint')}</p> : (
               <p className="flex items-center gap-2 text-sm text-muted-foreground min-h-5">
                 <MapPin className="w-4 h-4 shrink-0 text-black" />
@@ -224,7 +239,7 @@ export default function Home() {
         )}
 
         {mode === 'route' && (
-          <div className="px-5 pt-3 space-y-4">
+          <div className="px-5 pt-1 space-y-4">
             <div className="flex items-start gap-3">
               <div className="flex-1 min-w-0">
                 <p className="text-sm text-muted-foreground truncate">{plan.pickup?.name || meName || t('home.currentLocation')}</p>
@@ -269,7 +284,7 @@ export default function Home() {
         )}
 
         {mode === 'ride' && trip && (
-          <div className="px-5 pt-3 space-y-4">
+          <div className="px-5 pt-1 space-y-4">
             <div className="flex items-center justify-between">
               <p className="font-bold flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-success animate-pulse" aria-hidden="true" />
@@ -308,6 +323,7 @@ export default function Home() {
             <button onClick={onArrived} disabled={busy} className="btn-dark w-full h-14 text-lg">{t('home.arrived')}</button>
           </div>
         )}
+        </div>
       </section>
 
       <QuickReport open={reporting} onClose={() => setReporting(false)} />

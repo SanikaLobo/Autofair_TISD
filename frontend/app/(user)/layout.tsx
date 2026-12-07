@@ -8,13 +8,13 @@ import { SosCountdown } from '@/components/ride/SosCountdown';
 import { AppActions } from '@/components/ride/AppActions';
 
 export default function UserLayout({ children }: { children: React.ReactNode }) {
-  const home = (usePathname().replace(/\/$/, '') || '/') === '/dashboard';
+  const fullBleed = (usePathname().replace(/\/$/, '') || '/') === '/ride'; // the map fills the screen
   return (
     <div className="min-h-screen bg-background">
       <TopBar />
       <AppActions />
       <SosCountdown />
-      {home ? <RequireAuth>{children}</RequireAuth> : (
+      {fullBleed ? <RequireAuth>{children}</RequireAuth> : (
         <main className="min-h-screen pt-[calc(4rem+env(safe-area-inset-top,0px))] pb-[calc(6rem+env(safe-area-inset-bottom,0px))]">
           <div className="max-w-xl mx-auto px-5">
             <RequireAuth>{children}</RequireAuth>

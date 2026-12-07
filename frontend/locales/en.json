@@ -60,7 +60,9 @@
     "justStart": "Just start",
     "refused": "Driver refused",
     "autoMeter": "Auto · by meter",
-    "noWaiting": "None"
+    "noWaiting": "None",
+    "expand": "Show more",
+    "collapse": "Show the map"
   },
   "fare": {
     "title": "Estimate fare",
@@ -370,7 +372,7 @@
   "scan2": {
     "title": "Check the meter",
     "pointHint": "Point the camera at the meter. It reads by itself.",
-    "liveHint": "Keep the fare inside the yellow box",
+    "liveHint": "Hold the meter inside the box",
     "reading": "Reading the meter…",
     "readLive": "Read from the camera. Fix it if it looks wrong.",
     "readPhoto": "Read from the photo. Fix it if it looks wrong.",
@@ -385,7 +387,12 @@
     "meterShows": "Meter shows",
     "fairWas": "Fair fare for this trip: ₹{{fare}}",
     "scanAgain": "Scan again",
-    "seeResult": "See result"
+    "seeResult": "See result",
+    "plateHint": "Fit the number plate inside the box",
+    "cantRead": "Can't read it?",
+    "typeFare": "Tap here and type the fare yourself",
+    "typePlate": "Tap here and type the number yourself",
+    "isThisRight": "Is this right?"
   },
   "verify2": {
     "noEstimate": "Where did you go?",
@@ -442,6 +449,34 @@
       "rude_behavior": "Rude",
       "unsafe_driving": "Rash driving",
       "harassment": "Harassment"
-    }
+    },
+    "addPhotos": "Add photos"
+  },
+  "server": {
+    "title": "Command center",
+    "hint": "Connect to the laptop running the AutoFair command center (same Wi-Fi or hotspot). Type the address it shows.",
+    "connected": "Connected. SOS alerts, reports and rides now show up live in the command center.",
+    "address": "Laptop address",
+    "connect": "Connect",
+    "failed": "Can't reach it. Check that the laptop is on the same Wi-Fi and the command center is running.",
+    "disconnect": "Use the app on its own"
+  },
+  "dash": {
+    "hello": "Hello,",
+    "tapToOpen": "Tap to open the ride",
+    "knowFare": "Know the fair fare before you ride",
+    "checkAutoHint": "Scan the plate first",
+    "scanHint": "At the end of the ride",
+    "report": "Report a driver",
+    "reportHint": "Refused, overcharged…",
+    "hotHint": "Where to be careful",
+    "tariff": "Official Mumbai auto fare",
+    "first": "first 1.5 km",
+    "perKm": "per km after",
+    "night": "12 to 5 AM",
+    "contactsSet": "{{count}} emergency contact(s) set",
+    "addContacts": "Add emergency contacts",
+    "contactsHint": "They get your location when you press SOS",
+    "recent": "Recent"
   }
 }
