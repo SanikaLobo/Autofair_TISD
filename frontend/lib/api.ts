@@ -6,7 +6,7 @@ import { getToken, saveToken, clearToken } from './authToken';
 // emulator) or https://api.example.com/api (release). Set NEXT_PUBLIC_API_URL at build time.
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
-const api = axios.create({
+export const api = axios.create({
   baseURL: API_BASE,
   withCredentials: true, // web: send the session cookie
   headers: { 'Content-Type': 'application/json' },

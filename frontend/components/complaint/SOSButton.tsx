@@ -5,8 +5,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, X } from 'lucide-react';
 import { useSOSStore, useAuthStore } from '@/store';
-import { sosApi, type ApiError } from '@/lib/api';
-import { queueSos, type SosPayload } from '@/lib/sosQueue';
+import { fireSos } from '@/lib/sos';
 import { useToast } from '@/components/shared/Toast';
 import { useTranslation } from 'react-i18next';
 
@@ -31,64 +30,16 @@ export function SOSButton({ compact }: SOSButtonProps) {
   };
 
   const sendSOS = async () => {
+    if (!user) return;
     setSending(true);
     setShowModal(false);
-
     try {
-      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, reject, {
-          timeout: 10000,
-          enableHighAccuracy: true,
-        });
-      });
-
-      let batteryPercent: number | undefined;
-      try {
-        const battery = await (navigator as any).getBattery?.();
-        if (battery) batteryPercent = Math.round(battery.level * 100);
-      } catch {}
-
-      const payload: SosPayload = {
-        clientId: crypto.randomUUID(),
-        location: {
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-          accuracy: position.coords.accuracy,
-        },
-        batteryPercent,
-        reason: reason || undefined,
-      };
-
-      let offline = false;
-      try {
-        await sosApi.send(payload);
-        setLastSent(new Date());
-        toast.success(t('nav.sos'), 'Admin and emergency contacts have been alerted.');
-      } catch (err) {
-        if (!(err as ApiError).offline) throw err;
-        // No internet: keep it and send it automatically when the connection returns
-        offline = true;
-        queueSos(payload);
-        toast.error(t('nav.sos'), 'No internet. Your SOS is saved and will be sent when you are back online. Call 112 now if you are in danger.');
-      }
-
-      const contact = user?.emergencyContacts?.[0];
-      if (contact) {
-        const lat = position.coords.latitude;
-        const lng = position.coords.longitude;
-        const message = encodeURIComponent(
-          `🚨 SOS Alert from ${user.name}!\n\nI need help. My current location:\nhttps://maps.google.com/?q=${lat},${lng}\n\nSent via AutoFair`
-        );
-        const phone = contact.phone.replace(/\D/g, '').slice(-10);
-        // WhatsApp needs data; a text message works without it
-        window.open(offline ? `sms:+91${phone}?body=${message}` : `https://wa.me/91${phone}?text=${message}`, '_blank');
-      }
+      const { offline, texted } = await fireSos(user, reason || undefined);
+      setLastSent(new Date());
+      if (offline) toast.error(t('nav.sos'), t('sos.savedOffline'));
+      else toast.success(t('nav.sos'), texted ? t('sos.sentWithContacts', { count: texted }) : t('sos.sentNoContacts'));
     } catch (error: any) {
-      if (error.code === 1) {
-        toast.error(t('common.error'), 'Please allow location access for SOS to work.');
-      } else {
-        toast.error(t('common.error'), 'Unable to send alert. Please call 112 or 100.');
-      }
+      toast.error(t('common.error'), error.code === 1 ? t('sos.needLocation') : t('sos.failed'));
     } finally {
       setSending(false);
       setReason('');

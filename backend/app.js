@@ -16,6 +16,7 @@ const adminRoutes = require('./routes/admin');
 const ocrRoutes = require('./routes/ocr');
 const geoRoutes = require('./routes/geo');
 const plateRoutes = require('./routes/plates');
+const tripRoutes = require('./routes/trips');
 
 // Origins allowed to call the API with credentials:
 // the web app, the Capacitor WebView (Android uses https://localhost, iOS capacitor://localhost),
@@ -79,6 +80,8 @@ const createApp = () => {
   app.use('/api/ocr', ocrRoutes);
   app.use('/api/geo', geoRoutes);
   app.use('/api/plates', plateRoutes);
+  app.use('/api/trips', tripRoutes.router);
+  app.use('/t', tripRoutes.share); // live ride links for family
 
   app.use((req, res) => {
     res.status(404).json({ success: false, message: `Route ${req.originalUrl} not found.`, code: 'NOT_FOUND' });

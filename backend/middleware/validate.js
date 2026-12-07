@@ -87,6 +87,14 @@ const schemas = {
     location: location.optional(),
     note: z.string().trim().max(300).optional(),
   }),
+  tripStart: z.object({
+    plate: z.string().trim().max(20).optional(),
+    startedBy: z.enum(['manual', 'plate', 'detected', 'sos']).optional(),
+    sos: bool.optional(),
+  }),
+  tripPoints: z.object({
+    points: z.array(z.object({ lat: num.min(-90).max(90), lng: num.min(-180).max(180), t: num })).min(1).max(200),
+  }),
   sos: z.object({
     location: z.object({ lat: num.min(-90).max(90), lng: num.min(-180).max(180), accuracy: num.optional(), address: z.string().optional() }),
     batteryPercent: num.min(0).max(100).optional(),

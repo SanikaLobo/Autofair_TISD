@@ -45,7 +45,10 @@
     <!-- Route from current location, trip tracker and SOS location -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- SOS texts emergency contacts directly, even without mobile data -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
     <!-- The app still installs on devices without these -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
 </manifest>
