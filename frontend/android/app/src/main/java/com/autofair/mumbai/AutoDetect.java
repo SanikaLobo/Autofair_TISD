@@ -17,6 +17,7 @@ import com.google.android.gms.location.ActivityTransitionEvent;
 import com.google.android.gms.location.ActivityTransitionRequest;
 import com.google.android.gms.location.ActivityTransitionResult;
 import com.google.android.gms.location.DetectedActivity;
+import com.google.android.gms.location.LocationServices;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -73,6 +74,21 @@ public class AutoDetect {
         return new ActivityTransition.Builder().setActivityType(activity).setActivityTransition(type).build();
     }
 
+    /** Remember roughly where the passenger got in, so the fare can be checked even if the app wasn't open. */
+    @SuppressLint("MissingPermission")
+    static void rememberStart(Context ctx) {
+        final SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        try {
+            LocationServices.getFusedLocationProviderClient(ctx).getLastLocation().addOnSuccessListener(loc -> {
+                if (loc == null) return;
+                p.edit().putString("startLat", String.valueOf(loc.getLatitude())).putString("startLng", String.valueOf(loc.getLongitude()))
+                    .putLong("startAt", System.currentTimeMillis()).apply();
+            });
+        } catch (SecurityException ignored) {
+            // no location permission in the background: the app asks the passenger instead
+        }
+    }
+
     static void notifyRideStart(Context ctx) {
         ask(ctx, ASK_START_ID, "In an auto?", "Tap to start the ride: live link for family and SOS gestures", "start");
     }
@@ -106,6 +122,7 @@ public class AutoDetect {
             for (ActivityTransitionEvent e : result.getTransitionEvents()) {
                 if (e.getActivityType() != DetectedActivity.IN_VEHICLE) continue;
                 boolean entered = e.getTransitionType() == ActivityTransition.ACTIVITY_TRANSITION_ENTER;
+                if (entered) rememberStart(ctx);
                 if (entered && !RideService.running) notifyRideStart(ctx);
                 if (!entered && RideService.running) notifyRideOver(ctx);
             }

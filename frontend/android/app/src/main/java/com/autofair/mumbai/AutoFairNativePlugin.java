@@ -197,6 +197,20 @@ public class AutoFairNativePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void detectedStart(PluginCall call) {
+        // Where auto-detect last saw the passenger get into a vehicle (empty if never / unknown)
+        android.content.SharedPreferences p = getContext().getSharedPreferences("autofair", android.content.Context.MODE_PRIVATE);
+        JSObject r = new JSObject();
+        String lat = p.getString("startLat", null), lng = p.getString("startLng", null);
+        if (lat != null && lng != null) {
+            r.put("lat", Double.parseDouble(lat));
+            r.put("lng", Double.parseDouble(lng));
+            r.put("at", p.getLong("startAt", 0));
+        }
+        call.resolve(r);
+    }
+
+    @PluginMethod
     public void rideState(PluginCall call) {
         JSObject res = new JSObject();
         res.put("active", RideService.running);

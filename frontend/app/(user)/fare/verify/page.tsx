@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { useFareStore, usePlan, useRideStore, type PlanPlace } from '@/store';
 import { getVerdict, expectedFareFor, calculateFare } from '@/lib/fare';
 import { complaintApi, geoApi } from '@/lib/api';
-import { PlaceSearch } from '@/components/home/PlaceSearch';
+import { StartPicker } from '@/components/fare/StartPicker';
 import { quickFix } from '@/lib/location';
 import { endRide } from '@/lib/ride';
 import { logRide } from '@/lib/localDb';
@@ -34,7 +34,6 @@ export default function VerifyPage() {
   const estimatedFare = expectedFareFor(estimateOnly, fareInput, meterWaitingMinutes);
   const [reported, setReported] = useState(false);
   const [sending, setSending] = useState(false);
-  const [picking, setPicking] = useState(false);
   const logged = useRef(false);
 
   const result = estimatedFare && meterReading ? getVerdict(estimatedFare, meterReading) : null;
@@ -47,33 +46,27 @@ export default function VerifyPage() {
     logRide({ pickup: pickupAddress, dropoff: dropoffAddress, totalFare: result.actualFare, expectedFare: result.expectedFare, verdict: result.verdict, plate: ridePlate });
   }, [result]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Meter read but no trip planned: pick where you went, and the verdict appears right here
-  const pickDestination = async (pickup: PlanPlace | null, drop: PlanPlace) => {
-    setPicking(false);
-    const from = pickup?.pos || (await quickFix())?.position;
-    if (!from) return toast.error(t('common.error'), t('home.locationOff'));
-    const r = await geoApi.route(from, drop.pos).catch(() => null);
+  // Meter read but the app didn't track the ride: you are at the drop now, so only the start is needed
+  const pickStart = async (start: PlanPlace) => {
+    const here = (await quickFix())?.position;
+    if (!here) return toast.error(t('common.error'), t('home.locationOff'));
+    const r = await geoApi.route(start.pos, here).catch(() => null);
     if (!r) return toast.error(t('common.error'), t('home.noRoute'));
     const input = { distance: r.distanceKm, waitingMinutes: meterWaitingMinutes ?? 0, departureTime: new Date() };
     const est = calculateFare(input);
     setFareInput(input);
     setEstimate(est.totalFare, est.breakdown);
-    setRoute(pickup?.name || t('home.currentLocation'), drop.name, r.distanceKm);
+    setRoute(start.name, t('home.currentLocation'), r.distanceKm);
   };
 
   if (!result || !estimatedFare) {
     return (
       <div className="pt-6 space-y-4">
         {meterReading ? <p className="text-muted-foreground">{t('scan2.meterShows')} <b className="text-foreground tabular">₹{meterReading}</b></p> : null}
-        <h1 className="text-[28px] leading-tight">{t('verify2.noEstimate')}</h1>
-        <p className="text-muted-foreground">{t('verify2.noEstimateHint')}</p>
-        <button onClick={() => setPicking(true)} className="btn-dark w-full h-14 text-lg">{t('home.whereTo')}</button>
+        <h1 className="text-[28px] leading-tight">{t('verify2.whereFrom')}</h1>
+        <p className="text-muted-foreground">{t('verify2.whereFromHint')}</p>
+        <StartPicker onPick={pickStart} />
         {ridePlate && <RateRide plate={ridePlate} />}
-        {picking && (
-          <div className="fixed inset-0 z-[70] bg-white pt-[env(safe-area-inset-top,0px)]">
-            <PlaceSearch me={null} pickup={null} onClose={() => setPicking(false)} onDone={pickDestination} />
-          </div>
-        )}
       </div>
     );
   }
@@ -118,7 +111,7 @@ export default function VerifyPage() {
         {result.verdict === 'fair' ? <CheckCircle2 className="w-10 h-10" aria-hidden="true" /> : <AlertTriangle className="w-10 h-10" aria-hidden="true" />}
         <h1 className={`text-[40px] leading-none mt-3 ${look.text}`}>{t(`verification.${look.key}`)}</h1>
         <p className="mt-2 text-lg opacity-90">
-          {result.verdict === 'fair' ? t('verify2.payIt') : t('verify2.over', { amount: Math.abs(result.difference).toFixed(0), pct: result.differencePercent })}
+          {result.verdict === 'fair' ? t('verify2.payIt') : t('verify2.over', { amount: Math.abs(result.difference).toFixed(0), pct: Math.round(result.differencePercent) })}
         </p>
       </section>
 

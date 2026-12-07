@@ -13,6 +13,8 @@ export interface AutoFairNativePlugin {
   startRide(options: { tripId: string; apiBase: string; token: string | null; gestures: boolean }): Promise<void>;
   stopRide(): Promise<{ distanceKm: number }>;
   rideState(): Promise<{ active: boolean; tripId: string | null; distanceKm: number }>;
+  /** Where auto-detect last saw the passenger get into a vehicle */
+  detectedStart(): Promise<{ lat?: number; lng?: number; at?: number }>;
   /** "In an auto?" / "Ride over?" prompts. Resolves with whether it ended up on (permission can be refused). */
   setAutoDetect(options: { enabled: boolean }): Promise<{ enabled: boolean }>;
   getAutoDetect(): Promise<{ enabled: boolean }>;

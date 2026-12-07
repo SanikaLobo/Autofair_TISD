@@ -414,7 +414,13 @@
     "waiting": "Waiting",
     "night": "Night (+25%)",
     "toll": "Toll",
-    "overBy": "Overcharged by ₹{{amount}}"
+    "overBy": "Overcharged by ₹{{amount}}",
+    "whereFrom": "Where did you get in?",
+    "whereFromHint": "You are at the end of the ride, so where you are now is the drop. Pick where the ride started and the fair fare appears.",
+    "startPlaceholder": "Start of the ride, e.g. Bandra station",
+    "useThis": "Use this",
+    "seenAt": "You got into a vehicle here at {{time}}",
+    "nearArea": "Near {{area}}"
   },
   "activity": {
     "title": "Activity",
