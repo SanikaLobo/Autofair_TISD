@@ -1,0 +1,53 @@
+# Builds the Android app (debug APK) on every push. Download it from the run's "Artifacts".
+# The APK is the standalone demo build: it runs on any Android phone without a laptop or backend.
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Android platform
+        run: sdkmanager "platforms;android-37" "build-tools;37.0.0" || sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Web build
+        run: |
+          npm ci
+          npm run build:mobile
+          npx cap sync android
+        env:
+          NEXT_PUBLIC_DEMO_MODE: 'true'
+          NEXT_PUBLIC_API_URL: https://demo.invalid/api
+          CAP_DEV: 'true'
+
+      - name: APK
+        working-directory: frontend/android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: autofair-apk
+          path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
