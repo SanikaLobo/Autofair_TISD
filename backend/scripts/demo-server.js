@@ -24,6 +24,7 @@ const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || 'AutoFair@2026';
     if (!(await User.findOne({ email: ADMIN_EMAIL }))) {
       await User.create({ name: 'RTO Command Center', email: ADMIN_EMAIL, passwordHash: ADMIN_PASSWORD, role: 'admin' });
     }
+    if (process.env.DEMO_DATA !== 'off' && (await require('./demo-data')())) console.log('Added sample reports, ratings and SOS alerts for the demo.');
     console.log(`Command center login: ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`);
   });
 
