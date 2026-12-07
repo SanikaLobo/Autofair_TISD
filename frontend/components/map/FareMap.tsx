@@ -1,39 +1,25 @@
 'use client';
 
 import React, { useEffect, useState, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, useMap } from 'react-leaflet';
+import { MapContainer, Marker, Popup, Polyline, CircleMarker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { ArrowUpDown } from 'lucide-react';
 import { geoApi, type Place, type RouteResult } from '@/lib/api';
 import { distanceKm, lastKnownFix, locate, rememberPlace, type LatLon } from '@/lib/location';
 import { PlaceInput } from './PlaceInput';
+import { OfflineTileLayer } from './OfflineTileLayer';
 import 'leaflet/dist/leaflet.css';
 
-// Fix Leaflet default icon paths in Next.js
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+// Pins drawn in CSS, so the map needs no image downloads (works offline)
+const pin = (color: string) => L.divIcon({
+  className: '',
+  html: `<span style="display:block;width:22px;height:22px;border-radius:50% 50% 50% 0;background:${color};border:3px solid #fff;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.35)"></span>`,
+  iconSize: [22, 22],
+  iconAnchor: [11, 22],
+  popupAnchor: [0, -20],
 });
-
-const customPickupIcon = new L.Icon({
-  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41]
-});
-
-const customDropoffIcon = new L.Icon({
-  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41]
-});
+const customPickupIcon = pin('#2F9E62');
+const customDropoffIcon = pin('#E5484D');
 
 interface FareMapProps {
   /** approximate = the routing service was down and the distance is a straight-line estimate */
@@ -211,10 +197,7 @@ export default function FareMap({ onRouteCalculated }: FareMapProps) {
           scrollWheelZoom={false}
           dragging={!L.Browser.mobile}
         >
-          <TileLayer
-            attribution='&copy; <a href="https://osm.org/copyright">OpenStreetMap</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
+          <OfflineTileLayer />
           <MapUpdater points={mapPoints} />
 
           {me && <CircleMarker center={me} radius={7} pathOptions={{ color: '#fff', weight: 2, fillColor: '#2563EB', fillOpacity: 1 }} />}

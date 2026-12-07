@@ -328,5 +328,12 @@
   "voice": {
     "speak": "Speak instead of typing",
     "failed": "Couldn't hear that"
+  },
+  "offline": {
+    "title": "Offline map",
+    "hint": "Download the Mumbai map once (about 30 MB, best on Wi-Fi) so it works without internet.",
+    "ready": "Mumbai map saved on this phone ({{mb}} MB).",
+    "download": "Download Mumbai map",
+    "remove": "Remove offline map"
   }
 }
