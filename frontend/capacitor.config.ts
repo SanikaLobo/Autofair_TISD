@@ -14,11 +14,6 @@ const config: CapacitorConfig = {
     webContentsDebuggingEnabled: dev,
   },
   plugins: {
-    // Phone (SMS OTP) sign-in runs natively; the app only needs the resulting ID token
-    FirebaseAuthentication: {
-      skipNativeAuth: false,
-      providers: ['phone'],
-    },
     SplashScreen: {
       launchShowDuration: 800,
       backgroundColor: '#F3EFEA',
