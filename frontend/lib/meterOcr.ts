@@ -46,7 +46,7 @@ const pending = new Map<number, (r: MeterRead | null) => void>();
 const getWorker = () => {
   if (worker !== undefined) return worker;
   try {
-    worker = new Worker(new URL('./meterWorker.ts', import.meta.url), { type: 'module' });
+    worker = new Worker('/meter-worker.js'); // bundled by scripts/build-meter-worker.mjs
     worker.onmessage = (e) => { pending.get(e.data.id)?.(e.data.result); pending.delete(e.data.id); };
     worker.onerror = () => { worker = null; pending.forEach((f) => f(null)); pending.clear(); };
   } catch { worker = null; }

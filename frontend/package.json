@@ -3,12 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node scripts/build-meter-worker.mjs && next dev",
+    "build": "node scripts/build-meter-worker.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "node --test \"lib/*.test.ts\"",
-    "build:mobile": "node scripts/copy-ocr-assets.mjs && BUILD_TARGET=mobile next build",
+    "build:mobile": "node scripts/copy-ocr-assets.mjs && node scripts/build-meter-worker.mjs && BUILD_TARGET=mobile next build",
     "android:sync": "NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://10.0.2.2:5001/api} npm run build:mobile && CAP_DEV=${CAP_DEV:-true} cap sync android"
   },
   "dependencies": {
@@ -71,6 +71,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "^0.25.12",
     "eslint": "^9",
     "eslint-config-next": "16.2.4",
     "tailwindcss": "^4",
