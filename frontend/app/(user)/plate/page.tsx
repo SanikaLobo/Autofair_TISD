@@ -11,6 +11,7 @@ import { plateApi, PlateProfile } from '@/lib/api';
 import { isPlate, normalizePlate, prettyPlate } from '@/lib/plate';
 import { readPlate } from '@/lib/plateOcr';
 import { useFareStore } from '@/store';
+import { startRide } from '@/lib/ride';
 import { useToast } from '@/components/shared/Toast';
 import { RefusalButton } from '@/components/ride/RefusalButton';
 
@@ -58,9 +59,11 @@ export default function PlatePage() {
     else toast.error(t('plate.notRead'), t('plate.typeIt'));
   };
 
-  const board = () => {
+  // Starts the ride (live link for family, SOS gestures) and goes on to the fare check
+  const board = async () => {
     if (!profile) return;
     setRidePlate(profile.plate);
+    await startRide({ plate: profile.plate, startedBy: 'plate' }).catch(() => {}); // offline: the fare check still works
     router.push('/fare');
   };
 

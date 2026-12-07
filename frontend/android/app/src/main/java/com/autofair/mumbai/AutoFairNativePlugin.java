@@ -1,10 +1,15 @@
 package com.autofair.mumbai;
 
 import android.Manifest;
+import android.content.Context;
+import android.content.Intent;
 import android.os.Build;
 import android.telephony.SmsManager;
 
+import androidx.core.content.ContextCompat;
+
 import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -18,12 +23,68 @@ import java.util.ArrayList;
 /**
  * Native bits the web app can't do on its own. JS side: lib/autofairNative.ts
  * - sendSms: texts the SOS message straight to emergency contacts (works without mobile data)
+ * - startRide / stopRide / rideState: the background ride tracker (RideService)
+ * - setAutoDetect: "In an auto?" / "Ride over?" prompts from activity recognition (AutoDetect)
+ * - events: "appAction" { action: sos | start | end | plate | fare, source } from notifications,
+ *   the SOS gestures and the home-screen widget; "rideStopped" { reason } when the tracker stops itself
  */
 @CapacitorPlugin(
     name = "AutoFairNative",
-    permissions = { @Permission(alias = "sms", strings = { Manifest.permission.SEND_SMS }) }
+    permissions = {
+        @Permission(alias = "sms", strings = { Manifest.permission.SEND_SMS }),
+        @Permission(alias = "location", strings = { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }),
+        @Permission(alias = "notifications", strings = { "android.permission.POST_NOTIFICATIONS" }),
+        @Permission(alias = "activity", strings = { "android.permission.ACTIVITY_RECOGNITION" }),
+    }
 )
 public class AutoFairNativePlugin extends Plugin {
+
+    private static AutoFairNativePlugin instance;
+
+    @Override
+    public void load() {
+        instance = this;
+        handleAppIntent(getActivity().getIntent()); // app opened from a notification or the widget
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        handleAppIntent(intent);
+    }
+
+    private void handleAppIntent(Intent intent) {
+        if (intent == null || !intent.hasExtra("autofair")) return;
+        String action = intent.getStringExtra("autofair");
+        String source = intent.getStringExtra("source");
+        intent.removeExtra("autofair");
+        if (action != null) emitAction(action, source);
+    }
+
+    /** Opens the app; the web side receives { action } through the "appAction" event. */
+    static Intent appIntent(Context ctx, String action) {
+        Intent i = new Intent(ctx, MainActivity.class)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        if (action != null) i.putExtra("autofair", action);
+        return i;
+    }
+
+    static void emitAction(String action, String source) {
+        if (instance == null) return;
+        JSObject data = new JSObject();
+        data.put("action", action);
+        if (source != null) data.put("source", source);
+        instance.notifyListeners("appAction", data, true); // kept until the web app is listening
+    }
+
+    static void emit(String event, String reason) {
+        if (instance == null) return;
+        JSObject data = new JSObject();
+        data.put("reason", reason);
+        instance.notifyListeners(event, data, true);
+    }
+
+    // ---------- SMS ----------
 
     @PluginMethod
     public void sendSms(PluginCall call) {
@@ -55,5 +116,94 @@ public class AutoFairNativePlugin extends Plugin {
         } catch (Exception e) {
             call.reject("Could not send SMS: " + e.getMessage());
         }
+    }
+
+    // ---------- ride tracking ----------
+
+    @PluginMethod
+    public void startRide(PluginCall call) {
+        if (getPermissionState("location") != PermissionState.GRANTED) {
+            requestPermissionForAlias("location", call, "locationPermissionDone");
+            return;
+        }
+        askNotificationsThenStart(call);
+    }
+
+    @PermissionCallback
+    private void locationPermissionDone(PluginCall call) {
+        if (getPermissionState("location") == PermissionState.GRANTED) askNotificationsThenStart(call);
+        else call.reject("Location permission denied", "PERMISSION_DENIED");
+    }
+
+    private void askNotificationsThenStart(PluginCall call) {
+        // Android 13+ needs permission to show the "Ride in progress" notification; the ride runs either way
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
+            requestPermissionForAlias("notifications", call, "notificationsPermissionDone");
+            return;
+        }
+        startRideNow(call);
+    }
+
+    @PermissionCallback
+    private void notificationsPermissionDone(PluginCall call) {
+        startRideNow(call);
+    }
+
+    private void startRideNow(PluginCall call) {
+        Intent i = new Intent(getContext(), RideService.class)
+            .putExtra("tripId", call.getString("tripId"))
+            .putExtra("apiBase", call.getString("apiBase"))
+            .putExtra("token", call.getString("token"))
+            .putExtra("gestures", !Boolean.FALSE.equals(call.getBoolean("gestures", true)));
+        ContextCompat.startForegroundService(getContext(), i);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void stopRide(PluginCall call) {
+        JSObject res = new JSObject();
+        res.put("distanceKm", RideService.distanceKm);
+        getContext().startService(new Intent(getContext(), RideService.class).setAction(RideService.ACTION_STOP));
+        call.resolve(res);
+    }
+
+    @PluginMethod
+    public void rideState(PluginCall call) {
+        JSObject res = new JSObject();
+        res.put("active", RideService.running);
+        res.put("tripId", RideService.tripId);
+        res.put("distanceKm", RideService.distanceKm);
+        call.resolve(res);
+    }
+
+    // ---------- automatic ride detection ----------
+
+    @PluginMethod
+    public void setAutoDetect(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("enabled", false));
+        if (on && Build.VERSION.SDK_INT >= 29 && getPermissionState("activity") != PermissionState.GRANTED) {
+            requestPermissionForAlias("activity", call, "activityPermissionDone");
+            return;
+        }
+        AutoDetect.setOn(getContext(), on);
+        call.resolve(enabled(on));
+    }
+
+    @PermissionCallback
+    private void activityPermissionDone(PluginCall call) {
+        boolean granted = getPermissionState("activity") == PermissionState.GRANTED;
+        AutoDetect.setOn(getContext(), granted);
+        call.resolve(enabled(granted));
+    }
+
+    @PluginMethod
+    public void getAutoDetect(PluginCall call) {
+        call.resolve(enabled(AutoDetect.isOn(getContext())));
+    }
+
+    private static JSObject enabled(boolean on) {
+        JSObject res = new JSObject();
+        res.put("enabled", on);
+        return res;
     }
 }

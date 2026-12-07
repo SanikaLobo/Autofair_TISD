@@ -142,7 +142,9 @@
     "sentWithContacts": "Admins alerted and {{count}} emergency contact(s) texted with your live location.",
     "sentNoContacts": "Admins alerted. Add emergency contacts in Profile so they get a text too.",
     "needLocation": "Please allow location access for SOS to work.",
-    "failed": "Unable to send alert. Please call 112 or 100."
+    "failed": "Unable to send alert. Please call 112 or 100.",
+    "countdownTitle": "Sending SOS in",
+    "countdownHint": "Your emergency contacts and the RTO will get your live location."
   },
   "history": {
     "title": "Ride History",
@@ -298,5 +300,18 @@
       "rash_driving": "Rash driving",
       "long_route": "Took a long route"
     }
+  },
+  "ride": {
+    "onRide": "On a ride",
+    "familyCanFollow": "Family can follow your live link",
+    "share": "Share live link",
+    "shareText": "Follow my auto ride live:",
+    "end": "End ride",
+    "stoppedIdle": "Ride ended: you haven't moved for 10 minutes",
+    "settings": "Rides",
+    "autoDetect": "Notice when I'm in an auto",
+    "autoDetectHint": "Asks \"In an auto?\" when you start moving. Uses motion sensors, not GPS, so it barely touches the battery.",
+    "gestures": "SOS by shaking or power button",
+    "gesturesHint": "During a ride: shake the phone hard 3 times or press power 5 times. You get 5 seconds to cancel."
   }
 }

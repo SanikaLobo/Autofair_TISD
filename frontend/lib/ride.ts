@@ -1,0 +1,58 @@
+// Starting and ending a ride. On the phone the tracking runs natively in the background
+// (RideService: GPS every ~10 s, uploads every 30 s, stops itself after 10 idle minutes).
+// On the website it only runs while the page is open.
+import { API_BASE } from './api';
+import { getToken } from './authToken';
+import { tripApi } from './trip';
+import { AutoFairNative } from './autofairNative';
+import { isNative } from './native';
+import { useRideStore } from '@/store';
+
+let webWatch: number | null = null;
+let webTimer: number | null = null;
+let webBuffer: Array<{ lat: number; lng: number; t: number }> = [];
+
+export async function startRide(opts: { plate?: string; startedBy?: 'manual' | 'plate' | 'detected' | 'sos' } = {}) {
+  const trip = await tripApi.start(opts);
+  const { gestures, setTrip } = useRideStore.getState();
+  setTrip({ id: trip._id, shareUrl: trip.shareUrl, plate: trip.plate, startedAt: trip.createdAt });
+
+  if (isNative()) {
+    await AutoFairNative.startRide({ tripId: trip._id, apiBase: API_BASE, token: getToken(), gestures });
+  } else if ('geolocation' in navigator && webWatch === null) {
+    webWatch = navigator.geolocation.watchPosition(
+      (p) => { if (p.coords.accuracy <= 50) webBuffer.push({ lat: p.coords.latitude, lng: p.coords.longitude, t: p.timestamp }); },
+      () => {},
+      { enableHighAccuracy: true, maximumAge: 5_000 }
+    );
+    webTimer = window.setInterval(() => {
+      if (!webBuffer.length) return;
+      const batch = webBuffer;
+      webBuffer = [];
+      tripApi.points(trip._id, batch).catch(() => { webBuffer = batch.concat(webBuffer); });
+    }, 30_000);
+  }
+  return trip;
+}
+
+export async function endRide() {
+  const { trip, setTrip } = useRideStore.getState();
+  if (isNative()) await AutoFairNative.stopRide().catch(() => {});
+  if (webWatch !== null) navigator.geolocation.clearWatch(webWatch);
+  if (webTimer !== null) window.clearInterval(webTimer);
+  webWatch = webTimer = null;
+  webBuffer = [];
+  if (trip) await tripApi.end(trip.id).catch(() => {});
+  setTrip(null);
+}
+
+/** At startup: forget a saved ride the tracker is no longer running (e.g. it stopped after idling). */
+export async function syncRide() {
+  const { trip, setTrip } = useRideStore.getState();
+  if (!trip || !isNative()) return;
+  const state = await AutoFairNative.rideState().catch(() => null);
+  if (state && !state.active) {
+    await tripApi.end(trip.id).catch(() => {});
+    setTrip(null);
+  }
+}

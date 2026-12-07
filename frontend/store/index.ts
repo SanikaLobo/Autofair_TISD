@@ -98,6 +98,29 @@ export const useFareStore = create<FareState>((set) => ({
     }),
 }));
 
+export interface ActiveRide { id: string; shareUrl: string; plate?: string; startedAt: string }
+
+interface RideState {
+  trip: ActiveRide | null;
+  setTrip: (trip: ActiveRide | null) => void;
+  /** shake 3× / power button 5× sends SOS during a ride */
+  gestures: boolean;
+  setGestures: (on: boolean) => void;
+}
+
+// Kept across restarts, so the app still knows a ride is on after Android closes it in the background
+export const useRideStore = create<RideState>()(
+  persist(
+    (set) => ({
+      trip: null,
+      setTrip: (trip) => set({ trip }),
+      gestures: true,
+      setGestures: (gestures) => set({ gestures }),
+    }),
+    { name: 'autofair-ride' }
+  )
+);
+
 interface SOSState {
   isSending: boolean;
   lastSentAt: Date | null;

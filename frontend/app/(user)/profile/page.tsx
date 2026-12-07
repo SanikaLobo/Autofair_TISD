@@ -11,6 +11,7 @@ import { LoadingGrid } from '@/components/shared/States';
 import { useRouter } from 'next/navigation';
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 import { useTranslation } from 'react-i18next';
+import { RideSettings } from '@/components/ride/RideSettings';
 
 export default function ProfilePage() {
   const { t } = useTranslation();
@@ -159,6 +160,8 @@ export default function ProfilePage() {
         </div>
         <LanguageSwitcher />
       </div>
+
+      <RideSettings />
 
       {/* Emergency Contacts (SOS) */}
       <div className="card p-6 space-y-4">

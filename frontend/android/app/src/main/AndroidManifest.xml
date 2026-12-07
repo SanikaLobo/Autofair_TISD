@@ -24,6 +24,20 @@
 
         </activity>
 
+        <!-- Background ride tracker (only while a ride is on) -->
+        <service
+            android:name=".RideService"
+            android:foregroundServiceType="location"
+            android:exported="false" />
+
+        <!-- "In an auto?" / "Ride over?" prompts -->
+        <receiver android:name=".AutoDetect$Receiver" android:exported="false" />
+        <receiver android:name=".AutoDetect$BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -47,6 +61,16 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- SOS texts emergency contacts directly, even without mobile data -->
     <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- Ride tracking in the background, shown as an ongoing notification -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Noticing when you get into / out of a vehicle (motion sensors, no GPS) -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- SOS gestures: open the SOS countdown over the lock screen and vibrate -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- The app still installs on devices without these -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />

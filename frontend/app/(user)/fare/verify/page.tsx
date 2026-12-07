@@ -1,9 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { AlertTriangle, CheckCircle, FileText, Share2 } from 'lucide-react';
 import { FlowSteps } from '@/components/shared/FlowSteps';
 import { RateRide } from '@/components/ride/RateRide';
+import { endRide } from '@/lib/ride';
+import { useRideStore } from '@/store';
 import { useFareStore } from '@/store';
 import { getVerdict, expectedFareFor } from '@/lib/fare';
 import { useRouter } from 'next/navigation';
@@ -15,6 +17,10 @@ export default function VerifyPage() {
   const { estimatedFare: estimateOnly, fareInput, meterWaitingMinutes, meterReading, pickupAddress, dropoffAddress, ridePlate } = useFareStore();
   // Includes the waiting time entered on the scan page, when there is one
   const estimatedFare = expectedFareFor(estimateOnly, fareInput, meterWaitingMinutes);
+  const rideOn = !!useRideStore((s) => s.trip);
+
+  // Reading the meter means the ride is over: stop tracking
+  useEffect(() => { if (rideOn && meterReading) endRide(); }, [rideOn, meterReading]);
 
 
   if (!estimatedFare || !meterReading) {
