@@ -2,7 +2,7 @@
 
 // Profile switches: automatic ride detection and the SOS gestures used during rides.
 import React, { useEffect, useState } from 'react';
-import { Car, Vibrate } from 'lucide-react';
+import { Car, Vibrate } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { AutoFairNative } from '@/lib/autofairNative';
 import { isNative } from '@/lib/native';

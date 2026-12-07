@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertTriangle, X } from 'lucide-react';
+import { AlertTriangle, X } from '@/components/icons';
 import { useSOSStore, useAuthStore } from '@/store';
 import { fireSos } from '@/lib/sos';
 import { useToast } from '@/components/shared/Toast';

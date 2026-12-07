@@ -3,7 +3,7 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { Plus, FileText, AlertTriangle, ChevronRight } from 'lucide-react';
+import { Plus, FileText, AlertTriangle, ChevronRight } from '@/components/icons';
 import Link from 'next/link';
 import { complaintApi } from '@/lib/api';
 import { LoadingGrid, StatusBadge, PriorityBadge } from '@/components/shared/States';

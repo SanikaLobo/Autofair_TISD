@@ -3,7 +3,7 @@
 // The result: one big verdict, the fair fare next to what the meter showed, and the next step in one tap.
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, Check, CheckCircle2, Flag, Share2 } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Flag, Share2 } from '@/components/icons';
 import { prettyPlate } from '@/lib/plate';
 import { useTranslation } from 'react-i18next';
 import { useFareStore, usePlan, useRideStore, type PlanPlace } from '@/store';

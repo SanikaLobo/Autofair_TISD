@@ -5,7 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { Camera, Check, ImagePlus, Loader2, MapPin, X } from 'lucide-react';
+import { Camera, Check, ImagePlus, Loader2, MapPin, X } from '@/components/icons';
 import { normalizeImageFile } from '@/lib/imageUtils';
 import { useTranslation } from 'react-i18next';
 import { complaintApi, geoApi, plateApi } from '@/lib/api';

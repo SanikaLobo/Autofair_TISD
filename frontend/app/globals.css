@@ -225,6 +225,8 @@
 
 /* MapLibre controls and attribution, kept small and out of the way */
 .leaflet-container { background: #EDEDEA; font-family: var(--font-body); }
+/* OpenStreetMap's colourful tiles, calmed to soft greys (like ride-hailing maps) */
+.map-tiles { filter: grayscale(1) brightness(1.06) contrast(0.92); }
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(255,255,255,.6) !important; }
 .af-pin { background: none; border: none; }
 @keyframes afpulse { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }

@@ -477,6 +477,11 @@
     "contactsSet": "{{count}} emergency contact(s) set",
     "addContacts": "Add emergency contacts",
     "contactsHint": "They get your location when you press SOS",
-    "recent": "Recent"
+    "recent": "Recent",
+    "sCheck": "Check auto",
+    "sMeter": "Scan meter",
+    "sReport": "Report",
+    "sHot": "Hotspots",
+    "sRefused": "Refused"
   }
 }

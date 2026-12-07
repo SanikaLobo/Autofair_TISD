@@ -6,7 +6,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { Ban, Camera, ChevronRight, Flame, Flag, IndianRupee, ScanLine, Search, ShieldCheck, UserPlus } from 'lucide-react';
+import { Ban, Camera, ChevronRight, Flame, Flag, IndianRupee, ScanLine, Search, ShieldCheck, UserPlus } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore, useRideStore } from '@/store';
 import { userApi } from '@/lib/api';
@@ -57,23 +57,24 @@ export default function Dashboard() {
         </div>
       </Link>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Link href="/plate" className="h-[104px] rounded-2xl bg-white p-4 flex flex-col justify-between">
-          <ScanLine className="w-6 h-6" aria-hidden="true" />
-          <span><span className="block font-bold">{t('home.checkAuto')}</span><span className="block text-xs text-muted-foreground">{t('dash.checkAutoHint')}</span></span>
-        </Link>
-        <Link href="/scan" className="h-[104px] rounded-2xl bg-black text-white p-4 flex flex-col justify-between">
-          <Camera className="w-6 h-6 text-primary" aria-hidden="true" />
-          <span><span className="block font-bold">{t('nav.scanMeter')}</span><span className="block text-xs text-white/60">{t('dash.scanHint')}</span></span>
-        </Link>
-        <button onClick={() => setReporting(true)} className="h-[104px] rounded-2xl bg-white p-4 flex flex-col justify-between text-left">
-          <Ban className="w-6 h-6 text-danger" aria-hidden="true" />
-          <span><span className="block font-bold">{t('dash.report')}</span><span className="block text-xs text-muted-foreground">{t('dash.reportHint')}</span></span>
-        </button>
-        <Link href="/ride?hot=1" className="h-[104px] rounded-2xl bg-white p-4 flex flex-col justify-between">
-          <Flame className="w-6 h-6 text-[#F97316]" aria-hidden="true" />
-          <span><span className="block font-bold">{t('home.hotspots')}</span><span className="block text-xs text-muted-foreground">{t('dash.hotHint')}</span></span>
-        </Link>
+      {/* Shortcuts: same size, same layout, one icon colour */}
+      <div className="grid grid-cols-4 gap-2.5">
+        {[
+          { href: '/plate', icon: ScanLine, label: t('dash.sCheck') },
+          { href: '/scan', icon: Camera, label: t('dash.sMeter') },
+          { onClick: () => setReporting(true), icon: Ban, label: t('dash.sReport') },
+          { href: '/ride?hot=1', icon: Flame, label: t('dash.sHot') },
+        ].map(({ href, onClick, icon: Icon, label }) => {
+          const inner = (
+            <>
+              <span className="w-full aspect-square rounded-2xl bg-white flex items-center justify-center"><Icon className="w-7 h-7" aria-hidden="true" /></span>
+              <span className="text-[13px] font-semibold text-center leading-tight">{label}</span>
+            </>
+          );
+          return href
+            ? <Link key={label} href={href} className="flex flex-col items-center gap-1.5">{inner}</Link>
+            : <button key={label} onClick={onClick} className="flex flex-col items-center gap-1.5">{inner}</button>;
+        })}
       </div>
 
       {/* Official tariff */}

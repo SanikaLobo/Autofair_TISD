@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { Phone, Globe, Save, Plus, Trash2, LogOut, AlertTriangle } from 'lucide-react';
+import { Phone, Globe, Save, Plus, Trash2, LogOut, AlertTriangle } from '@/components/icons';
 import { userApi, authApi } from '@/lib/api';
 import { useAuthStore } from '@/store';
 import { useToast } from '@/components/shared/Toast';

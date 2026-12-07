@@ -2,7 +2,7 @@
 
 // Rate the auto after the ride. Ratings attach to the number plate, so the next passenger sees them.
 import React, { useState } from 'react';
-import { Star } from 'lucide-react';
+import { Star } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { plateApi } from '@/lib/api';
 import { isPlate, normalizePlate, prettyPlate } from '@/lib/plate';

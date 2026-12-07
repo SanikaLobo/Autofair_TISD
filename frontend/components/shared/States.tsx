@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { AlertTriangle, RefreshCw } from '@/components/icons';
 
 interface ErrorStateProps {
   title?: string;
@@ -23,7 +23,7 @@ export function ErrorState({
       <h3 className="text-2xl font-semibold font-display mb-3 text-danger">{title}</h3>
       <p className="text-sm font-semibold text-foreground-muted max-w-xs mb-8 bg-white px-4 py-2 rounded-2xl">{message}</p>
       {onRetry && (
-        <button onClick={onRetry} className="btn-neo bg-white px-8 py-3 text-sm">
+        <button onClick={onRetry} className="btn-dark bg-white px-8 py-3 text-sm">
           <RefreshCw className="w-4 h-4" />
           Try Again
         </button>

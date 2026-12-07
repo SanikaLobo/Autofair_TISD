@@ -2,7 +2,7 @@
 
 // Mic button for text boxes: speak in your language, the words are added to the box.
 import React, { useState } from 'react';
-import { Mic } from 'lucide-react';
+import { Mic } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { listen, voiceSupported } from '@/lib/voice';
 import { useToast } from '@/components/shared/Toast';

@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { Flag, IndianRupee, Plus } from 'lucide-react';
+import { Flag, IndianRupee, Plus } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { userApi } from '@/lib/api';
 import { prettyPlate } from '@/lib/plate';

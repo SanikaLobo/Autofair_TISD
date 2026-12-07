@@ -9,6 +9,7 @@ if (isMobile && !process.env.NEXT_PUBLIC_API_URL) {
 }
 
 const nextConfig: NextConfig = {
+  devIndicators: false, // no Next.js badge over the command center
   turbopack: {
     root: __dirname,
   },

@@ -3,7 +3,7 @@
 // Account → Command center: connect the app to the laptop running the AutoFair server, so SOS alerts,
 // reports and rides show up live in the command center. Without it the app runs on sample data.
 import React, { useEffect, useState } from 'react';
-import { Check, Loader2, MonitorSmartphone } from 'lucide-react';
+import { Check, Loader2, MonitorSmartphone } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { checkServer, savedServer, setSavedServer, toApiBase } from '@/lib/server';
 import { setApiBase } from '@/lib/api';

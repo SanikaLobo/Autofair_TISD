@@ -6,7 +6,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ChevronLeft, Clock, Home, Map, User } from 'lucide-react';
+import { ChevronLeft, Clock, Home, Map, User } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { SOSButton } from '@/components/complaint/SOSButton';
 

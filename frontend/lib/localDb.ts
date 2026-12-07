@@ -9,9 +9,23 @@ interface Db {
   rides: any[];
 }
 
+// A first-time demo phone starts with a few past fare checks, so Activity and Home aren't empty
+const day = 864e5;
+const starter = (): Db => ({
+  complaints: [],
+  reviews: [],
+  rides: [
+    { _id: 's1', route: { pickup: 'Bandra station (W)', dropoff: 'Linking Road' }, totalFare: 41, expectedFare: 40, verdict: 'fair', plate: 'MH01EF9012', createdAt: new Date(Date.now() - day * 1.2).toISOString() },
+    { _id: 's2', route: { pickup: 'Andheri station (E)', dropoff: 'Powai, Hiranandani' }, totalFare: 178, expectedFare: 128, verdict: 'suspicious', plate: 'MH03CD5678', createdAt: new Date(Date.now() - day * 3.6).toISOString() },
+    { _id: 's3', route: { pickup: 'Dadar TT circle', dropoff: 'Sion circle' }, totalFare: 63, expectedFare: 61, verdict: 'fair', plate: 'MH02AB1234', createdAt: new Date(Date.now() - day * 6.1).toISOString() },
+  ],
+});
+
 export const db = (): Db => {
-  try { return { complaints: [], reviews: [], rides: [], ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
-  catch { return { complaints: [], reviews: [], rides: [] }; }
+  try {
+    const raw = localStorage.getItem(KEY);
+    return raw ? { complaints: [], reviews: [], rides: [], ...JSON.parse(raw) } : starter();
+  } catch { return starter(); }
 };
 export const save = (d: Db) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} };
 export const id = () => Math.random().toString(36).slice(2, 10);

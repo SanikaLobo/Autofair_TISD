@@ -4,7 +4,7 @@
 // Then confirm (+/- to fix), set the waiting time, and see the result.
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Minus, Plus, Delete } from 'lucide-react';
+import { Minus, Plus, Delete } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { useFareStore, usePlan } from '@/store';
 import { LiveScanner } from '@/components/scan/LiveScanner';

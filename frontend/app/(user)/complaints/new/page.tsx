@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FileText, Upload, Camera, MapPin, X } from 'lucide-react';
+import { FileText, Upload, Camera, MapPin, X } from '@/components/icons';
 import { complaintApi } from '@/lib/api';
 import { useFareStore, useAuthStore } from '@/store';
 import { useToast } from '@/components/shared/Toast';

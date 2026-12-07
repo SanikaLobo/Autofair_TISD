@@ -1,13 +1,26 @@
 'use client';
 
-// The app's map. Leaflet with CARTO's light grey tiles: plain images, so it loads fast and smoothly on any
+// The app's map. Leaflet with calm grey tiles (no API key): plain images, so it loads fast and smoothly on any
 // phone (no 3D graphics needed), and the black-and-yellow route, the auto and the hotspots stand out on it.
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import type { LatLon } from '@/lib/location';
 import type { HeatCell } from '@/lib/api';
 
-const TILES = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+
+// Map tiles without any key: OpenStreetMap first; if its tiles fail on this network/phone, Esri's light grey map.
+export function addBaseTiles(m: L.Map) {
+  const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'map-tiles', attribution: '© OpenStreetMap' });
+  let failures = 0;
+  osm.on('tileerror', () => {
+    if (++failures !== 4) return;
+    m.removeLayer(osm);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Esri, OpenStreetMap' }).addTo(m);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16 }).addTo(m);
+  });
+  osm.addTo(m);
+}
+
 const MUMBAI: LatLon = [19.076, 72.8777];
 
 // Top-down auto-rickshaw: black body, yellow roof. It marks where you are.
@@ -41,7 +54,7 @@ export default function AutoMap({ me, pickup, drop, route, heat, bottomInset = 3
   useEffect(() => {
     if (!box.current) return;
     const m = L.map(box.current, { zoomControl: false, attributionControl: true, center: MUMBAI, zoom: 12, zoomSnap: 0.5, preferCanvas: true });
-    L.tileLayer(TILES, { subdomains: 'abcd', maxZoom: 19, detectRetina: false, attribution: '© OpenStreetMap © CARTO' }).addTo(m);
+    addBaseTiles(m);
     m.attributionControl.setPrefix(false);
     map.current = m;
     return () => { m.remove(); map.current = null; layers.current = {}; };

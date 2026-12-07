@@ -3,7 +3,7 @@
 // Passenger sign-in for the demo app: phone number, then (first time only) a name. No OTP step.
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight } from '@/components/icons';
 import { useAuthStore } from '@/store';
 import { useToast } from '@/components/shared/Toast';
 import { useTranslation } from 'react-i18next';

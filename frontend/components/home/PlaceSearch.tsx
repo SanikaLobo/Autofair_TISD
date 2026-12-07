@@ -3,7 +3,7 @@
 // Full-height search inside the sheet: pickup (your location by default) and destination,
 // results appear as you type, recent places before you type.
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Clock, Loader2, MapPin, Navigation } from 'lucide-react';
+import { ArrowLeft, Clock, Loader2, MapPin, Navigation } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { geoApi, type Place } from '@/lib/api';
 import { distanceKm, formatDistance, recentPlaces, rememberPlace, type LatLon } from '@/lib/location';

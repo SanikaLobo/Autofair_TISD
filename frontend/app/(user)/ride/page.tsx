@@ -10,7 +10,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { Ban, Camera, Clock, Flame, LocateFixed, MapPin, Moon, ScanLine, Search, Share2, Star, X } from 'lucide-react';
+import { Ban, Camera, Clock, Flame, LocateFixed, MapPin, Moon, ScanLine, Search, Share2, Star, X } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore, useFareStore, usePlan, useRideStore } from '@/store';
 import { geoApi, insightsApi, plateApi, type Place } from '@/lib/api';
@@ -63,6 +63,8 @@ export default function RidePage() {
   const [recent, setRecent] = useState<Place[]>([]);
   const [collapsed, setCollapsed] = useState(false);
   const dragY = useRef(0);
+  const moved = useRef(false);
+  const [drag, setDrag] = useState(0);
 
   // Where the passenger is: saved position at once, then the phone's location, then a street name
   const findMe = () => locate((f) => { setMe(f.position); setLocError(false); }, () => setLocError(true));
@@ -179,12 +181,24 @@ export default function RidePage() {
         </>
       )}
 
-      <section className={`sheet absolute inset-x-0 z-10 ${mode === 'search' ? 'top-0 bottom-0 rounded-none' : 'bottom-[calc(68px+env(safe-area-inset-bottom,0px))] pb-4'}`}>
+      <section style={drag ? { transform: `translateY(${drag}px)` } : undefined} className={`sheet absolute inset-x-0 z-10 transition-transform ${drag ? 'duration-0' : 'duration-200'} ${mode === 'search' ? 'top-0 bottom-0 rounded-none' : 'bottom-[calc(68px+env(safe-area-inset-bottom,0px))] pb-4'}`}>
         {mode !== 'search' && (
-          <button onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? t('home.expand') : t('home.collapse')} aria-expanded={!collapsed}
-            onPointerDown={(e) => { dragY.current = e.clientY; }}
-            onPointerUp={(e) => { const d = e.clientY - dragY.current; if (Math.abs(d) > 30) setCollapsed(d > 0); dragY.current = 0; }}
-            className="w-full h-8 flex justify-center items-center touch-none"><span className="grabber" /></button>
+          <button aria-label={collapsed ? t('home.expand') : t('home.collapse')} aria-expanded={!collapsed}
+            onClick={() => { if (!moved.current) setCollapsed(!collapsed); }}
+            onPointerDown={(e) => { dragY.current = e.clientY; moved.current = false; e.currentTarget.setPointerCapture(e.pointerId); }}
+            onPointerMove={(e) => {
+              if (!dragY.current) return;
+              const d = e.clientY - dragY.current;
+              if (Math.abs(d) > 6) moved.current = true;
+              setDrag(collapsed ? Math.min(0, d) : Math.max(0, d)); // the sheet follows the finger
+            }}
+            onPointerUp={(e) => {
+              const d = e.clientY - dragY.current;
+              dragY.current = 0;
+              setDrag(0);
+              if (Math.abs(d) > 40) setCollapsed(d > 0);
+            }}
+            className="w-full h-10 flex justify-center items-center touch-none cursor-grab"><span className="grabber" /></button>
         )}
         <div className={collapsed && mode !== 'search' ? 'max-h-[76px] overflow-hidden' : ''}>
         {mode === 'search' && (
@@ -225,15 +239,15 @@ export default function RidePage() {
               </ul>
             )}
             <div className="grid grid-cols-3 gap-2.5">
-              <Link href="/plate" className="h-[88px] rounded-2xl bg-primary p-3 flex flex-col justify-between">
-                <ScanLine className="w-6 h-6" aria-hidden="true" /><span className="text-[15px] font-semibold leading-tight">{t('home.checkAuto')}</span>
-              </Link>
-              <Link href="/scan" className="h-[88px] rounded-2xl bg-black text-white p-3 flex flex-col justify-between">
-                <Camera className="w-6 h-6 text-primary" aria-hidden="true" /><span className="text-[15px] font-semibold leading-tight">{t('nav.scanMeter')}</span>
-              </Link>
-              <button onClick={() => setReporting(true)} className="h-[88px] rounded-2xl bg-white border border-line p-3 flex flex-col justify-between text-left">
-                <Ban className="w-6 h-6 text-danger" aria-hidden="true" /><span className="text-[15px] font-semibold leading-tight">{t('home.refused')}</span>
-              </button>
+              {[
+                { href: '/plate', icon: ScanLine, label: t('dash.sCheck') },
+                { href: '/scan', icon: Camera, label: t('dash.sMeter') },
+                { onClick: () => setReporting(true), icon: Ban, label: t('dash.sRefused') },
+              ].map(({ href, onClick, icon: Icon, label }) => {
+                const cls = 'h-[72px] rounded-2xl bg-surface-2 flex flex-col items-center justify-center gap-1.5';
+                const inner = <><Icon className="w-6 h-6" aria-hidden="true" /><span className="text-[13px] font-semibold">{label}</span></>;
+                return href ? <Link key={label} href={href} className={cls}>{inner}</Link> : <button key={label} onClick={onClick} className={cls}>{inner}</button>;
+              })}
             </div>
           </div>
         )}
