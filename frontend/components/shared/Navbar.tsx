@@ -2,7 +2,7 @@
 
 // One navigation for the whole passenger app:
 // - top bar: back (on inner screens) or the logo, language, and SOS, always in the same place
-// - bottom bar (phones): Home, History, [Check fare], Complaints, Profile.
+// - bottom bar: Home, History, [Check fare], Complaints, Profile.
 //   "Check fare" is the main job, so it is the large raised button in the middle.
 // Signing out lives on the Profile screen, away from the buttons people tap often.
 import React from 'react';
@@ -39,9 +39,9 @@ export function Navbar() {
 
   return (
     <>
-      {/* Top bar (all screen sizes) */}
+      {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 pt-safe bg-background/90 backdrop-blur-md">
-        <div className="max-w-5xl mx-auto h-16 flex items-center justify-between gap-2 px-4">
+        <div className="max-w-xl mx-auto h-16 flex items-center justify-between gap-2 px-4">
           {inner ? (
             <button
               onClick={() => router.back()}
@@ -57,22 +57,6 @@ export function Navbar() {
             </Link>
           )}
 
-          {/* Desktop: the same five places, as text links */}
-          <nav className="hidden md:flex items-center gap-1" aria-label="Main">
-            {tabs.map((tab) => (
-              <Link
-                key={tab.href}
-                href={tab.href}
-                aria-current={isActive(tab.href) ? 'page' : undefined}
-                className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                  isActive(tab.href) ? 'bg-ink text-white' : 'text-muted-foreground hover:text-foreground hover:bg-surface'
-                }`}
-              >
-                {tab.label}
-              </Link>
-            ))}
-          </nav>
-
           <div className="flex items-center gap-2">
             <LanguageSwitcher compact />
             <SOSButton compact />
@@ -80,9 +64,9 @@ export function Navbar() {
         </div>
       </header>
 
-      {/* Bottom bar (phones) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 pb-safe bg-surface rounded-t-[28px] shadow-[0_-8px_30px_-12px_rgba(28,27,25,0.18)]" aria-label="Main">
-        <div className="grid grid-cols-5 h-[68px] items-end pb-2">
+      {/* Bottom bar */}
+      <nav className="fixed bottom-0 left-0 right-0 z-50 pb-safe bg-surface rounded-t-[28px] shadow-[0_-8px_30px_-12px_rgba(28,27,25,0.18)]" aria-label="Main">
+        <div className="max-w-xl mx-auto grid grid-cols-5 h-[68px] items-end pb-2">
           {tabs.map((tab) => {
             const active = isActive(tab.href);
             if (tab.main) {

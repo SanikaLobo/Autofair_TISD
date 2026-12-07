@@ -1,88 +1,20 @@
 'use client';
 
-import React, { useEffect } from 'react';
-import Link from 'next/link';
+// No landing screen: the phone app opens straight on the passenger side,
+// and the website only hosts the RTO admin panel.
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store';
 import { IS_MOBILE_BUILD } from '@/lib/platform';
-import { motion } from 'framer-motion';
-import { User, ShieldAlert, ArrowRight } from 'lucide-react';
 
-export default function RoleSelectScreen() {
+export default function Start() {
   const router = useRouter();
-  const { user } = useAuthStore();
+  const { user, authChecked } = useAuthStore();
 
-  // The phone app is for passengers: skip this screen once signed in
   useEffect(() => {
-    if (IS_MOBILE_BUILD && user && user.role !== 'admin') router.replace('/dashboard');
-  }, [user, router]);
+    if (!IS_MOBILE_BUILD) return router.replace(user?.role === 'admin' ? '/admin' : '/login/admin');
+    if (authChecked) router.replace(user ? '/dashboard' : '/login/user');
+  }, [user, authChecked, router]);
 
-  return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4 relative overflow-hidden">
-      {/* Background Grid Pattern */}
-      <div className="absolute inset-0 opacity-50 pointer-events-none" />
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-3xl relative z-10"
-      >
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-primary rounded-full mb-6">
-            <span className="text-foreground font-display font-semibold text-2xl">AF</span>
-          </div>
-          <h1 className="font-display text-4xl md:text-6xl font-semibold mb-4">
-            AutoFair
-          </h1>
-          <p className="text-lg md:text-xl font-semibold bg-white inline-block px-4 py-2 rounded-2xl">
-            Select Your Role to Continue
-          </p>
-        </div>
-
-        <div className={`grid gap-6 ${IS_MOBILE_BUILD ? 'max-w-md mx-auto' : 'md:grid-cols-2'}`}>
-          {/* Passenger Role */}
-          <Link href="/login/user" className="group">
-            <motion.div
-              whileHover={{ y: -4, x: -4 }}
-              whileTap={{ y: 2, x: 2, boxShadow: "0px 0px 0px 0px #000" }}
-              className="card p-8 h-full flex flex-col items-center text-center transition-all"
-            >
-              <div className="w-20 h-20 bg-success rounded-2xl flex items-center justify-center rounded-full mb-6 group-hover:scale-110 transition-transform">
-                <User className="w-10 h-10 text-foreground" />
-              </div>
-              <h2 className="font-display text-2xl font-semibold mb-3">Passenger</h2>
-              <p className="font-medium text-muted-foreground mb-6">
-                Estimate fares, verify meter readings, and report misconduct safely.
-              </p>
-              <div className="mt-auto flex items-center gap-2 font-semibold uppercase tracking-wider text-sm">
-                Continue as Passenger <ArrowRight className="w-4 h-4" />
-              </div>
-            </motion.div>
-          </Link>
-
-          {/* Admin Role (web only: the admin panel is not part of the phone app) */}
-          {!IS_MOBILE_BUILD && (
-          <Link href="/login/admin" className="group">
-            <motion.div
-              whileHover={{ y: -4, x: -4 }}
-              whileTap={{ y: 2, x: 2, boxShadow: "0px 0px 0px 0px #000" }}
-              className="card p-8 h-full flex flex-col items-center text-center transition-all"
-            >
-              <div className="w-20 h-20 bg-danger rounded-2xl flex items-center justify-center rounded-full mb-6 group-hover:scale-110 transition-transform">
-                <ShieldAlert className="w-10 h-10 text-white" />
-              </div>
-              <h2 className="font-display text-2xl font-semibold mb-3">RTO Admin</h2>
-              <p className="font-medium text-muted-foreground mb-6">
-                Monitor SOS alerts, resolve complaints, and track fraud hotspots.
-              </p>
-              <div className="mt-auto flex items-center gap-2 font-semibold uppercase tracking-wider text-sm text-danger">
-                Continue as Admin <ArrowRight className="w-4 h-4" />
-              </div>
-            </motion.div>
-          </Link>
-          )}
-        </div>
-      </motion.div>
-    </div>
-  );
+  return <div className="min-h-screen bg-background" />;
 }
