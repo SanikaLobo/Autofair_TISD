@@ -30,6 +30,10 @@ export function LiveScanner({ kind, onFound, onType, onClose, className = '' }: 
   const [slow, setSlow] = useState(false);
   const [reading, setReading] = useState(false);
   const [torch, setTorch] = useState<boolean | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const zoomRef = useRef(1);
+  const hwZoom = useRef<{ min: number; max: number } | null>(null);
+  const [digital, setDigital] = useState(true); // no camera zoom on this phone: scale the preview instead
   const guide = kind === 'meter' ? GUIDE : PLATE_GUIDE;
 
   const stop = useCallback(() => { stream.current?.getTracks().forEach((tr) => tr.stop()); stream.current = null; }, []);
@@ -47,8 +51,9 @@ export function LiveScanner({ kind, onFound, onType, onClose, className = '' }: 
       .then((s) => {
         if (off) return s.getTracks().forEach((tr) => tr.stop());
         stream.current = s;
-        const caps = (s.getVideoTracks()[0]?.getCapabilities?.() ?? {}) as { torch?: boolean };
+        const caps = (s.getVideoTracks()[0]?.getCapabilities?.() ?? {}) as { torch?: boolean; zoom?: { min: number; max: number } };
         setTorch(caps.torch ? false : null);
+        if (caps.zoom && caps.zoom.max > 1) { hwZoom.current = caps.zoom; setDigital(false); }
         if (video.current) { video.current.srcObject = s; video.current.play().catch(() => {}); }
       })
       .catch(() => setCamError(true));
@@ -64,10 +69,10 @@ export function LiveScanner({ kind, onFound, onType, onClose, className = '' }: 
       let v: string | null = null;
       try {
         if (kind === 'meter') {
-          const r = await readMeterFrame(video.current);
+          const r = await readMeterFrame(video.current, hwZoom.current ? 1 : zoomRef.current);
           v = r ? String(r.value) : null;
         } else {
-          v = await readPlateFrame(video.current);
+          v = await readPlateFrame(video.current, hwZoom.current ? 1 : zoomRef.current);
         }
       } catch { v = null; }
       busy.current = false;
@@ -84,13 +89,25 @@ export function LiveScanner({ kind, onFound, onType, onClose, className = '' }: 
     const r = new FileReader();
     r.onload = async () => {
       setReading(true);
+      busy.current = true; // pause the live reads while the photo is read
       const src = r.result as string;
       const v = kind === 'meter' ? (await readMeterPhoto(src).catch(() => null))?.value : await readPlate(src).catch(() => null);
       setReading(false);
+      busy.current = false;
       if (v != null) finish(String(v));
       else setSlow(true);
     };
     r.readAsDataURL(f);
+  };
+
+  // Camera zoom when the phone supports it, otherwise a digital zoom of the preview (and of what we read)
+  const setZoomLevel = async (z: number) => {
+    setZoom(z); zoomRef.current = z;
+    const track = stream.current?.getVideoTracks()[0];
+    if (track && hwZoom.current) {
+      const v = Math.min(hwZoom.current.max, Math.max(hwZoom.current.min, z));
+      await track.applyConstraints({ advanced: [{ zoom: v } as MediaTrackConstraintSet] }).catch(() => { hwZoom.current = null; setDigital(true); });
+    }
   };
 
   const toggleTorch = async () => {
@@ -100,10 +117,11 @@ export function LiveScanner({ kind, onFound, onType, onClose, className = '' }: 
   };
 
   return (
-    <div className={`relative overflow-hidden bg-black ${className}`}>
+    <div className={`relative overflow-hidden bg-black ${className}`} style={{ isolation: 'isolate' }}>
       {camError
         ? <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-white/80">{t('scan2.noCamera')}</p>
-        : <video ref={video} playsInline muted className="absolute inset-0 w-full h-full object-cover" />}
+        : <video ref={video} playsInline muted className="absolute inset-0 w-full h-full object-cover transition-transform duration-200"
+            style={{ transform: digital && zoom > 1 ? `scale(${zoom})` : undefined }} />}
 
       {/* Guide box with a moving scan line */}
       <div className="absolute rounded-2xl border-[3px] border-primary shadow-[0_0_0_9999px_rgba(0,0,0,0.5)] overflow-hidden"
@@ -132,11 +150,17 @@ export function LiveScanner({ kind, onFound, onType, onClose, className = '' }: 
             <span className="block text-sm text-muted-foreground">{kind === 'meter' ? t('scan2.typeFare') : t('scan2.typePlate')}</span>
           </button>
         )}
-        <div className="flex justify-between">
-          <button onClick={() => file.current?.click()} className="h-12 px-4 rounded-full bg-black/60 text-white flex items-center gap-2 text-sm font-semibold">
+        <div className="flex justify-center gap-2">
+          {[1, 2, 3].map((z) => (
+            <button key={z} onClick={() => setZoomLevel(z)} aria-pressed={zoom === z}
+              className={`w-12 h-12 rounded-full text-sm font-bold ${zoom === z ? 'bg-primary text-black' : 'bg-black/60 text-white'}`}>{z}×</button>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <button onClick={() => file.current?.click()} className="h-14 rounded-2xl bg-white text-black flex items-center justify-center gap-2 font-semibold">
             <ImageIcon className="w-5 h-5" /> {t('scan2.gallery')}
           </button>
-          <button onClick={() => { stop(); onType(); }} className="h-12 px-4 rounded-full bg-black/60 text-white flex items-center gap-2 text-sm font-semibold">
+          <button onClick={() => { stop(); onType(); }} className="h-14 rounded-2xl bg-white text-black flex items-center justify-center gap-2 font-semibold">
             <Keyboard className="w-5 h-5" /> {t('scan2.type')}
           </button>
         </div>
@@ -151,8 +175,8 @@ export function PlateScannerOverlay({ open, onFound, onClose }: { open: boolean;
   if (!open || typeof document === 'undefined') return null;
   // Drawn on <body>, so no page layout or animation can trap or hide it
   return createPortal(
-    <div className="fixed inset-0 z-[260] bg-black">
-      <LiveScanner kind="plate" className="absolute inset-0" onClose={onClose} onType={onClose} onFound={(p) => { onFound(p); onClose(); }} />
+    <div className="fixed inset-0 z-[260] bg-black flex flex-col">
+      <LiveScanner kind="plate" className="flex-1 w-full" onClose={onClose} onType={onClose} onFound={(p) => { onFound(p); onClose(); }} />
     </div>,
     document.body,
   );

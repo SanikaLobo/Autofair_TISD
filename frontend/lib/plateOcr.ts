@@ -4,6 +4,7 @@ import { AutoFairNative } from './autofairNative';
 import { IS_MOBILE_BUILD } from './platform';
 import { plateFromLines, plateFromText } from './plate';
 import { isNative } from './native';
+import { zoomed } from './meterOcr';
 
 export const PLATE_GUIDE = { x: 0.1, y: 0.3, w: 0.8, h: 0.34 };
 
@@ -45,13 +46,14 @@ export async function readPlate(image: string): Promise<string | null> {
 
 let frameNo = 0;
 /** One live camera frame (the guide box) → the plate, or null. */
-export async function readPlateFrame(video: HTMLVideoElement): Promise<string | null> {
+export async function readPlateFrame(video: HTMLVideoElement, zoom = 1): Promise<string | null> {
   const w = video.videoWidth, h = video.videoHeight;
   if (!w || !h) return null;
+  const g = zoomed(PLATE_GUIDE, zoom);
   const c = document.createElement('canvas');
-  const sw = w * PLATE_GUIDE.w, sh = h * PLATE_GUIDE.h, scale = Math.min(1.5, 1000 / sw);
+  const sw = w * g.w, sh = h * g.h, scale = Math.min(2, 1000 / sw);
   c.width = Math.round(sw * scale); c.height = Math.round(sh * scale);
-  c.getContext('2d')!.drawImage(video, w * PLATE_GUIDE.x, h * PLATE_GUIDE.y, sw, sh, 0, 0, c.width, c.height);
+  c.getContext('2d')!.drawImage(video, w * g.x, h * g.y, sw, sh, 0, 0, c.width, c.height);
   // Phone: straight first; every few frames also try it turned sideways
   if (isNative()) {
     const rot = [0, 0, 90, 0, 0, 270][frameNo++ % 6];

@@ -18,3 +18,9 @@ test('reads two-line plates in either order', () => {
   assert.equal(plateFromLines(['IND', 'MH 47', 'Z 9087']), 'MH47Z9087');
   assert.equal(plateFromLines(['hello', 'world']), null);
 });
+
+test('a small sticker number above the plate does not beat the plate', () => {
+  assert.equal(plateFromLines(['MH.2.2018.16042', 'MH-02-EQ', '0956']), 'MH02EQ0956');
+  assert.equal(plateFromLines(['HAREK KADAM PAR TERA SAI', 'MH-02-EF', '0561', 'Compact']), 'MH02EF0561');
+  assert.equal(plateFromLines(['MH·47·X1061']), 'MH47X1061');
+});

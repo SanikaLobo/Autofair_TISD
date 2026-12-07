@@ -15,10 +15,10 @@ const toLetter: Record<string, string> = { '0': 'O', '1': 'I', '2': 'Z', '5': 'S
 const STATES = new Set('AN AP AR AS BR CG CH DD DL DN GA GJ HP HR JH JK KA KL LA LD MH ML MN MP MZ NL OD OR PB PY RJ SK TN TR TS UK UP WB'.split(' '));
 
 /** Finds a plate like MH 02 AB 1234 in OCR text, or null. */
-export const plateFromText = (text: string): string | null => {
+export const plateFromText = (text: string, maxSwaps = 3): string | null => {
   const flat = normalizePlate(text);
-  for (let i = 0; i + 8 <= flat.length; i++) {
-    for (const len of [10, 9, 8]) {
+  for (let i = 0; i + 9 <= flat.length; i++) {
+    for (const len of [10, 11, 9]) {
       const c = flat.slice(i, i + len).split('');
       if (c.length < len) continue;
       // state (2 letters) + district (2 digits) + series (len-8 letters) + number (4 digits)
@@ -30,7 +30,7 @@ export const plateFromText = (text: string): string | null => {
         return to || ch;
       }).join('');
       // A real plate needs at most a couple of look-alike fixes; more means it was just random text
-      if (swaps <= 3 && isPlate(fixed) && STATES.has(fixed.slice(0, 2))) return fixed;
+      if (swaps <= maxSwaps && /^[A-Z]{2}\d{2}[A-Z]{1,3}\d{4}$/.test(fixed) && STATES.has(fixed.slice(0, 2))) return fixed;
     }
   }
   return null;
@@ -42,14 +42,18 @@ export const plateFromText = (text: string): string | null => {
  */
 export const plateFromLines = (lines: string[]): string | null => {
   const clean = lines.map((l) => l.trim()).filter(Boolean);
-  const direct = plateFromText(clean.join(' '));
-  if (direct) return direct;
-  for (let i = 0; i < clean.length; i++) {
-    for (let j = 0; j < clean.length; j++) {
-      if (i === j) continue;
-      const p = plateFromText(`${clean[i]} ${clean[j]}`);
-      if (p) return p;
+  // exact readings first (no look-alike fixes), so a small sticker number can't beat the real plate
+  for (const swaps of [0, 1, 3]) {
+    for (const l of clean) { const p = plateFromText(l, swaps); if (p) return p; }
+    for (let i = 0; i < clean.length; i++) {
+      for (let j = 0; j < clean.length; j++) {
+        if (i === j) continue;
+        const p = plateFromText(`${clean[i]} ${clean[j]}`, swaps);
+        if (p) return p;
+      }
     }
+    const all = plateFromText(clean.join(' '), swaps);
+    if (all) return all;
   }
   return null;
 };
