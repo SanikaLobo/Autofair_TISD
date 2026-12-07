@@ -62,7 +62,8 @@
     "autoMeter": "Auto · by meter",
     "noWaiting": "None",
     "expand": "Show more",
-    "collapse": "Show the map"
+    "collapse": "Show the map",
+    "swap": "Swap pickup and drop"
   },
   "fare": {
     "title": "Estimate fare",
@@ -450,7 +451,9 @@
       "unsafe_driving": "Rash driving",
       "harassment": "Harassment"
     },
-    "addPhotos": "Add photos"
+    "addPhotos": "Add photos",
+    "takePhoto": "Take photo",
+    "gallery": "Gallery"
   },
   "server": {
     "title": "Command center",
@@ -483,5 +486,15 @@
     "sReport": "Report",
     "sHot": "Hotspots",
     "sRefused": "Refused"
+  },
+  "hot": {
+    "over": "Overcharged",
+    "refused": "Refused to go",
+    "sos": "SOS alerts",
+    "other": "Other problems",
+    "reports": "{{count}} reports in the last 90 days",
+    "tipMeter": "Ask for the meter before you sit down.",
+    "tipRefuse": "Drivers often refuse here. Note the plate and report it in one tap.",
+    "tapHint": "Tap a circle to see what happened there."
   }
 }

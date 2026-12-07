@@ -12,18 +12,11 @@ const icons = {
   warning: AlertTriangle,
 };
 
-const colors = {
-  success: 'border-success/30 bg-success/10',
-  error: 'border-danger/30 bg-danger/10',
-  info: 'border-primary/30 bg-primary/10',
-  warning: 'border-warning/30 bg-warning/10',
-};
-
 const iconColors = {
-  success: 'text-success',
-  error: 'text-danger',
-  info: 'text-primary',
-  warning: 'text-warning',
+  success: 'bg-success',
+  error: 'bg-danger',
+  info: 'bg-white/15',
+  warning: 'bg-warning',
 };
 
 function Toast({ id, type, title, message }: {
@@ -42,21 +35,21 @@ function Toast({ id, type, title, message }: {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20, scale: 0.95 }}
+      initial={{ opacity: 0, y: -16, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -10, scale: 0.95 }}
       transition={{ duration: 0.2 }}
-      className={`glass-card border p-4 flex items-start gap-3 max-w-sm w-full ${colors[type]}`}
+      role="status"
+      className="rounded-2xl bg-black text-white shadow-[0_12px_32px_rgba(0,0,0,0.28)] p-3.5 pr-3 flex items-center gap-3 max-w-sm w-full"
     >
-      <Icon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${iconColors[type]}`} />
+      <span className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${iconColors[type]}`}>
+        <Icon className="w-5 h-5 text-white" />
+      </span>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-foreground font-heading">{title}</p>
-        {message && <p className="text-xs text-foreground-muted mt-0.5">{message}</p>}
+        <p className="text-[15px] font-bold leading-snug">{title}</p>
+        {message && <p className="text-[13px] text-white/70 leading-snug mt-0.5">{message}</p>}
       </div>
-      <button
-        onClick={() => removeToast(id)}
-        className="flex-shrink-0 text-foreground-subtle hover:text-foreground transition-colors"
-      >
+      <button onClick={() => removeToast(id)} className="w-8 h-8 rounded-full flex items-center justify-center text-white/60 shrink-0" aria-label="Close">
         <X className="w-4 h-4" />
       </button>
     </motion.div>

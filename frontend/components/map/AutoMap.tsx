@@ -41,12 +41,14 @@ export interface AutoMapProps {
   drop?: LatLon | null;
   route?: LatLon[] | null;
   heat?: HeatCell[] | null;
+  /** Text shown when a hotspot is tapped */
+  describeHeat?: (c: HeatCell) => string;
   /** pixels of map hidden under the bottom sheet, so fitted routes stay visible */
   bottomInset?: number;
   className?: string;
 }
 
-export default function AutoMap({ me, pickup, drop, route, heat, bottomInset = 320, className = '' }: AutoMapProps) {
+export default function AutoMap({ me, pickup, drop, route, heat, describeHeat, bottomInset = 320, className = '' }: AutoMapProps) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layers = useRef<{ me?: L.Marker; pickup?: L.Marker; drop?: L.Marker; route?: L.Polyline; casing?: L.Polyline; heat?: L.LayerGroup }>({});
@@ -104,10 +106,12 @@ export default function AutoMap({ me, pickup, drop, route, heat, bottomInset = 3
     const max = Math.max(1, ...heat.map((c) => c.total));
     layers.current.heat = L.layerGroup(heat.map((c) => {
       const k = c.total / max;
-      return L.circle([c.lat, c.lng], { radius: 250 + 650 * Math.sqrt(k), stroke: false, fillColor: k > 0.6 ? '#E8361E' : k > 0.3 ? '#F97316' : '#FFC800', fillOpacity: 0.45, interactive: false });
+      const circle = L.circle([c.lat, c.lng], { radius: 250 + 650 * Math.sqrt(k), stroke: false, fillColor: k > 0.6 ? '#E8361E' : k > 0.3 ? '#F97316' : '#FFC800', fillOpacity: 0.45, interactive: !!describeHeat });
+      if (describeHeat) circle.bindPopup(describeHeat(c), { className: 'af-popup', closeButton: false, offset: [0, -4] });
+      return circle;
     })).addTo(m);
     m.flyTo(MUMBAI, 11.5, { duration: 0.6 });
-  }, [heat]);
+  }, [heat]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div ref={box} className={`absolute inset-0 z-0 isolate ${className}`} />;
 }

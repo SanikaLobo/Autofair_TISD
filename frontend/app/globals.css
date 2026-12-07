@@ -275,3 +275,12 @@ input[type="range"].slider::-webkit-slider-thumb {
 button, a, [role="button"], input[type="checkbox"], select {
   touch-action: manipulation; /* no double-tap zoom delay */
 }
+
+/* Hotspot popup on the map */
+.af-popup .leaflet-popup-content-wrapper { border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 0; }
+.af-popup .leaflet-popup-content { margin: 14px 16px; min-width: 200px; font-family: inherit; }
+.af-popup .leaflet-popup-tip { box-shadow: none; }
+.af-pop-t { font-weight: 700; font-size: 16px; margin: 0; }
+.af-pop-s { color: #6b6b6b; font-size: 12px; margin: 2px 0 8px; }
+.af-pop-row { display: flex; justify-content: space-between; font-size: 14px; padding: 3px 0; border-top: 1px solid #eee; }
+.af-pop-tip { margin: 8px 0 0; font-size: 13px; line-height: 1.35; background: #FFF6D6; border-radius: 10px; padding: 8px 10px; }

@@ -10,10 +10,11 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { Ban, Camera, Clock, Flame, LocateFixed, MapPin, Moon, ScanLine, Search, Share2, Star, X } from '@/components/icons';
+import { ArrowUpDown, Ban, Camera, Clock, Flame, LocateFixed, MapPin, Moon, ScanLine, Search, Share2, Star, X } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore, useFareStore, usePlan, useRideStore } from '@/store';
-import { geoApi, insightsApi, plateApi, type Place } from '@/lib/api';
+import { geoApi, insightsApi, plateApi, type HeatCell, type Place } from '@/lib/api';
+import { nearestArea } from '@/lib/areas';
 import { calculateFare } from '@/lib/fare';
 import { DEMO_MODE } from '@/lib/demoData';
 import { lastKnownFix, locate, quickFix, recentPlaces, type LatLon } from '@/lib/location';
@@ -88,7 +89,12 @@ export default function RidePage() {
 
   useEffect(() => { if (!trip) return; const tick = () => setNow(Date.now()); tick(); const id = setInterval(tick, 1000); return () => clearInterval(id); }, [trip]);
 
-  const heat = useQuery({ queryKey: ['heatmap'], queryFn: insightsApi.heatmap, enabled: hot });
+  const heat = useQuery({ queryKey: ['heatmap'], queryFn: insightsApi.heatmap, staleTime: 10 * 60 * 1000 }); // fetched early so hotspots show at once
+  const describeHeat = (c: HeatCell) => {
+    const rows = [[c.overcharge, t('hot.over')], [c.refusal, t('hot.refused')], [c.sos, t('hot.sos')], [c.other, t('hot.other')]]
+      .filter(([n]) => Number(n) > 0).map(([n, l]) => `<div class="af-pop-row"><span>${l}</span><b>${n}</b></div>`).join('');
+    return `<div class="af-pop"><p class="af-pop-t">${nearestArea(c.lat, c.lng)}</p><p class="af-pop-s">${t('hot.reports', { count: c.total })}</p>${rows}<p class="af-pop-tip">${t(c.refusal > c.overcharge ? 'hot.tipRefuse' : 'hot.tipMeter')}</p></div>`;
+  };
   const auto = useQuery({ queryKey: ['plate', trip?.plate], queryFn: () => plateApi.get(trip!.plate!), enabled: !!trip?.plate });
 
   // Route + fair fare whenever pickup or destination changes
@@ -119,6 +125,11 @@ export default function RidePage() {
   };
   useEffect(() => { if (trip && estimate && !fare.estimatedFare) commitEstimate(); }, [trip, estimate]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const swap = () => {
+    const from = plan.pickup || (me ? { name: meName || t('home.currentLocation'), pos: me } : null);
+    if (!from || !plan.drop) return;
+    plan.set({ pickup: plan.drop, drop: from, route: null });
+  };
   const goTo = (p: Place) => plan.set({ pickup: null, drop: { name: p.name || p.display_name.split(',')[0], pos: [Number(p.lat), Number(p.lon)] }, route: null });
 
   const onStart = async () => {
@@ -157,7 +168,7 @@ export default function RidePage() {
   return (
     <div className={`fixed inset-0 overflow-hidden ${mode === 'search' ? 'z-[60]' : ''}`}>
       <AutoMap me={me} pickup={plan.pickup?.pos} drop={plan.drop?.pos} route={plan.route?.coords}
-        heat={hot ? heat.data?.cells || [] : null} bottomInset={inset} />
+        heat={hot ? heat.data?.cells || [] : null} describeHeat={describeHeat} bottomInset={inset} />
 
       {mode !== 'search' && (
         <>
@@ -210,7 +221,7 @@ export default function RidePage() {
 
         {mode === 'idle' && (
           <div className="px-5 pt-1 space-y-4">
-            {hot ? <p className="text-sm">{t('home.hotspotsHint')}</p> : (
+            {hot ? <p className="text-sm">{t('home.hotspotsHint')} {t('hot.tapHint')}</p> : (
               <p className="flex items-center gap-2 text-sm text-muted-foreground min-h-5">
                 <MapPin className="w-4 h-4 shrink-0 text-black" />
                 <span className="truncate">{locError ? t('home.locationOff') : meName ? `${t('home.youAreAt')} ${meName}` : t('report.locating')}</span>
@@ -254,14 +265,23 @@ export default function RidePage() {
 
         {mode === 'route' && (
           <div className="px-5 pt-1 space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-muted-foreground truncate">{plan.pickup?.name || meName || t('home.currentLocation')}</p>
-                <p className="text-lg font-bold truncate">{plan.drop?.name}</p>
+            {/* From / to, with a one-tap swap (e.g. you are at the place you typed as the destination) */}
+            <div className="flex items-center gap-2">
+              <div className="flex-1 min-w-0 rounded-2xl bg-surface-2 px-3.5 py-2.5 grid grid-cols-[14px_1fr] gap-x-3 items-center">
+                <span className="w-2.5 h-2.5 rounded-full bg-black justify-self-center" aria-hidden="true" />
+                <p className="text-[15px] text-muted-foreground truncate">{plan.pickup?.name || meName || t('home.currentLocation')}</p>
+                <span className="w-px h-3 bg-black/30 justify-self-center" aria-hidden="true" /><span />
+                <span className="w-2.5 h-2.5 bg-black justify-self-center" aria-hidden="true" />
+                <p className="text-[17px] font-bold truncate">{plan.drop?.name}</p>
               </div>
-              <button onClick={() => plan.reset()} className="w-10 h-10 -mr-2 rounded-full bg-surface-2 flex items-center justify-center shrink-0" aria-label={t('common.close')}>
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex flex-col gap-2 shrink-0">
+                <button onClick={swap} disabled={!plan.pickup && !me} className="w-11 h-11 rounded-full bg-surface-2 flex items-center justify-center" aria-label={t('home.swap')}>
+                  <ArrowUpDown className="w-5 h-5" />
+                </button>
+                <button onClick={() => plan.reset()} className="w-11 h-11 rounded-full bg-surface-2 flex items-center justify-center" aria-label={t('common.close')}>
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             {/* The auto option, with its fair fare */}

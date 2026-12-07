@@ -19,6 +19,10 @@ export const setApiBase = (base: string) => { api.defaults.baseURL = base; };
 api.interceptors.request.use((config) => {
   const token = getToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  // Demo app with no laptop connected: answer from the sample data at once instead of waiting for the network to fail
+  if (DEMO_MODE && !hasServer()) {
+    config.adapter = () => Promise.reject(Object.assign(new Error('offline'), { config, isAxiosError: true, response: undefined }));
+  }
   return config;
 });
 

@@ -38,6 +38,7 @@ export function QuickReport({ open, onClose, initial = 'refused_to_go', plate: g
   const [count, setCount] = useState<number | null>(null);
   const [at, setAt] = useState<Date | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const cam = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<File[]>([]);
   const addPhotos = async (list: FileList | null) => {
     if (!list) return;
@@ -66,7 +67,8 @@ export function QuickReport({ open, onClose, initial = 'refused_to_go', plate: g
       const where = place ? { lat: place.lat, lng: place.lng, address: place.name } : undefined;
       if (kind === 'refused_to_go') {
         await plateApi.refusal({ plate: key || undefined, location: where, note: note || undefined });
-      } else {
+      }
+      if (kind !== 'refused_to_go' || photos.length) { // a refusal with photos also goes to the RTO as a report
         const fd = new FormData();
         fd.append('type', kind === 'overcharging' || kind === 'refused_meter' ? 'fare' : 'misconduct');
         fd.append('categories', JSON.stringify([CATEGORY[kind]]));
@@ -127,22 +129,26 @@ export function QuickReport({ open, onClose, initial = 'refused_to_go', plate: g
               <VoiceButton onText={(x) => setNote((n) => (n ? `${n} ${x}` : x))} />
             </div>
 
-            {kind !== 'refused_to_go' && (
-              <div className="flex gap-2 items-center">
-                {photos.map((ph, i) => (
-                  <span key={i} className="relative w-16 h-16 rounded-xl overflow-hidden bg-surface-2">
-                    <img src={URL.createObjectURL(ph)} alt="" className="w-full h-full object-cover" />
-                    <button onClick={() => setPhotos((p) => p.filter((_, j) => j !== i))} className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center" aria-label={t('common.delete')}><X className="w-3 h-3" /></button>
-                  </span>
-                ))}
-                {photos.length < 3 && (
-                  <button onClick={() => file.current?.click()} className="h-16 px-4 rounded-xl border border-dashed border-black/30 flex items-center gap-2 text-sm font-semibold">
-                    <ImagePlus className="w-5 h-5" /> {t('report.addPhotos')}
+            <div className="flex flex-wrap gap-2 items-center">
+              {photos.map((ph, i) => (
+                <span key={i} className="relative w-16 h-16 rounded-xl overflow-hidden bg-surface-2">
+                  <img src={URL.createObjectURL(ph)} alt="" className="w-full h-full object-cover" />
+                  <button onClick={() => setPhotos((p) => p.filter((_, j) => j !== i))} className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center" aria-label={t('common.delete')}><X className="w-3 h-3" /></button>
+                </span>
+              ))}
+              {photos.length < 3 && (
+                <>
+                  <button onClick={() => cam.current?.click()} className="h-16 px-4 rounded-xl bg-black text-white flex items-center gap-2 text-sm font-semibold">
+                    <Camera className="w-5 h-5" /> {t('report.takePhoto')}
                   </button>
-                )}
-                <input ref={file} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { addPhotos(e.target.files); e.target.value = ''; }} />
-              </div>
-            )}
+                  <button onClick={() => file.current?.click()} className="h-16 px-4 rounded-xl border border-black/20 flex items-center gap-2 text-sm font-semibold">
+                    <ImagePlus className="w-5 h-5" /> {t('report.gallery')}
+                  </button>
+                </>
+              )}
+              <input ref={cam} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { addPhotos(e.target.files); e.target.value = ''; }} />
+              <input ref={file} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { addPhotos(e.target.files); e.target.value = ''; }} />
+            </div>
 
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <MapPin className="w-4 h-4 shrink-0" /> {place ? place.name : t('report.locating')}
