@@ -1,0 +1,30 @@
+// Number plates: one spelling ("MH02AB1234"), a readable form ("MH 02 AB 1234") and finding one in OCR text.
+
+export const normalizePlate = (raw: string) => raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+export const isPlate = (p: string) => /^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{1,4}$/.test(p);
+export const prettyPlate = (p: string) => {
+  const m = /^([A-Z]{2})(\d{1,2})([A-Z]{0,3})(\d{1,4})$/.exec(p);
+  return m ? m.slice(1).filter(Boolean).join(' ') : p;
+};
+
+// OCR mixes up letters and digits that look alike; fix them by position in the plate pattern
+const toDigit: Record<string, string> = { O: '0', D: '0', Q: '0', I: '1', L: '1', Z: '2', S: '5', B: '8', G: '6' };
+const toLetter: Record<string, string> = { '0': 'O', '1': 'I', '2': 'Z', '5': 'S', '8': 'B', '6': 'G' };
+
+/** Finds a plate like MH 02 AB 1234 in OCR text, or null. */
+export const plateFromText = (text: string): string | null => {
+  const flat = normalizePlate(text);
+  for (let i = 0; i + 8 <= flat.length; i++) {
+    for (const len of [10, 9, 8]) {
+      const c = flat.slice(i, i + len).split('');
+      if (c.length < len) continue;
+      // state (2 letters) + district (2 digits) + series (len-8 letters) + number (4 digits)
+      const fixed = c.map((ch, k) => {
+        const digit = (k >= 2 && k < 4) || k >= len - 4;
+        return digit ? toDigit[ch] || ch : toLetter[ch] || ch;
+      }).join('');
+      if (isPlate(fixed) && /^MH/.test(fixed)) return fixed; // autos in Mumbai are Maharashtra-registered
+    }
+  }
+  return null;
+};

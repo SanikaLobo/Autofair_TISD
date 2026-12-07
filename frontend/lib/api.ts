@@ -67,6 +67,20 @@ export const authApi = {
   getMe: () => api.get('/auth/me').then(r => r.data),
 };
 
+// Autos by number plate: profile before boarding, ratings after the ride, one-tap refusal reports
+export interface PlateProfile {
+  plate: string; rating: number | null; reviewCount: number; complaintCount: number; recentComplaints: number;
+  refusals: number; byCategory: Record<string, number>; badge: 'good' | 'mixed' | 'avoid' | 'new';
+  reviews: Array<{ _id: string; stars: number; tags: string[]; comment?: string; commentEn?: string; commentLang?: string; by: string; date: string }>;
+}
+export const plateApi = {
+  get: (plate: string) => api.get(`/plates/${encodeURIComponent(plate)}`).then(r => r.data.data as PlateProfile),
+  review: (plate: string, data: { stars: number; tags?: string[]; comment?: string; commentLang?: string; commentEn?: string }) =>
+    api.post(`/plates/${encodeURIComponent(plate)}/reviews`, data).then(r => r.data),
+  refusal: (data: { plate?: string; location?: { lat: number; lng: number }; note?: string }) =>
+    api.post('/plates/refusal', data).then(r => r.data),
+};
+
 // Fare API
 export const fareApi = {
   estimate: (data: {

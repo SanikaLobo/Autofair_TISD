@@ -5,7 +5,8 @@ import React from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { ArrowUpRight, Calculator, Camera, FileText } from 'lucide-react';
+import { ArrowUpRight, Calculator, Camera, FileText, ScanLine } from 'lucide-react';
+import { RefusalButton } from '@/components/ride/RefusalButton';
 import { useAuthStore } from '@/store';
 import { userApi } from '@/lib/api';
 import { useTranslation } from 'react-i18next';
@@ -66,6 +67,15 @@ export default function DashboardPage() {
       {/* The two main jobs */}
       <section>
         <h2 className="section-label">{t('home.quickActions')}</h2>
+        <Link href="/plate" className="card p-5 mb-3 flex items-center gap-4 active:scale-[0.98] transition-transform">
+          <span className="w-11 h-11 rounded-2xl bg-primary flex items-center justify-center shrink-0">
+            <ScanLine className="w-5 h-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block font-semibold text-lg leading-tight">{t('home.checkAuto')}</span>
+            <span className="block text-xs text-muted-foreground mt-0.5">{t('home.checkAutoHint')}</span>
+          </span>
+        </Link>
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <Link href="/fare" className="card-dark p-5 min-h-[176px] flex flex-col active:scale-[0.98] transition-transform">
             <span className="w-11 h-11 rounded-2xl bg-white/10 flex items-center justify-center">
@@ -82,6 +92,7 @@ export default function DashboardPage() {
             <span className="text-xs text-muted-foreground mt-1">{t('home.scanHint')}</span>
           </Link>
         </div>
+        <RefusalButton className="btn-ghost w-full h-12 mt-3" />
       </section>
 
       {/* Recent checks */}

@@ -29,7 +29,9 @@
     "noRecent": "Your fare checks will appear here",
     "first": "first 1.5 km",
     "perKm": "per km after",
-    "night": "night, 12–5 am"
+    "night": "night, 12–5 am",
+    "checkAuto": "Check an auto",
+    "checkAutoHint": "Scan the number plate before you get in"
   },
   "fare": {
     "title": "Estimate fare",
@@ -245,5 +247,51 @@
     "meter": "Meter",
     "result": "Result",
     "next": "Next: check the meter"
+  },
+  "plate": {
+    "title": "Check an auto",
+    "plateNumber": "Number plate",
+    "check": "Check",
+    "scan": "Scan number plate",
+    "reading": "Reading the plate…",
+    "notRead": "Couldn't read the plate",
+    "typeIt": "Type it in instead",
+    "badPlate": "That doesn't look like a number plate",
+    "reviews": "Reviews",
+    "complaints": "Complaints",
+    "refusals": "Refusals",
+    "noReviews": "No reviews yet. Be the first after your ride.",
+    "takingIt": "I'm taking this auto",
+    "refused": "Driver refused to go",
+    "refusalSent": "Refusal reported",
+    "refusalSentHint": "Thanks, this helps the RTO spot repeat offenders.",
+    "rateRide": "Rate this ride",
+    "stars": "Stars",
+    "comment": "Comment",
+    "commentHint": "Anything the next passenger should know? (optional)",
+    "submitRating": "Submit rating",
+    "thanks": "Thanks for rating!",
+    "badge": {
+      "good": "Good to go",
+      "avoid": "Be careful",
+      "mixed": "Mixed reviews",
+      "new": "No history yet"
+    },
+    "badgeHint": {
+      "good": "Passengers rate this auto well",
+      "avoid": "Several recent complaints or low ratings",
+      "mixed": "Some good, some bad experiences",
+      "new": "Not enough ratings to say"
+    },
+    "tags": {
+      "used_meter": "Used the meter",
+      "polite": "Polite",
+      "safe_driving": "Safe driving",
+      "clean": "Clean auto",
+      "refused_meter": "Refused the meter",
+      "rude": "Rude",
+      "rash_driving": "Rash driving",
+      "long_route": "Took a long route"
+    }
   }
 }

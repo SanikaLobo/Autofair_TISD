@@ -75,6 +75,18 @@ const schemas = {
     isManuallyVerified: bool.optional(),
     labels: z.any().optional(),
   }),
+  review: z.object({
+    stars: num.int().min(1).max(5),
+    tags: z.array(z.string()).max(8).optional(),
+    comment: z.string().trim().max(500).optional(),
+    commentLang: z.enum(['en', 'hi', 'mr']).optional(),
+    commentEn: z.string().trim().max(1000).optional(),
+  }),
+  refusal: z.object({
+    plate: z.string().trim().max(20).optional(),
+    location: location.optional(),
+    note: z.string().trim().max(300).optional(),
+  }),
   sos: z.object({
     location: z.object({ lat: num.min(-90).max(90), lng: num.min(-180).max(180), accuracy: num.optional(), address: z.string().optional() }),
     batteryPercent: num.min(0).max(100).optional(),

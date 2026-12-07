@@ -63,6 +63,9 @@ interface FareState {
   setMeterReading: (reading: number) => void;
   setRoute: (pickup: string, dropoff: string, distance: number) => void;
   clearFareState: () => void;
+  /** plate of the auto the passenger is in (scanned or typed before the ride), for rating and reports */
+  ridePlate: string;
+  setRidePlate: (plate: string) => void;
 }
 
 export const useFareStore = create<FareState>((set) => ({
@@ -82,6 +85,8 @@ export const useFareStore = create<FareState>((set) => ({
   setMeterReading: (reading) => set({ meterReading: reading }),
   setRoute: (pickup, dropoff, distance) =>
     set({ pickupAddress: pickup, dropoffAddress: dropoff, distance }),
+  ridePlate: '',
+  setRidePlate: (ridePlate) => set({ ridePlate }),
   clearFareState: () =>
     set({
       estimatedFare: null,

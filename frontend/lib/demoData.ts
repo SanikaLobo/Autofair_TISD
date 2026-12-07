@@ -44,6 +44,20 @@ export function demoFallback(error: any, API_BASE: string): Promise<any> | null 
       return Promise.reject({ message: 'Server offline. Please ensure the backend is running on port 5001.', status: 503 });
     }
     
+    if (normUrl.includes('/plates/refusal') || normUrl.match(/\/plates\/[^/]+\/reviews/)) {
+      return Promise.resolve({ data: { success: true, data: {} } });
+    }
+    if (normUrl.includes('/plates/')) {
+      const plate = decodeURIComponent(normUrl.split('/plates/')[1] || 'MH02AB1234');
+      return Promise.resolve({ data: { success: true, data: {
+        plate, rating: 3.8, reviewCount: 5, complaintCount: 2, recentComplaints: 1, refusals: 1,
+        byCategory: { refusal_to_go: 1, overcharging: 1 }, badge: 'mixed',
+        reviews: [
+          { _id: 'r1', stars: 5, tags: ['used_meter', 'polite'], comment: 'Used the meter without asking.', by: 'Priya', date: new Date().toISOString() },
+          { _id: 'r2', stars: 2, tags: ['long_route'], comment: 'Went via the highway for no reason.', by: 'Rohan', date: new Date(Date.now() - 864e5 * 3).toISOString() },
+        ],
+      } } });
+    }
     if (normUrl.includes('/auth/phone')) {
       const phone = /^dev:(\d{10}):/.exec(requestData.proof || '')?.[1] || '9876543210';
       return Promise.resolve({

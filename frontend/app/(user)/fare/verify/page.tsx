@@ -3,6 +3,7 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle, FileText, Share2 } from 'lucide-react';
 import { FlowSteps } from '@/components/shared/FlowSteps';
+import { RateRide } from '@/components/ride/RateRide';
 import { useFareStore } from '@/store';
 import { getVerdict, expectedFareFor } from '@/lib/fare';
 import { useRouter } from 'next/navigation';
@@ -11,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 export default function VerifyPage() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { estimatedFare: estimateOnly, fareInput, meterWaitingMinutes, meterReading, pickupAddress, dropoffAddress } = useFareStore();
+  const { estimatedFare: estimateOnly, fareInput, meterWaitingMinutes, meterReading, pickupAddress, dropoffAddress, ridePlate } = useFareStore();
   // Includes the waiting time entered on the scan page, when there is one
   const estimatedFare = expectedFareFor(estimateOnly, fareInput, meterWaitingMinutes);
 
@@ -98,6 +99,8 @@ export default function VerifyPage() {
         </button>
       </div>
 
+
+      <RateRide plate={ridePlate} />
     </div>
   );
 }

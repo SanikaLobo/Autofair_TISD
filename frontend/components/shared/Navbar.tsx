@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 const LanguageSwitcher = dynamic(() => import('@/components/shared/LanguageSwitcher').then(m => m.LanguageSwitcher), { ssr: false });
 
 // Screens reached from another screen get a back button instead of the logo
-const INNER_SCREENS = ['/scan', '/fare/verify', '/complaints/new'];
+const INNER_SCREENS = ['/scan', '/fare/verify', '/complaints/new', '/plate'];
 
 export function Navbar() {
   const { t } = useTranslation();

@@ -59,6 +59,17 @@ export const locate = (onFix: (fix: Fix) => void, onError?: (code: number) => vo
   return stop;
 };
 
+/** One position within a few seconds (last known or network), or null. For SOS, refusals and reports. */
+export const quickFix = (): Promise<Fix | null> =>
+  new Promise((resolve) => {
+    if (!('geolocation' in navigator)) return resolve(lastKnownFix());
+    navigator.geolocation.getCurrentPosition(
+      (p) => { const fix: Fix = { position: [p.coords.latitude, p.coords.longitude], accuracy: p.coords.accuracy }; save(fix); resolve(fix); },
+      () => resolve(lastKnownFix()),
+      { enableHighAccuracy: false, maximumAge: 120_000, timeout: 4_000 }
+    );
+  });
+
 /** Straight-line distance in km (for "1.2 km away" labels). */
 export const distanceKm = (a: LatLon, b: LatLon) => {
   const toRad = (d: number) => (d * Math.PI) / 180;

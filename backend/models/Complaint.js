@@ -60,8 +60,8 @@ const complaintSchema = new mongoose.Schema({
   },
   autoPlate: {
     type: String,
-    trim: true,
-    uppercase: true,
+    // Stored without spaces ("MH02AB1234") so a plate's complaints can be looked up
+    set: (v) => (v ? String(v).toUpperCase().replace(/[^A-Z0-9]/g, '') : v),
   },
   status: {
     type: String,
@@ -94,6 +94,7 @@ complaintSchema.pre('save', function (next) {
 complaintSchema.index({ userId: 1, createdAt: -1 });
 complaintSchema.index({ status: 1, priorityRank: -1 });
 complaintSchema.index({ type: 1 });
+complaintSchema.index({ autoPlate: 1 });
 complaintSchema.index({ 'location.lat': 1, 'location.lng': 1 });
 complaintSchema.index({ createdAt: -1 });
 

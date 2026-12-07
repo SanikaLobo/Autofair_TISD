@@ -2,6 +2,7 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { phoneLogin, login, logout, getMe } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
+const wrap = require('../utils/wrap');
 const { validate, schemas } = require('../middleware/validate');
 
 const router = express.Router();
@@ -15,7 +16,7 @@ const authLimiter = rateLimit({
   message: { success: false, message: 'Too many attempts. Please try again in 15 minutes.', code: 'RATE_LIMITED' },
 });
 
-router.post('/phone', authLimiter, validate(schemas.phoneLogin), phoneLogin);
+router.post('/phone', authLimiter, validate(schemas.phoneLogin), wrap(phoneLogin));
 router.post('/login', authLimiter, validate(schemas.login), login);
 router.post('/logout', logout);
 router.get('/me', protect, getMe);
