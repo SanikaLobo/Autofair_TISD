@@ -28,10 +28,12 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
-
+      # The runner already has the Android SDK; add the platform this app compiles against
       - name: Android platform
-        run: sdkmanager "platforms;android-37" "build-tools;37.0.0" || sdkmanager "platforms;android-36" "build-tools;36.0.0"
+        run: |
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDK" --licenses > /dev/null || true
+          "$SDK" --install "platforms;android-37" > /dev/null || echo "platform 37 not installed here; Gradle will fetch what it needs"
 
       - name: Web build
         run: |
