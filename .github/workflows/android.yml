@@ -7,6 +7,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -53,3 +56,12 @@ jobs:
         with:
           name: autofair-apk
           path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
+
+      # Also keep the latest APK on the "apk" branch, so it can be fetched with plain git
+      - name: Save APK to the apk branch
+        working-directory: .
+        run: |
+          mkdir /tmp/out && cp frontend/android/app/build/outputs/apk/debug/app-debug.apk /tmp/out/AutoFair.apk
+          cd /tmp/out && git init -q -b apk && git add AutoFair.apk
+          git -c user.name="Meet Mangaonkar" -c user.email="meetmangaonkar@gmail.com" commit -qm "apk from ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk
