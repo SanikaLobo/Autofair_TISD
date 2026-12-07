@@ -201,17 +201,69 @@ export interface RouteResult {
   /** astar = our shortest road route; osrm = routing service (outside our map); straight_line = estimate */
   source: 'astar' | 'osrm' | 'straight_line';
 }
+// Place search and routes. Normally through our backend; the standalone app (demo build, or backend
+// unreachable) asks the same free services directly: Photon for places, OSRM for driving routes.
+const PHOTON = 'https://photon.komoot.io';
+const MUMBAI_BBOX = '72.75,18.85,73.15,19.35';
+const photonName = (p: any) => {
+  const parts = [p.name, p.street && `${p.street}${p.housenumber ? ' ' + p.housenumber : ''}`, p.district || p.locality, p.city].filter(Boolean);
+  return [...new Set(parts)].join(', ');
+};
+const photonPlaces = (json: any): Place[] =>
+  (json.features || []).map((f: any) => {
+    const display = photonName(f.properties);
+    return { name: f.properties.name || display.split(',')[0], address: display, display_name: display, lat: String(f.geometry.coordinates[1]), lon: String(f.geometry.coordinates[0]) };
+  });
+
+const direct = {
+  search: async (q: string, near?: [number, number] | null) => {
+    const bias = near ? `&lat=${near[0]}&lon=${near[1]}` : '';
+    const r = await fetch(`${PHOTON}/api/?q=${encodeURIComponent(q)}&limit=8&bbox=${MUMBAI_BBOX}${bias}`);
+    return photonPlaces(await r.json());
+  },
+  reverse: async (lat: number, lon: number) => {
+    const r = await fetch(`${PHOTON}/reverse?lat=${lat}&lon=${lon}`);
+    return { display_name: photonPlaces(await r.json())[0]?.display_name || `${lat.toFixed(4)}, ${lon.toFixed(4)}` };
+  },
+  route: async (from: [number, number], to: [number, number]): Promise<RouteResult> => {
+    try {
+      const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${from[1]},${from[0]};${to[1]},${to[0]}?overview=full&geometries=geojson`);
+      const route = (await r.json()).routes[0];
+      return {
+        distanceKm: Math.round(route.distance / 10) / 100,
+        durationMin: Math.round(route.duration / 60),
+        coordinates: route.geometry.coordinates.map((c: number[]) => [c[1], c[0]]),
+        source: 'osrm',
+      };
+    } catch {
+      // No routing service: straight line × 1.3 (typical Mumbai detour)
+      const km = Math.round(haversineKm(from, to) * 1.3 * 100) / 100;
+      return { distanceKm: km, durationMin: Math.round(km * 3), coordinates: [from, to], source: 'straight_line' };
+    }
+  },
+};
+
+const haversineKm = (a: [number, number], b: [number, number]) => {
+  const r = (d: number) => (d * Math.PI) / 180;
+  const h = Math.sin(r(b[0] - a[0]) / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(r(b[1] - a[1]) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+};
+
+const viaBackend = <T,>(call: () => Promise<T>, fallback: () => Promise<T>) =>
+  DEMO_MODE ? fallback() : call().catch(fallback);
+
 export const geoApi = {
   /** `near` ranks places close to the passenger first */
   search: (q: string, near?: [number, number] | null) =>
-    api.get<Place[]>('/geo/search', { params: { q, ...(near ? { lat: near[0], lon: near[1] } : {}) } }).then(r => r.data),
-  nearby: (lat: number, lon: number) => api.get<Place[]>('/geo/nearby', { params: { lat, lon } }).then(r => r.data),
+    viaBackend(() => api.get<Place[]>('/geo/search', { params: { q, ...(near ? { lat: near[0], lon: near[1] } : {}) } }).then(r => r.data), () => direct.search(q, near)),
+  nearby: (lat: number, lon: number) =>
+    viaBackend(() => api.get<Place[]>('/geo/nearby', { params: { lat, lon } }).then(r => r.data), async () => [] as Place[]),
   reverse: (lat: number, lon: number) =>
-    api.get<{ display_name: string }>('/geo/reverse', { params: { lat, lon } }).then(r => r.data),
+    viaBackend(() => api.get<{ display_name: string }>('/geo/reverse', { params: { lat, lon } }).then(r => r.data), () => direct.reverse(lat, lon)),
   route: (from: [number, number], to: [number, number]) =>
-    api.get<{ success: boolean; data: RouteResult }>('/geo/route', {
+    viaBackend(() => api.get<{ success: boolean; data: RouteResult }>('/geo/route', {
       params: { fromLat: from[0], fromLon: from[1], toLat: to[0], toLon: to[1] },
-    }).then(r => r.data.data),
+    }).then(r => r.data.data), () => direct.route(from, to)),
 };
 
 // OCR API

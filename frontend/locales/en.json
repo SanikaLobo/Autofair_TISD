@@ -13,7 +13,10 @@
     "fare": "Fare",
     "scan": "Scan",
     "checkFare": "Check fare",
-    "back": "Back"
+    "back": "Back",
+    "ride": "Ride",
+    "activity": "Activity",
+    "account": "Account"
   },
   "home": {
     "tagline": "Protecting Passengers from Auto Fare Fraud",
@@ -31,7 +34,26 @@
     "perKm": "per km after",
     "night": "night, 12–5 am",
     "checkAuto": "Check an auto",
-    "checkAutoHint": "Scan the number plate before you get in"
+    "checkAutoHint": "Scan the number plate before you get in",
+    "currentLocation": "Current location",
+    "pickup": "Pickup",
+    "destination": "Destination",
+    "whereTo": "Where to?",
+    "noPlaces": "No places found. Try a nearby landmark.",
+    "noRoute": "Could not find a route. Check your internet.",
+    "hotspots": "Hotspots",
+    "hotspotsHint": "Red areas: where passengers reported overcharging and refusals in the last 90 days.",
+    "fairFare": "Fair fare",
+    "fairRange": "Anything from ₹{{min}} to ₹{{max}} is fair",
+    "waiting": "Waiting in traffic",
+    "nightOn": "Night fare (+25%) applies now",
+    "addPlate": "Add auto number (optional)",
+    "startRide": "Start ride",
+    "checkNow": "Check meter",
+    "findingRoute": "Finding the route…",
+    "payOnly": "Pay around this. Scan the meter when you arrive.",
+    "addDestination": "Add destination for a fare estimate",
+    "arrived": "I've arrived · Check meter"
   },
   "fare": {
     "title": "Estimate fare",
@@ -89,7 +111,7 @@
     "whatToSay": "What to say to the driver"
   },
   "complaint": {
-    "title": "File a Complaint",
+    "title": "Report a driver",
     "type": "Complaint Type",
     "description": "Description",
     "descriptionPlaceholder": "Describe the incident in detail",
@@ -176,7 +198,8 @@
     "maxContacts": "Maximum 3 emergency contacts allowed",
     "deleteContact": "Delete",
     "noContacts": "No emergency contacts added yet",
-    "details": "Your details"
+    "details": "Your details",
+    "deleteAccount": "Delete my account"
   },
   "auth": {
     "login": "Login",
@@ -336,5 +359,52 @@
     "ready": "Mumbai map saved on this phone ({{mb}} MB).",
     "download": "Download Mumbai map",
     "remove": "Remove offline map"
+  },
+  "scan2": {
+    "title": "Check the meter",
+    "pointHint": "Point the camera at the meter. It reads by itself.",
+    "liveHint": "Keep the fare inside the yellow box",
+    "reading": "Reading the meter…",
+    "readLive": "Read from the camera. Fix it if it looks wrong.",
+    "readPhoto": "Read from the photo. Fix it if it looks wrong.",
+    "notRead": "Couldn't read that one. Tap the fare in instead.",
+    "typeHint": "Tap the fare the meter shows",
+    "noCamera": "Camera is off. Allow camera access, or type the fare.",
+    "torch": "Flash",
+    "gallery": "Choose a photo",
+    "takePhoto": "Take photo",
+    "type": "Type the fare",
+    "delete": "Delete",
+    "meterShows": "Meter shows",
+    "fairWas": "Fair fare for this trip: ₹{{fare}}",
+    "scanAgain": "Scan again",
+    "seeResult": "See result"
+  },
+  "verify2": {
+    "noEstimate": "Where did you go?",
+    "noEstimateHint": "Pick the destination to work out the fair fare, then check the meter again.",
+    "payIt": "The meter matches the official fare. Pay it.",
+    "over": "₹{{amount}} more than the official fare ({{pct}}%)",
+    "report": "Report this driver",
+    "reported": "Reported to the RTO",
+    "reportedHint": "You can follow it in Activity.",
+    "autoDescription": "Meter showed ₹{{meter}}; the official fare for the trip is ₹{{fair}}.",
+    "share": "Share on WhatsApp",
+    "shareText": "AutoFair: meter ₹{{meter}}, official fare ₹{{fair}}. Verdict: {{verdict}}.",
+    "done": "Done"
+  },
+  "activity": {
+    "title": "Activity",
+    "report": "Report",
+    "empty": "No rides checked yet",
+    "emptyHint": "Your fare checks and reports show up here.",
+    "reported": "Reported a driver",
+    "fareCheck": "Fare check",
+    "to": "To"
+  },
+  "login2": {
+    "tagline": "Know the fair auto fare before you pay.",
+    "phone": "Mobile number",
+    "oneAccount": "One account per number."
   }
 }

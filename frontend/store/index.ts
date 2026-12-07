@@ -98,6 +98,22 @@ export const useFareStore = create<FareState>((set) => ({
     }),
 }));
 
+// The trip being planned on the home map (pickup, destination, route, waiting minutes)
+export interface PlanPlace { name: string; pos: [number, number] }
+interface PlanState {
+  pickup: PlanPlace | null;
+  drop: PlanPlace | null;
+  route: { coords: [number, number][]; km: number; min: number | null; source: string } | null;
+  waiting: number;
+  set: (p: Partial<Omit<PlanState, 'set' | 'reset'>>) => void;
+  reset: () => void;
+}
+export const usePlan = create<PlanState>((set) => ({
+  pickup: null, drop: null, route: null, waiting: 0,
+  set: (p) => set(p),
+  reset: () => set({ drop: null, route: null, waiting: 0 }),
+}));
+
 export interface ActiveRide { id: string; shareUrl: string; plate?: string; startedAt: string }
 
 interface RideState {

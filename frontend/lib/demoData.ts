@@ -1,6 +1,8 @@
 // Sample responses used ONLY in demo mode (NEXT_PUBLIC_DEMO_MODE=true), when the backend cannot be reached.
 // Never active in normal or release builds: there, a failed request is shown to the user as an error.
 
+import { db, save, id, plateKey } from './localDb';
+
 export const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
 
 export function demoFallback(error: any, API_BASE: string): Promise<any> | null {
@@ -49,6 +51,65 @@ export function demoFallback(error: any, API_BASE: string): Promise<any> | null 
       return Promise.reject({ message: 'Server offline. Please ensure the backend is running on port 5001.', status: 503 });
     }
     
+    // Things the passenger creates are kept on the phone (lib/localDb.ts)
+    const ok = (data: any) => Promise.resolve({ data: { success: true, data } });
+    if (method === 'POST' && (normUrl.endsWith('/complaints') || normUrl.includes('/plates/refusal'))) {
+      const refusal = normUrl.includes('/plates/refusal');
+      const cats = refusal ? ['refusal_to_go'] : (typeof requestData.categories === 'string' ? JSON.parse(requestData.categories) : requestData.categories || []);
+      const exp = Number(requestData.expectedFare) || undefined, act = Number(requestData.actualFare) || undefined;
+      const pct = exp && act ? Math.round(((act - exp) / exp) * 100) : undefined;
+      const complaint = {
+        _id: id(), type: refusal ? 'misconduct' : requestData.type || 'fare', categories: cats,
+        autoPlate: plateKey(requestData.plate || requestData.autoPlate) || undefined,
+        description: requestData.description || (refusal ? 'Driver refused to go.' : ''),
+        expectedFare: exp, actualFare: act, differencePercent: pct,
+        verdict: pct == null ? null : pct <= 10 ? 'fair' : pct <= 20 ? 'slightly_high' : pct <= 40 ? 'suspicious' : 'likely_overcharged',
+        status: 'pending', priority: 'normal', createdAt: new Date().toISOString(),
+      };
+      const d = db(); d.complaints.unshift(complaint); save(d);
+      return ok({ complaint });
+    }
+    if (normUrl.includes('/complaints/my')) {
+      return ok({ complaints: db().complaints, pagination: { total: db().complaints.length, page: 1, pages: 1 } });
+    }
+    if (normUrl.includes('/users/history')) {
+      const d = db();
+      const fromComplaints = d.complaints.map((c) => ({ _id: c._id, complaintId: c._id, verdict: c.verdict, totalFare: c.actualFare, route: {}, createdAt: c.createdAt }));
+      const history = [...d.rides, ...fromComplaints].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+      return ok({ history, pagination: { total: history.length, page: 1, pages: 1 } });
+    }
+    const reviewMatch = normUrl.match(/\/plates\/([^/]+)\/reviews/);
+    if (reviewMatch) {
+      const d = db(), plate = plateKey(decodeURIComponent(reviewMatch[1]));
+      d.reviews = d.reviews.filter((r) => r.plate !== plate);
+      d.reviews.unshift({ plate, stars: Number(requestData.stars), tags: requestData.tags || [], comment: requestData.comment, date: new Date().toISOString() });
+      save(d);
+      return ok({});
+    }
+    if (normUrl.includes('/plates/')) {
+      const plate = plateKey(decodeURIComponent(normUrl.split('/plates/')[1]));
+      const d = db();
+      // A few known autos so the demo has history to show; any other plate starts empty
+      const seeds: Record<string, { stars: number[]; complaints: string[] }> = {
+        MH02AB1234: { stars: [5, 4, 2, 4, 3], complaints: ['overcharging', 'refusal_to_go'] },
+        MH03CD5678: { stars: [1, 2, 1], complaints: ['overcharging', 'overcharging', 'refusal_to_go', 'rude_behavior'] },
+        MH01EF9012: { stars: [5, 5, 4, 5], complaints: [] },
+      };
+      const seed = seeds[plate] || { stars: [], complaints: [] };
+      const mine = d.reviews.filter((r) => r.plate === plate);
+      const stars = [...seed.stars, ...mine.map((r) => r.stars)];
+      const cats = [...seed.complaints, ...d.complaints.filter((c) => c.autoPlate === plate).flatMap((c) => c.categories?.length ? c.categories : ['overcharging'])];
+      const avg = stars.length ? Math.round((stars.reduce((a, b) => a + b, 0) / stars.length) * 10) / 10 : null;
+      const byCategory: Record<string, number> = {};
+      cats.forEach((c) => { byCategory[c] = (byCategory[c] || 0) + 1; });
+      const badge = cats.length >= 3 || (stars.length >= 3 && (avg ?? 5) < 2.5) ? 'avoid' : stars.length >= 3 && (avg ?? 0) >= 4 && !cats.length ? 'good' : stars.length < 3 && !cats.length ? 'new' : 'mixed';
+      const sample = ['Used the meter without asking.', 'Went the long way round.', 'Polite, safe driving.', 'Asked for ₹50 extra at night.'];
+      const reviews = [
+        ...mine.map((r) => ({ _id: id(), stars: r.stars, tags: r.tags, comment: r.comment, by: 'You', date: r.date })),
+        ...seed.stars.map((st, i) => ({ _id: `s${i}`, stars: st, tags: st >= 4 ? ['used_meter'] : ['long_route'], comment: sample[i % sample.length], by: ['Priya', 'Rohan', 'Sneha', 'Imran', 'Kavya'][i % 5], date: new Date(Date.now() - 864e5 * (i + 1) * 3).toISOString() })),
+      ];
+      return ok({ plate, rating: avg, reviewCount: stars.length, complaintCount: cats.length, recentComplaints: cats.length, refusals: byCategory.refusal_to_go || 0, byCategory, badge, reviews });
+    }
     if (normUrl.includes('/trips')) {
       const trip = { _id: 'demo-trip', status: 'active', plate: requestData.plate, startedBy: requestData.startedBy || 'manual',
         sos: !!requestData.sos, createdAt: new Date().toISOString(), shareUrl: 'http://localhost:5001/t/demo' };
@@ -61,20 +122,6 @@ export function demoFallback(error: any, API_BASE: string): Promise<any> | null 
       const cells = spots.map(([lat, lng, o, r]) => ({ lat, lng, overcharge: o, refusal: r, sos: 0, other: 1, total: o + r + 1 }));
       const hours = [1, 0, 0, 0, 0, 0, 1, 2, 4, 6, 3, 2, 2, 2, 3, 3, 4, 5, 8, 9, 7, 4, 3, 2];
       return Promise.resolve({ data: { success: true, data: { cells, hours } } });
-    }
-    if (normUrl.includes('/plates/refusal') || normUrl.match(/\/plates\/[^/]+\/reviews/)) {
-      return Promise.resolve({ data: { success: true, data: {} } });
-    }
-    if (normUrl.includes('/plates/')) {
-      const plate = decodeURIComponent(normUrl.split('/plates/')[1] || 'MH02AB1234');
-      return Promise.resolve({ data: { success: true, data: {
-        plate, rating: 3.8, reviewCount: 5, complaintCount: 2, recentComplaints: 1, refusals: 1,
-        byCategory: { refusal_to_go: 1, overcharging: 1 }, badge: 'mixed',
-        reviews: [
-          { _id: 'r1', stars: 5, tags: ['used_meter', 'polite'], comment: 'Used the meter without asking.', by: 'Priya', date: new Date().toISOString() },
-          { _id: 'r2', stars: 2, tags: ['long_route'], comment: 'Went via the highway for no reason.', by: 'Rohan', date: new Date(Date.now() - 864e5 * 3).toISOString() },
-        ],
-      } } });
     }
     if (normUrl.includes('/auth/phone')) {
       const phone = /^dev:(\d{10}):/.exec(requestData.proof || '')?.[1] || '9876543210';
