@@ -5,7 +5,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { ArrowUpRight, Calculator, Camera, FileText, ScanLine } from 'lucide-react';
+import { ArrowUpRight, Calculator, Camera, FileText, Flame, ScanLine } from 'lucide-react';
 import { RefusalButton } from '@/components/ride/RefusalButton';
 import { useAuthStore } from '@/store';
 import { userApi } from '@/lib/api';
@@ -93,6 +93,10 @@ export default function DashboardPage() {
           </Link>
         </div>
         <RefusalButton className="btn-ghost w-full h-12 mt-3" />
+        <Link href="/heatmap" className="mt-3 flex items-center gap-3 px-1 py-2 text-sm font-medium">
+          <Flame className="w-5 h-5 text-danger" aria-hidden="true" /> {t('heat.link')}
+          <ArrowUpRight className="w-4 h-4 ml-auto text-muted-foreground" aria-hidden="true" />
+        </Link>
       </section>
 
       {/* Recent checks */}

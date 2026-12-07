@@ -6,6 +6,8 @@ const {
 } = require('../controllers/complaintController');
 const { getAllSOS, updateSOSStatus } = require('../controllers/sosController');
 const { getAllUsers } = require('../controllers/userController');
+const { offenders } = require('../controllers/insightsController');
+const wrap = require('../utils/wrap');
 
 const adminGuard = [protect, restrictTo('admin')];
 
@@ -22,6 +24,9 @@ router.patch('/sos/:id/status', ...adminGuard, updateSOSStatus);
 
 // Users
 router.get('/users', ...adminGuard, getAllUsers);
+
+// Autos with repeated complaints (JSON, or ?format=csv)
+router.get('/offenders', ...adminGuard, wrap(offenders));
 
 // Map data - aggregate all active incidents with locations
 router.get('/map-data', ...adminGuard, async (req, res) => {

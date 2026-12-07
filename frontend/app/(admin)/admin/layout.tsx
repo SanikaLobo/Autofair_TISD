@@ -5,8 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard, FileText, AlertTriangle, Map,
-  BarChart3, Archive, Users, LogOut, Menu, X, ShieldAlert
-} from 'lucide-react';
+  BarChart3, Archive, Users, LogOut, Menu, X, ShieldAlert, Flag } from 'lucide-react';
 import { useAuthStore } from '@/store';
 import { authApi } from '@/lib/api';
 import { useTranslation } from 'react-i18next';
@@ -58,6 +57,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: '/admin/complaints', icon: FileText, label: t('nav.complaints') },
     { href: '/admin/sos', icon: AlertTriangle, label: t('nav.sos') },
     { href: '/admin/map', icon: Map, label: t('admin.map') },
+    { href: '/admin/offenders', icon: Flag, label: 'Repeat offenders' },
     { href: '/admin/analytics', icon: BarChart3, label: t('admin.analytics') },
     { href: '/admin/archive', icon: Archive, label: t('admin.archive') },
     { href: '/admin/users', icon: Users, label: t('admin.users') },

@@ -313,5 +313,16 @@
     "autoDetectHint": "Asks \"In an auto?\" when you start moving. Uses motion sensors, not GPS, so it barely touches the battery.",
     "gestures": "SOS by shaking or power button",
     "gesturesHint": "During a ride: shake the phone hard 3 times or press power 5 times. You get 5 seconds to cancel."
+  },
+  "heat": {
+    "link": "Where autos overcharge in Mumbai",
+    "title": "Overcharge hotspots",
+    "subtitle": "Reports from passengers in the last 90 days",
+    "overcharge": "Overcharging",
+    "refusal": "Refused to go",
+    "sos": "SOS",
+    "worstHours": "When it happens most",
+    "empty": "No reports yet. They'll show up here as passengers use AutoFair.",
+    "reports": "reports"
   }
 }

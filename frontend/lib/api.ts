@@ -149,6 +149,14 @@ export const userApi = {
   deleteAccount: () => api.delete('/users/account').then(r => r.data),
 };
 
+export interface Offender { plate: string; complaints: number; refusals: number; overcharging: number; rating: number | null; reviews: number; last: string }
+
+// Where and when overcharging and refusals happen (last 90 days, ~500 m cells)
+export interface HeatCell { lat: number; lng: number; overcharge: number; refusal: number; sos: number; other: number; total: number }
+export const insightsApi = {
+  heatmap: () => api.get('/insights/heatmap').then(r => r.data.data as { cells: HeatCell[]; hours: number[] }),
+};
+
 // Admin API
 export const adminApi = {
   getAnalytics: () => api.get('/admin/analytics').then(r => r.data),
@@ -167,6 +175,18 @@ export const adminApi = {
 
   getUsers: (params?: Record<string, any>) =>
     api.get('/admin/users', { params }).then(r => r.data),
+
+  getOffenders: () => api.get('/admin/offenders').then(r => r.data.data.offenders as Offender[]),
+
+  /** Downloads the offenders list as a spreadsheet (CSV) */
+  downloadOffendersCsv: () =>
+    api.get('/admin/offenders', { params: { format: 'csv' }, responseType: 'blob' }).then(r => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(r.data);
+      a.download = `repeat-offenders-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }),
 
   getMapData: () => api.get('/admin/map-data').then(r => r.data),
 };
