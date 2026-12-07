@@ -1,11 +1,12 @@
 // Reading the fare off an auto meter. Several readers, fastest and most reliable first:
-// 1. our seven-segment reader (meters use 7-segment digits; on the phone, no network, ~20 ms)
+// 1. our LED meter reader (lib/meterReader.ts): finds the fare row and reads each seven-segment digit,
+//    at several sizes, voting; runs in a background worker, offline
 // 2. Google ML Kit text recognition (Android app only, on the phone, works offline)
 // 3. OCR.space through our backend (when there is one)
 // 4. Tesseract (offline, in the page) as the last resort
 // Each tries the guide-box crop first and then the whole frame, so a meter outside the box still reads.
 import { AutoFairNative } from './autofairNative';
-import { decodeSevenSegment } from './sevenSegment';
+import { readMeterPixels, voteReadings, type MeterRead } from './meterReader';
 import { extractFareFromText } from './meterText';
 import { isNative } from './native';
 import { IS_MOBILE_BUILD } from './platform';
@@ -33,14 +34,45 @@ const canvasOf = (src: CanvasImageSource, w: number, h: number, crop?: typeof GU
   return c;
 };
 
-const sevenSeg = (c: HTMLCanvasElement): MeterReading | null => {
-  const { data, width, height } = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height);
-  const gray = new Uint8Array(width * height);
-  for (let i = 0, p = 0; i < gray.length; i++, p += 4) gray[i] = (data[p] * 299 + data[p + 1] * 587 + data[p + 2] * 114) / 1000;
-  const seg = decodeSevenSegment(gray, width, height);
-  const value = seg ? extractFareFromText(seg.text) : null;
-  return value != null ? { value, engine: 'sevenseg', text: seg!.text } : null;
+type Job = { px: Uint8ClampedArray; w: number; h: number };
+const jobOf = (c: HTMLCanvasElement): Job => {
+  const d = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height);
+  return { px: d.data, w: d.width, h: d.height };
 };
+
+let worker: Worker | null | undefined;
+let jobId = 0;
+const pending = new Map<number, (r: MeterRead | null) => void>();
+const getWorker = () => {
+  if (worker !== undefined) return worker;
+  try {
+    worker = new Worker(new URL('./meterWorker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e) => { pending.get(e.data.id)?.(e.data.result); pending.delete(e.data.id); };
+    worker.onerror = () => { worker = null; pending.forEach((f) => f(null)); pending.clear(); };
+  } catch { worker = null; }
+  return worker;
+};
+
+/** Read the fare from one or more views of the photo (in the background worker when possible). */
+const ledRead = (canvases: HTMLCanvasElement[]): Promise<MeterReading | null> => {
+  const jobs = canvases.filter((c) => c.width > 30 && c.height > 30).map(jobOf);
+  const done = (r: MeterRead | null): MeterReading | null => (r ? { value: r.value, engine: 'sevenseg', text: r.text } : null);
+  const w = getWorker();
+  if (!w) return Promise.resolve(done(voteReadings(jobs.map((j) => readMeterPixels(j.px, j.w, j.h, 4)))));
+  return new Promise((resolve) => {
+    const id = ++jobId;
+    const timer = setTimeout(() => { pending.delete(id); resolve(null); }, 15000);
+    pending.set(id, (r) => { clearTimeout(timer); resolve(done(r)); });
+    w.postMessage({ id, jobs }, jobs.map((j) => j.px.buffer));
+  });
+};
+
+/** The image scaled so its longer side is `side` px (crop optional, as fractions). */
+const view = (src: CanvasImageSource, w: number, h: number, side: number, crop?: typeof GUIDE) => {
+  const cw = crop ? w * crop.w : w, ch = crop ? h * crop.h : h;
+  return canvasOf(src, w, h, crop, side / Math.max(cw, ch));
+};
+const CENTRE = { x: 0.15, y: 0.15, w: 0.7, h: 0.7 };
 
 /** Every line on its own first (the fare row), then all the text together. */
 const fareFromLines = (text: string) => {
@@ -90,21 +122,31 @@ const tesseract = async (c: HTMLCanvasElement): Promise<MeterReading | null> => 
 /** A photo (data URL) → the fare, or null if no reader could find one. */
 export async function readMeterPhoto(src: string): Promise<MeterReading | null> {
   const img = await loadImage(src);
-  const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
-  const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
-  const full = canvasOf(img, img.naturalWidth, img.naturalHeight, undefined, scale);
-  const box = canvasOf(full, w, h, GUIDE, 2);
-  return sevenSeg(box) || sevenSeg(full) || (await mlkit(box)) || (await mlkit(full)) || (await cloud(box)) || (await tesseract(box));
+  const w = img.naturalWidth, h = img.naturalHeight;
+  // the whole photo at three sizes, plus the middle and the guide box (a framed meter reads best)
+  const led = await ledRead([view(img, w, h, 600), view(img, w, h, 800), view(img, w, h, 1100), view(img, w, h, 700, CENTRE), view(img, w, h, 700, GUIDE)]);
+  if (led) return led;
+  const scale = Math.min(1, 1600 / Math.max(w, h));
+  const full = canvasOf(img, w, h, undefined, scale);
+  const box = canvasOf(full, w * scale, h * scale, GUIDE, 2);
+  return (await mlkit(box)) || (await mlkit(full)) || (await cloud(box)) || (await tesseract(box));
 }
 
-/** One live camera frame → a quick reading (seven-segment, then ML Kit on the phone). */
+/** One live camera frame → a quick reading (LED reader on the guide box, then ML Kit on the phone). */
 let frameNo = 0;
-export async function readMeterFrame(video: HTMLVideoElement): Promise<MeterReading | null> {
+/** The part of the frame inside the guide box when the preview is zoomed in digitally by `zoom`. */
+export const zoomed = (g: typeof GUIDE, zoom: number) => zoom <= 1 ? g : ({ x: 0.5 + (g.x - 0.5) / zoom, y: 0.5 + (g.y - 0.5) / zoom, w: g.w / zoom, h: g.h / zoom });
+
+export async function readMeterFrame(video: HTMLVideoElement, zoom = 1): Promise<MeterReading | null> {
   const w = video.videoWidth, h = video.videoHeight;
   if (!w || !h) return null;
-  const box = canvasOf(video, w, h, GUIDE, Math.min(1.5, 1000 / (w * GUIDE.w)));
-  if (isNative()) return sevenSeg(box) || (await mlkit(box));
-  return sevenSeg(box) || (++frameNo % 6 === 0 ? await tesseract(box) : null);
+  frameNo++;
+  const views = [view(video, w, h, 640, zoomed(GUIDE, zoom))];
+  if (frameNo % 2 === 0) views.push(zoom > 1 ? view(video, w, h, 720, zoomed({ x: 0, y: 0, w: 1, h: 1 }, zoom)) : view(video, w, h, 720)); // now and then the whole frame, for a meter outside the box
+  const led = await ledRead(views);
+  if (led) return led;
+  if (isNative() && frameNo % 2 === 1) return mlkit(views[0]);
+  return !isNative() && frameNo % 6 === 0 ? tesseract(views[0]) : null;
 }
 
 /** The current camera frame as a photo (for the shutter button). */
