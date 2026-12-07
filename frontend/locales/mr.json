@@ -183,7 +183,18 @@
     "userLogin": "प्रवासी लॉग इन",
     "chooseRole": "आपण कोण आहात?",
     "passenger": "प्रवासी",
-    "admin": "प्रशासक"
+    "admin": "प्रशासक",
+    "sendOtp": "OTP पाठवा",
+    "otp": "6 अंकी OTP",
+    "otpSentTo": "OTP पाठवला",
+    "verifyOtp": "पडताळा",
+    "changeNumber": "नंबर बदला",
+    "resendOtp": "OTP पुन्हा पाठवा",
+    "welcomeNew": "तुम्ही इथे नवीन आहात असे दिसते",
+    "yourName": "तुमचे नाव",
+    "continue": "पुढे चला",
+    "phoneHint": "आम्ही तुम्हाला एकदाचा कोड पाठवू",
+    "devOtp": "टेस्ट मोड: OTP 123456 आहे"
   },
   "admin": {
     "dashboard": "डॅशबोर्ड",

@@ -1,28 +1,32 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { startDb, stopDb, api, registerUser } = require('./helpers');
+const User = require('../models/User');
 
 before(startDb);
 after(stopDb);
 
-test('register returns a token and sets the session cookie', async () => {
-  const res = await api().post('/api/auth/register').send({ name: 'Asha', email: 'asha@example.com', password: 'Password123' });
-  assert.equal(res.status, 201);
+test('a new phone number asks for a name, then signs in with a token and cookie', async () => {
+  const first = await api().post('/api/auth/phone').send({ proof: 'dev:9876543210:123456' });
+  assert.equal(first.status, 200);
+  assert.equal(first.body.data.needsName, true);
+  const res = await api().post('/api/auth/phone').send({ proof: 'dev:9876543210:123456', name: 'Asha' });
+  assert.equal(res.status, 200);
   assert.ok(res.body.data.token);
-  assert.equal(res.body.data.user.passwordHash, undefined);
+  assert.equal(res.body.data.user.phone, '9876543210');
   assert.match(res.headers['set-cookie'][0], /autofair_token=.*HttpOnly/);
 });
 
-test('register rejects a short password with a validation error', async () => {
-  const res = await api().post('/api/auth/register').send({ name: 'Ravi', email: 'ravi@example.com', password: 'short' });
-  assert.equal(res.status, 400);
-  assert.equal(res.body.code, 'VALIDATION_ERROR');
+test('a wrong OTP is rejected', async () => {
+  const res = await api().post('/api/auth/phone').send({ proof: 'dev:9876543210:000000', name: 'Ravi' });
+  assert.equal(res.status, 401);
+  assert.equal(res.body.code, 'BAD_OTP');
 });
 
-test('register rejects a duplicate email', async () => {
-  await registerUser({ email: 'dup@example.com' });
-  const res = await api().post('/api/auth/register').send({ name: 'Dup', email: 'dup@example.com', password: 'Password123' });
-  assert.equal(res.status, 409);
+test('the same phone number always gets the same account', async () => {
+  const { user } = await registerUser({ phone: '9123456789' });
+  const again = await api().post('/api/auth/phone').send({ proof: 'dev:9123456789:123456' });
+  assert.equal(again.body.data.user._id, user._id);
 });
 
 test('/auth/me works with the cookie (web) and with a Bearer token (mobile)', async () => {
@@ -31,7 +35,7 @@ test('/auth/me works with the cookie (web) and with a Bearer token (mobile)', as
   assert.equal(viaCookie.status, 200);
   const viaBearer = await api().get('/api/auth/me').set('Authorization', `Bearer ${token}`);
   assert.equal(viaBearer.status, 200);
-  assert.equal(viaBearer.body.data.user.email, viaCookie.body.data.user.email);
+  assert.equal(viaBearer.body.data.user.phone, viaCookie.body.data.user.phone);
 });
 
 test('/auth/me without a token or with a bad token is 401', async () => {
@@ -42,8 +46,8 @@ test('/auth/me without a token or with a bad token is 401', async () => {
   assert.equal(bad.status, 401);
 });
 
-test('login with the wrong password is 401, with the right one returns a token', async () => {
-  await registerUser({ email: 'login@example.com' });
+test('admin login with the wrong password is 401, with the right one returns a token', async () => {
+  await User.create({ name: 'Admin', email: 'login@example.com', passwordHash: 'Password123', role: 'admin' });
   const wrong = await api().post('/api/auth/login').send({ email: 'login@example.com', password: 'WrongPass1' });
   assert.equal(wrong.status, 401);
   const right = await api().post('/api/auth/login').send({ email: 'LOGIN@example.com', password: 'Password123' });

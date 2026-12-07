@@ -18,11 +18,11 @@ const getProfile = async (req, res) => {
 // @access  Protected
 const updateProfile = async (req, res) => {
   try {
-    const { name, phone, language, emergencyContacts, savedLocations } = req.body;
+    // The phone number is the login, so it cannot be changed here
+    const { name, language, emergencyContacts, savedLocations } = req.body;
 
     const updateData = {};
     if (name) updateData.name = name.trim();
-    if (phone) updateData.phone = phone.trim();
     if (language) updateData.language = language;
     if (emergencyContacts !== undefined) updateData.emergencyContacts = emergencyContacts;
     if (savedLocations !== undefined) updateData.savedLocations = savedLocations;

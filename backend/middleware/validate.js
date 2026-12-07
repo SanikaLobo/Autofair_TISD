@@ -31,11 +31,9 @@ const phone = z.string().trim().regex(/^[6-9]\d{9}$/, 'must be a 10-digit Indian
 const location = z.object({ lat: num.min(-90).max(90), lng: num.min(-180).max(180), address: z.string().max(300).optional() });
 
 const schemas = {
-  register: z.object({
-    name: z.string().trim().min(2).max(100),
-    email: z.string().trim().toLowerCase().email(),
-    phone: phone.optional().or(z.literal('')),
-    password: z.string().min(8, 'must be at least 8 characters').max(128),
+  phoneLogin: z.object({
+    proof: z.string().min(1).max(4096),
+    name: z.string().trim().min(2).max(100).optional(),
     language: z.enum(['en', 'hi', 'mr']).optional(),
   }),
   login: z.object({

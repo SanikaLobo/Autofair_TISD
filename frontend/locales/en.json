@@ -183,7 +183,18 @@
     "userLogin": "Passenger Login",
     "chooseRole": "Who are you?",
     "passenger": "Passenger",
-    "admin": "Admin"
+    "admin": "Admin",
+    "sendOtp": "Send OTP",
+    "otp": "6-digit OTP",
+    "otpSentTo": "OTP sent to",
+    "verifyOtp": "Verify",
+    "changeNumber": "Change number",
+    "resendOtp": "Resend OTP",
+    "welcomeNew": "Looks like you're new here",
+    "yourName": "Your name",
+    "continue": "Continue",
+    "phoneHint": "We'll text you a one-time code",
+    "devOtp": "Test mode: the OTP is 123456"
   },
   "admin": {
     "dashboard": "Dashboard",

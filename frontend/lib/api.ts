@@ -53,12 +53,14 @@ api.interceptors.response.use(
 
 // Auth API
 export const authApi = {
-  // Login and register return a token: the mobile app keeps it in secure storage
+  // Every sign-in returns a token: the mobile app keeps it in secure storage
+  /** Passenger sign-in with a phone OTP proof (see lib/phoneAuth.ts). New numbers get { needsName: true }. */
+  phone: (data: { proof: string; name?: string; language?: string }) =>
+    api.post('/auth/phone', data).then(async r => { if (r.data.data?.token) await saveToken(r.data.data.token); return r.data; }),
+
+  /** Admin portal only */
   login: (data: { email: string; password: string }) =>
     api.post('/auth/login', data).then(async r => { await saveToken(r.data.data?.token); return r.data; }),
-
-  register: (data: { name: string; email: string; phone?: string; password: string; language?: string }) =>
-    api.post('/auth/register', data).then(async r => { await saveToken(r.data.data?.token); return r.data; }),
 
   logout: () => api.post('/auth/logout').then(r => r.data).finally(() => clearToken()),
 

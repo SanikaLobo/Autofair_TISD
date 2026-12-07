@@ -5,7 +5,7 @@ import type { FareInput } from '@/lib/fare';
 interface User {
   _id: string;
   name: string;
-  email: string;
+  email?: string;
   phone?: string;
   role: 'user' | 'admin';
   language: string;

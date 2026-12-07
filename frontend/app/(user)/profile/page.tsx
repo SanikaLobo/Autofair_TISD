@@ -42,7 +42,7 @@ export default function ProfilePage() {
 
   const { mutate: saveProfile, isPending } = useMutation({
     mutationFn: async () => {
-      const res = await userApi.updateProfile({ name, phone, emergencyContacts });
+      const res = await userApi.updateProfile({ name, emergencyContacts });
       return res?.data?.user ?? null;
     },
 
@@ -119,7 +119,7 @@ export default function ProfilePage() {
         </div>
         <div>
           <h2 className="font-display font-semibold text-2xl">{user?.name}</h2>
-          <p className="font-semibold text-muted-foreground mb-2">{user?.email}</p>
+          <p className="font-semibold text-muted-foreground mb-2">{user?.phone ? `+91 ${user.phone}` : user?.email}</p>
           <span className="pill bg-ink text-white px-3 py-1 font-semibold text-xs uppercase tracking-widest">
             {user?.role}
           </span>
@@ -143,11 +143,10 @@ export default function ProfilePage() {
         <div className="space-y-1">
           <label className="section-label">{t('profile.phone')}</label>
           <input
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="field"
-            placeholder={t('auth.phone')}
-            type="tel"
+            value={phone ? `+91 ${phone}` : ''}
+            readOnly
+            className="field opacity-60"
+            aria-label={t('auth.phone')}
           />
         </div>
       </div>

@@ -183,7 +183,18 @@
     "userLogin": "यात्री लॉग इन",
     "chooseRole": "आप कौन हैं?",
     "passenger": "यात्री",
-    "admin": "एडमिन"
+    "admin": "एडमिन",
+    "sendOtp": "OTP भेजें",
+    "otp": "6 अंकों का OTP",
+    "otpSentTo": "OTP भेजा गया",
+    "verifyOtp": "पुष्टि करें",
+    "changeNumber": "नंबर बदलें",
+    "resendOtp": "OTP फिर से भेजें",
+    "welcomeNew": "लगता है आप यहाँ नए हैं",
+    "yourName": "आपका नाम",
+    "continue": "आगे बढ़ें",
+    "phoneHint": "हम आपको एक बार का कोड भेजेंगे",
+    "devOtp": "टेस्ट मोड: OTP 123456 है"
   },
   "admin": {
     "dashboard": "डैशबोर्ड",

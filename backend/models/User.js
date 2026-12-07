@@ -11,20 +11,22 @@ const userSchema = new mongoose.Schema({
   },
   email: {
     type: String,
-    required: [true, 'Email is required'],
+    // Only admins have an email; passengers sign in with their phone
     unique: true,
+    sparse: true,
     lowercase: true,
     trim: true,
     match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email'],
   },
   phone: {
     type: String,
+    unique: true,
+    sparse: true,
     trim: true,
     match: [/^[6-9]\d{9}$/, 'Please provide a valid Indian mobile number'],
   },
   passwordHash: {
     type: String,
-    required: true,
     select: false,
   },
   role: {
@@ -63,18 +65,16 @@ const userSchema = new mongoose.Schema({
   timestamps: true,
 });
 
-userSchema.index({ email: 1 });
-userSchema.index({ phone: 1 });
 userSchema.index({ role: 1 });
 
 userSchema.pre('save', async function (next) {
-  if (!this.isModified('passwordHash')) return next();
+  if (!this.passwordHash || !this.isModified('passwordHash')) return next();
   this.passwordHash = await bcrypt.hash(this.passwordHash, 12);
   next();
 });
 
 userSchema.methods.comparePassword = async function (candidatePassword) {
-  return bcrypt.compare(candidatePassword, this.passwordHash);
+  return !!this.passwordHash && bcrypt.compare(candidatePassword, this.passwordHash);
 };
 
 userSchema.methods.toSafeObject = function () {

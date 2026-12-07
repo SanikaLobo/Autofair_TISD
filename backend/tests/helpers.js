@@ -30,16 +30,12 @@ const app = createApp();
 const api = () => request(app);
 
 let counter = 0;
-// Registers a fresh user and returns { token, user }
+// Signs in a fresh passenger with the development OTP and returns { token, user, cookie }
 const registerUser = async (overrides = {}) => {
   counter += 1;
-  const res = await api().post('/api/auth/register').send({
-    name: 'Test Passenger',
-    email: `passenger${counter}@example.com`,
-    password: 'Password123',
-    ...overrides,
-  });
-  if (res.status !== 201) throw new Error(`register failed: ${res.status} ${JSON.stringify(res.body)}`);
+  const phone = overrides.phone || String(9000000000 + counter);
+  const res = await api().post('/api/auth/phone').send({ proof: `dev:${phone}:123456`, name: overrides.name || 'Test Passenger' });
+  if (res.status !== 200 || !res.body.data.token) throw new Error(`phone login failed: ${res.status} ${JSON.stringify(res.body)}`);
   return { token: res.body.data.token, user: res.body.data.user, cookie: res.headers['set-cookie'][0] };
 };
 

@@ -44,7 +44,8 @@ export function demoFallback(error: any, API_BASE: string): Promise<any> | null 
       return Promise.reject({ message: 'Server offline. Please ensure the backend is running on port 5001.', status: 503 });
     }
     
-    if (normUrl.includes('/auth/register')) {
+    if (normUrl.includes('/auth/phone')) {
+      const phone = /^dev:(\d{10}):/.exec(requestData.proof || '')?.[1] || '9876543210';
       return Promise.resolve({
         data: {
           success: true,
@@ -52,8 +53,7 @@ export function demoFallback(error: any, API_BASE: string): Promise<any> | null 
             user: {
               _id: "mock-user-123",
               name: requestData.name || "Arjun Sharma",
-              email: requestData.email || "arjun.sharma@gmail.com",
-              phone: requestData.phone || "+91 98765 43210",
+              phone,
               role: "user",
               language: requestData.language || "en"
             }

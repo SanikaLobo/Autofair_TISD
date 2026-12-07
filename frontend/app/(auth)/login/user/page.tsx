@@ -1,144 +1,113 @@
 'use client';
 
+// Passenger sign-in: phone number → OTP → (first time only) name. One account per phone number.
 import React, { useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Mail, Lock, LogIn, ArrowLeft } from 'lucide-react';
+import { Phone, KeyRound, User, ArrowRight } from 'lucide-react';
 import { useAuthStore } from '@/store';
 import { useToast } from '@/components/shared/Toast';
 import { useTranslation } from 'react-i18next';
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 import { authApi } from '@/lib/api';
+import { sendOtp, confirmOtp } from '@/lib/phoneAuth';
+import { isNative } from '@/lib/native';
+
+type Step = 'phone' | 'otp' | 'name';
 
 export default function UserLoginPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const toast = useToast();
   const { setUser } = useAuthStore();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [step, setStep] = useState<Step>('phone');
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [name, setName] = useState('');
+  const [proof, setProof] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email || !password) {
-      toast.error(t('common.error'), 'Email and password are required');
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      // Use MongoDB backend directly — fast, no email confirmation, no rate limits
-      const data = await authApi.login({ email, password });
-      if (data.success) {
-        if (data.data.user.role === 'admin') {
-          toast.error(t('common.error'), 'Admins must log in through the admin portal.');
-          setIsLoading(false);
-          return;
-        }
-        setUser(data.data.user);
-        toast.success('Welcome back!', `Hi ${data.data.user.name}!`);
-        // Return to the page the guard sent us from (same-app paths only)
-        const next = new URLSearchParams(window.location.search).get('next');
-        router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard');
-      }
-    } catch (err: any) {
-      const msg = err.message || '';
-      if (msg.toLowerCase().includes('invalid')) {
-        toast.error('Login Failed', 'Incorrect email or password. Please try again.');
-      } else {
-        toast.error('Login Failed', msg || 'Could not connect to server. Is the backend running?');
-      }
-    } finally {
-      setIsLoading(false);
-    }
+  const run = async (job: () => Promise<void>) => {
+    setBusy(true);
+    try { await job(); } catch (err: any) { toast.error(t('common.error'), err.message || ''); } finally { setBusy(false); }
   };
 
+  const signIn = async (p: string, withName?: string) => {
+    const res = await authApi.phone({ proof: p, name: withName, language: i18n.language.slice(0, 2) });
+    if (res.data.needsName) { setProof(p); setStep('name'); return; }
+    setUser(res.data.user);
+    const next = new URLSearchParams(window.location.search).get('next');
+    router.replace(next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard');
+  };
+
+  const onPhone = () => run(async () => {
+    if (!/^[6-9]\d{9}$/.test(phone)) throw new Error('Enter a 10-digit mobile number');
+    const autoProof = await sendOtp(phone); // Android sometimes verifies the number without the OTP
+    if (autoProof) return signIn(autoProof);
+    setStep('otp');
+  });
+  const onOtp = () => run(async () => signIn(await confirmOtp(phone, code)));
+  const onName = () => run(async () => signIn(proof, name.trim()));
+
+  const submit = (e: React.FormEvent) => { e.preventDefault(); ({ phone: onPhone, otp: onOtp, name: onName })[step](); };
+
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12 relative bg-background">
-      <div className="absolute inset-0 opacity-50 pointer-events-none" />
+    <div className="min-h-screen flex flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-8 bg-background">
+      <div className="flex justify-end"><LanguageSwitcher /></div>
 
-      <div className="absolute top-6 left-0 w-full px-6 md:px-8 md:top-8 flex justify-between items-center z-50">
-        <Link href="/" className="inline-flex items-center gap-2 font-semibold hover:underline">
-          <ArrowLeft className="w-4 h-4" /> {t('common.back')}
-        </Link>
-        <LanguageSwitcher />
-      </div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md relative z-10"
-      >
-        <div className="text-center mb-8">
-          <h1 className="text-[28px] font-normal leading-tight mb-2">{t('auth.userLogin')}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t('auth.login')}
+      <motion.form onSubmit={submit} key={step} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md mx-auto mt-auto mb-auto space-y-6">
+        <div>
+          <span className="w-14 h-14 rounded-full bg-primary flex items-center justify-center font-semibold mb-6">AF</span>
+          <h1 className="text-[30px] font-normal leading-tight">
+            {step === 'phone' ? t('auth.userLogin') : step === 'otp' ? t('auth.otp') : t('auth.welcomeNew')}
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            {step === 'phone' && t('auth.phoneHint')}
+            {step === 'otp' && `${t('auth.otpSentTo')} +91 ${phone}`}
           </p>
         </div>
 
-        <div className="card p-8">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-2">
-              <label className="section-label">{t('auth.email')}</label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground" />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="field pl-11"
-                  placeholder="you@example.com"
-                  required
-                  autoComplete="email"
-                />
-              </div>
-            </div>
+        {step === 'phone' && (
+          <label className="relative block">
+            <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5" aria-hidden="true" />
+            <span className="absolute left-11 top-1/2 -translate-y-1/2 font-medium">+91</span>
+            <input value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+              className="field pl-[4.5rem] text-lg tracking-wide" inputMode="numeric" autoComplete="tel-national"
+              placeholder="98765 43210" aria-label={t('auth.phone')} autoFocus />
+          </label>
+        )}
 
-            <div className="space-y-2">
-              <label className="section-label">{t('auth.password')}</label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground" />
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="field pl-11"
-                  placeholder="Min 8 characters"
-                  required
-                  autoComplete="current-password"
-                />
-              </div>
-            </div>
+        {step === 'otp' && (
+          <label className="relative block">
+            <KeyRound className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5" aria-hidden="true" />
+            <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              className="field pl-12 text-lg tracking-[0.5em]" inputMode="numeric" autoComplete="one-time-code"
+              placeholder="••••••" aria-label={t('auth.otp')} autoFocus />
+          </label>
+        )}
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="btn-primary w-full h-14 text-lg mt-4 font-semibold"
-            >
-              {isLoading ? (
-                <span className="flex items-center justify-center gap-2">
-                  <div className="w-5 h-5 border border-line border-t-transparent rounded-full animate-spin" />
-                  Logging in...
-                </span>
-              ) : (
-                <>
-                  <LogIn className="w-6 h-6 mr-2" />
-                  {t('auth.loginButton')}
-                </>
-              )}
-            </button>
-          </form>
+        {step === 'name' && (
+          <label className="relative block">
+            <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5" aria-hidden="true" />
+            <input value={name} onChange={(e) => setName(e.target.value)} className="field pl-12 text-lg"
+              autoComplete="name" placeholder={t('auth.yourName')} aria-label={t('auth.yourName')} autoFocus />
+          </label>
+        )}
 
-          <div className="mt-8 text-center border-t border-line pt-6">
-            <span className="font-semibold text-muted-foreground">{t('auth.noAccount')} </span>
-            <Link href="/register" className="font-semibold text-foreground underline underline-offset-4">
-              {t('auth.register')}
-            </Link>
+        <button type="submit" className="btn-primary w-full h-14 text-lg font-semibold"
+          disabled={busy || (step === 'phone' ? phone.length !== 10 : step === 'otp' ? code.length !== 6 : name.trim().length < 2)}>
+          {busy ? <span className="w-5 h-5 border-2 border-foreground border-t-transparent rounded-full animate-spin" />
+            : <>{step === 'phone' ? t('auth.sendOtp') : step === 'otp' ? t('auth.verifyOtp') : t('auth.continue')} <ArrowRight className="w-5 h-5" /></>}
+        </button>
+
+        {step === 'otp' && (
+          <div className="flex justify-between text-sm">
+            <button type="button" onClick={() => { setCode(''); setStep('phone'); }} className="underline underline-offset-4">{t('auth.changeNumber')}</button>
+            <button type="button" onClick={onPhone} disabled={busy} className="underline underline-offset-4">{t('auth.resendOtp')}</button>
           </div>
-        </div>
-      </motion.div>
+        )}
+        {step === 'otp' && !isNative() && <p className="text-xs text-muted-foreground text-center">{t('auth.devOtp')}</p>}
+      </motion.form>
     </div>
   );
 }
