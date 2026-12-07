@@ -23,7 +23,7 @@ export function demoFallback(error: any, API_BASE: string): Promise<any> | null 
       }
     }
 
-    console.warn(`[AutoFair Interceptor] Backend not connected or failed. Serving realistic dummy data for: ${method} ${url}`);
+    console.info(`[AutoFair Interceptor] Backend not connected or failed. Serving realistic dummy data for: ${method} ${url}`);
 
     // Normalize URL (strip baseURL and leading/trailing slashes/query parameters)
     let normUrl = url.replace(API_BASE, '');

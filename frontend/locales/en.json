@@ -393,7 +393,8 @@
     "cantRead": "Can't read it?",
     "typeFare": "Tap here and type the fare yourself",
     "typePlate": "Tap here and type the number yourself",
-    "isThisRight": "Is this right?"
+    "isThisRight": "Is this right?",
+    "typeNumber": "Type the number"
   },
   "verify2": {
     "noEstimate": "Where did you go?",

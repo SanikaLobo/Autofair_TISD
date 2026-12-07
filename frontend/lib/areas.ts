@@ -1,5 +1,8 @@
 // Rough centres of Mumbai neighbourhoods, to name a spot on the map without a network lookup.
-const AREAS: Array<[string, number, number]> = [
+export const AREAS: Array<[string, number, number]> = [
+  ['Bandra station', 19.0544, 72.8406], ['Linking Road, Bandra', 19.0645, 72.8339], ['Andheri station', 19.1197, 72.8468], ['Dadar station', 19.0186, 72.8430],
+  ['Juhu beach', 19.0988, 72.8265], ['Gateway of India', 18.9220, 72.8347], ['Marine Drive', 18.9440, 72.8230], ['Phoenix Palladium', 18.9946, 72.8255],
+  ['Hiranandani, Powai', 19.1176, 72.9060], ['IIT Bombay', 19.1334, 72.9133], ['Mumbai airport T2', 19.0990, 72.8740], ['Infiniti Mall, Malad', 19.1850, 72.8340],
   ['Colaba', 18.9067, 72.8147], ['Churchgate', 18.9322, 72.8264], ['CST', 18.9402, 72.8356], ['Grant Road', 18.9636, 72.8160],
   ['Byculla', 18.9767, 72.8327], ['Lower Parel', 18.9953, 72.8300], ['Worli', 19.0176, 72.8170], ['Dadar', 19.0176, 72.8562],
   ['Matunga', 19.0270, 72.8570], ['Sion', 19.0390, 72.8619], ['Mahim', 19.0402, 72.8400], ['Dharavi', 19.0380, 72.8538],
@@ -17,4 +20,12 @@ export const nearestArea = (lat: number, lng: number): string => {
     if (d < bd) { bd = d; best = a; }
   }
   return best[0];
+};
+
+/** Offline place search over the list above (used when the search service can't be reached). */
+export const searchAreas = (q: string) => {
+  const k = q.trim().toLowerCase();
+  if (!k) return [];
+  return AREAS.filter(([n]) => n.toLowerCase().includes(k)).slice(0, 8)
+    .map(([name, lat, lon]) => ({ name, display_name: `${name}, Mumbai`, lat: String(lat), lon: String(lon) }));
 };

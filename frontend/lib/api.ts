@@ -3,6 +3,7 @@ import { DEMO_MODE, demoFallback } from './demoData';
 import { getToken, saveToken, clearToken } from './authToken';
 
 import { apiBase, hasServer } from './server';
+import { nearestArea, searchAreas } from './areas';
 
 // API base URL: NEXT_PUBLIC_API_URL at build time, or the server address saved in Account (lib/server.ts)
 export const api = axios.create({
@@ -226,12 +227,17 @@ const photonPlaces = (json: any): Place[] =>
 const direct = {
   search: async (q: string, near?: [number, number] | null) => {
     const bias = near ? `&lat=${near[0]}&lon=${near[1]}` : '';
-    const r = await fetch(`${PHOTON}/api/?q=${encodeURIComponent(q)}&limit=8&bbox=${MUMBAI_BBOX}${bias}`);
-    return photonPlaces(await r.json());
+    try {
+      const r = await fetch(`${PHOTON}/api/?q=${encodeURIComponent(q)}&limit=8&bbox=${MUMBAI_BBOX}${bias}`);
+      const found = photonPlaces(await r.json());
+      return found.length ? found : searchAreas(q);
+    } catch { return searchAreas(q); } // no internet: well-known Mumbai places still work
   },
   reverse: async (lat: number, lon: number) => {
-    const r = await fetch(`${PHOTON}/reverse?lat=${lat}&lon=${lon}`);
-    return { display_name: photonPlaces(await r.json())[0]?.display_name || `${lat.toFixed(4)}, ${lon.toFixed(4)}` };
+    try {
+      const r = await fetch(`${PHOTON}/reverse?lat=${lat}&lon=${lon}`);
+      return { display_name: photonPlaces(await r.json())[0]?.display_name || `Near ${nearestArea(lat, lon)}, Mumbai` };
+    } catch { return { display_name: `Near ${nearestArea(lat, lon)}, Mumbai` }; }
   },
   route: async (from: [number, number], to: [number, number]): Promise<RouteResult> => {
     try {

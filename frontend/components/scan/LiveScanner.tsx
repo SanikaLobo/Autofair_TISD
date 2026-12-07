@@ -161,7 +161,7 @@ export function LiveScanner({ kind, onFound, onType, onClose, className = '' }: 
             <ImageIcon className="w-5 h-5" /> {t('scan2.gallery')}
           </button>
           <button onClick={() => { stop(); onType(); }} className="h-14 rounded-2xl bg-white text-black flex items-center justify-center gap-2 font-semibold">
-            <Keyboard className="w-5 h-5" /> {t('scan2.type')}
+            <Keyboard className="w-5 h-5" /> {kind === 'meter' ? t('scan2.type') : t('scan2.typeNumber')}
           </button>
         </div>
       </div>
