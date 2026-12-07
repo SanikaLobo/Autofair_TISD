@@ -4,7 +4,7 @@
 // 3. OCR.space through our backend (when there is one)
 // 4. Tesseract (offline, in the page) as the last resort
 // Each tries the guide-box crop first and then the whole frame, so a meter outside the box still reads.
-import { CapacitorPluginMlKitTextRecognition as MlKit } from '@pantrist/capacitor-plugin-ml-kit-text-recognition';
+import { AutoFairNative } from './autofairNative';
 import { decodeSevenSegment } from './sevenSegment';
 import { extractFareFromText } from './meterText';
 import { isNative } from './native';
@@ -15,7 +15,7 @@ import { ocrApi } from './api';
 export interface MeterReading { value: number; engine: 'sevenseg' | 'mlkit' | 'cloud' | 'tesseract'; text: string }
 
 // The guide box drawn over the camera (keep in sync with the scan screen)
-export const GUIDE = { x: 0.1, y: 0.3, w: 0.8, h: 0.4 };
+export const GUIDE = { x: 0.08, y: 0.32, w: 0.84, h: 0.3 };
 
 const loadImage = (src: string) => new Promise<HTMLImageElement>((resolve, reject) => {
   const img = new Image();
@@ -54,7 +54,7 @@ const fareFromLines = (text: string) => {
 const mlkit = async (c: HTMLCanvasElement): Promise<MeterReading | null> => {
   if (!isNative()) return null;
   try {
-    const { text } = await MlKit.detectText({ base64Image: c.toDataURL('image/jpeg', 0.9).split(',')[1] });
+    const { text } = await AutoFairNative.readText({ image: c.toDataURL('image/jpeg', 0.85).split(',')[1] });
     const value = fareFromLines(text);
     return value != null ? { value, engine: 'mlkit', text } : null;
   } catch { return null; }
@@ -97,13 +97,14 @@ export async function readMeterPhoto(src: string): Promise<MeterReading | null> 
   return sevenSeg(box) || sevenSeg(full) || (await mlkit(box)) || (await mlkit(full)) || (await cloud(box)) || (await tesseract(box));
 }
 
-/** One live camera frame → a quick reading (seven-segment, plus ML Kit every other frame on the phone). */
+/** One live camera frame → a quick reading (seven-segment, then ML Kit on the phone). */
 let frameNo = 0;
 export async function readMeterFrame(video: HTMLVideoElement): Promise<MeterReading | null> {
   const w = video.videoWidth, h = video.videoHeight;
   if (!w || !h) return null;
-  const box = canvasOf(video, w, h, GUIDE, Math.min(2, 1200 / (w * GUIDE.w)));
-  return sevenSeg(box) || (++frameNo % 2 === 0 ? await mlkit(box) : null);
+  const box = canvasOf(video, w, h, GUIDE, Math.min(1.5, 1000 / (w * GUIDE.w)));
+  if (isNative()) return sevenSeg(box) || (await mlkit(box));
+  return sevenSeg(box) || (++frameNo % 6 === 0 ? await tesseract(box) : null);
 }
 
 /** The current camera frame as a photo (for the shutter button). */

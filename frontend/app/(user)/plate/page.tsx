@@ -2,14 +2,14 @@
 
 // Check an auto before getting in: scan or type its number plate and see its rating,
 // reviews, complaints and a simple good / avoid badge.
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { Camera, Search, Star, ShieldCheck, ShieldAlert, Sparkles, CircleHelp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { plateApi, PlateProfile } from '@/lib/api';
 import { isPlate, normalizePlate, prettyPlate } from '@/lib/plate';
-import { readPlate } from '@/lib/plateOcr';
+import { PlateScannerOverlay } from '@/components/scan/LiveScanner';
 import { useFareStore } from '@/store';
 import { startRide } from '@/lib/ride';
 import { useToast } from '@/components/shared/Toast';
@@ -23,22 +23,14 @@ const BADGE = {
   new: { cls: 'bg-surface-2 text-foreground', Icon: Sparkles },
 } as const;
 
-const fileToDataUrl = (file: File) =>
-  new Promise<string>((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(r.result as string);
-    r.onerror = reject;
-    r.readAsDataURL(file);
-  });
-
 export default function PlatePage() {
   const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
   const { setRidePlate } = useFareStore();
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [scanning, setScanning] = useState(false);
   const [text, setText] = useState('');
-  const [busy, setBusy] = useState<'' | 'scan' | 'load'>('');
+  const [busy, setBusy] = useState<'' | 'load'>('');
   const [profile, setProfile] = useState<PlateProfile | null>(null);
   const [reporting, setReporting] = useState(false);
 
@@ -52,21 +44,12 @@ export default function PlatePage() {
     finally { setBusy(''); }
   };
 
-  const onPhoto = async (file?: File) => {
-    if (!file) return;
-    setBusy('scan');
-    const plate = await readPlate(await fileToDataUrl(file));
-    setBusy('');
-    if (plate) load(plate);
-    else toast.error(t('plate.notRead'), t('plate.typeIt'));
-  };
-
   // Starts the ride (live link for family, SOS gestures) and goes on to the fare check
   const board = async () => {
     if (!profile) return;
     setRidePlate(profile.plate);
     await startRide({ plate: profile.plate, startedBy: 'plate' }).catch(() => {}); // offline: the fare check still works
-    router.push('/dashboard');
+    router.push('/ride');
   };
 
   const badge = profile && BADGE[profile.badge];
@@ -82,11 +65,10 @@ export default function PlatePage() {
           <Search className="w-5 h-5" />
         </button>
       </form>
-      <button onClick={() => fileRef.current?.click()} disabled={!!busy} className="btn-primary w-full h-14">
-        <Camera className="w-5 h-5" /> {busy === 'scan' ? t('plate.reading') : t('plate.scan')}
+      <button onClick={() => setScanning(true)} className="btn-primary w-full h-14">
+        <Camera className="w-5 h-5" /> {t('plate.scan')}
       </button>
-      <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden"
-        onChange={(e) => { onPhoto(e.target.files?.[0]); e.target.value = ''; }} />
+      <PlateScannerOverlay open={scanning} onClose={() => setScanning(false)} onFound={(p) => load(p)} />
 
       {busy === 'load' && <div className="h-40 card animate-pulse" />}
 

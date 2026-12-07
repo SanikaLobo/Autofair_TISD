@@ -11,6 +11,9 @@ export const prettyPlate = (p: string) => {
 const toDigit: Record<string, string> = { O: '0', D: '0', Q: '0', I: '1', L: '1', Z: '2', S: '5', B: '8', G: '6' };
 const toLetter: Record<string, string> = { '0': 'O', '1': 'I', '2': 'Z', '5': 'S', '8': 'B', '6': 'G' };
 
+// Indian state and union-territory codes, so random text that happens to fit the pattern isn't taken as a plate
+const STATES = new Set('AN AP AR AS BR CG CH DD DL DN GA GJ HP HR JH JK KA KL LA LD MH ML MN MP MZ NL OD OR PB PY RJ SK TN TR TS UK UP WB'.split(' '));
+
 /** Finds a plate like MH 02 AB 1234 in OCR text, or null. */
 export const plateFromText = (text: string): string | null => {
   const flat = normalizePlate(text);
@@ -23,7 +26,7 @@ export const plateFromText = (text: string): string | null => {
         const digit = (k >= 2 && k < 4) || k >= len - 4;
         return digit ? toDigit[ch] || ch : toLetter[ch] || ch;
       }).join('');
-      if (isPlate(fixed) && /^MH/.test(fixed)) return fixed; // autos in Mumbai are Maharashtra-registered
+      if (isPlate(fixed) && STATES.has(fixed.slice(0, 2))) return fixed;
     }
   }
   return null;

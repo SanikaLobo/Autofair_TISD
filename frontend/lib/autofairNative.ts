@@ -5,6 +5,8 @@ import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 export type AppAction = { action: 'sos' | 'start' | 'end' | 'plate' | 'fare'; source?: string };
 
 export interface AutoFairNativePlugin {
+  /** Reads the text in a JPEG (base64, no data: prefix) with ML Kit on the phone. */
+  readText(options: { image: string }): Promise<{ text: string; lines: string[] }>;
   /** Texts a message straight to these numbers (asks for the SMS permission the first time). */
   sendSms(options: { numbers: string[]; message: string }): Promise<void>;
   /** Starts the background ride tracker (ongoing notification, GPS uploads, SOS gestures). */

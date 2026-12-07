@@ -1,13 +1,14 @@
-// Reads a number plate from a photo: Google ML Kit on the phone (offline, much better on plates),
-// Tesseract in the page as the fallback.
-import { CapacitorPluginMlKitTextRecognition as MlKit } from '@pantrist/capacitor-plugin-ml-kit-text-recognition';
+// Reads a number plate: Google ML Kit on the phone (bundled model, ~0.2 s, offline),
+// Tesseract in the browser as the fallback.
+import { AutoFairNative } from './autofairNative';
 import { IS_MOBILE_BUILD } from './platform';
 import { plateFromText } from './plate';
 import { isNative } from './native';
 
-let worker: Promise<any> | null = null;
+export const PLATE_GUIDE = { x: 0.1, y: 0.36, w: 0.8, h: 0.24 };
 
-const tesseract = async (image: string) => {
+let worker: Promise<any> | null = null;
+const tesseract = async (image: string | HTMLCanvasElement) => {
   if (!worker) {
     worker = (async () => {
       const { createWorker } = await import('tesseract.js');
@@ -23,14 +24,25 @@ const tesseract = async (image: string) => {
   catch { worker = null; return null; }
 };
 
-/** Returns the plate in the photo (a data URL), or null. */
+const native = async (jpegDataUrl: string) => {
+  try { return plateFromText((await AutoFairNative.readText({ image: jpegDataUrl.split(',')[1] })).text); }
+  catch { return null; }
+};
+
+/** A photo (data URL) → the plate, or null. */
 export async function readPlate(image: string): Promise<string | null> {
-  if (isNative()) {
-    try {
-      const { text } = await MlKit.detectText({ base64Image: image.split(',')[1] });
-      const plate = plateFromText(text);
-      if (plate) return plate;
-    } catch {}
-  }
-  return tesseract(image);
+  return (isNative() && (await native(image))) || tesseract(image);
+}
+
+let frameNo = 0;
+/** One live camera frame (the guide box) → the plate, or null. */
+export async function readPlateFrame(video: HTMLVideoElement): Promise<string | null> {
+  const w = video.videoWidth, h = video.videoHeight;
+  if (!w || !h) return null;
+  const c = document.createElement('canvas');
+  const sw = w * PLATE_GUIDE.w, sh = h * PLATE_GUIDE.h, scale = Math.min(1.5, 1000 / sw);
+  c.width = Math.round(sw * scale); c.height = Math.round(sh * scale);
+  c.getContext('2d')!.drawImage(video, w * PLATE_GUIDE.x, h * PLATE_GUIDE.y, sw, sh, 0, 0, c.width, c.height);
+  if (isNative()) return native(c.toDataURL('image/jpeg', 0.85));
+  return ++frameNo % 4 === 0 ? tesseract(c) : null; // the browser fallback is slow: try every 4th frame
 }

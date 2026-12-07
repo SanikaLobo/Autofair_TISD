@@ -41,6 +41,8 @@ dependencies {
     implementation project(':capacitor-android')
     // Fused location for ride tracking and activity recognition for ride detection
     implementation "com.google.android.gms:play-services-location:21.3.0"
+    // Text reading (meters and number plates) with the model inside the app: instant and offline
+    implementation "com.google.mlkit:text-recognition:16.0.1"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

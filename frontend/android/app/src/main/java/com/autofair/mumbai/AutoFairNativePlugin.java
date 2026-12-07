@@ -4,6 +4,15 @@ import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.Base64;
+
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.Text;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 import android.os.Build;
 
 import androidx.core.content.ContextCompat;
@@ -22,6 +31,7 @@ import java.util.ArrayList;
 
 /**
  * Native bits the web app can't do on its own. JS side: lib/autofairNative.ts
+ * - readText: reads text in a photo with Google ML Kit (model bundled in the app, so it is fast and offline)
  * - sendSms: opens the SMS app with the SOS message to every emergency contact
  * - startRide / stopRide / rideState: the background ride tracker (RideService)
  * - setAutoDetect: "In an auto?" / "Ride over?" prompts from activity recognition (AutoDetect)
@@ -81,6 +91,34 @@ public class AutoFairNativePlugin extends Plugin {
         JSObject data = new JSObject();
         data.put("reason", reason);
         instance.notifyListeners(event, data, true);
+    }
+
+    // ---------- text reading ----------
+
+    private TextRecognizer recognizer;
+
+    @PluginMethod
+    public void readText(PluginCall call) {
+        try {
+            byte[] bytes = Base64.decode(call.getString("image", ""), Base64.DEFAULT);
+            Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+            if (bmp == null) { call.reject("Not an image"); return; }
+            if (recognizer == null) recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+            recognizer.process(InputImage.fromBitmap(bmp, 0))
+                .addOnSuccessListener((Text result) -> {
+                    JSArray lines = new JSArray();
+                    for (Text.TextBlock block : result.getTextBlocks()) {
+                        for (Text.Line line : block.getLines()) lines.put(line.getText());
+                    }
+                    JSObject res = new JSObject();
+                    res.put("text", result.getText());
+                    res.put("lines", lines);
+                    call.resolve(res);
+                })
+                .addOnFailureListener((Exception e) -> call.reject("Text reading failed: " + e.getMessage()));
+        } catch (Exception e) {
+            call.reject("Text reading failed: " + e.getMessage());
+        }
     }
 
     // ---------- SMS ----------
