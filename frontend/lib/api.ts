@@ -2,16 +2,18 @@ import axios from 'axios';
 import { DEMO_MODE, demoFallback } from './demoData';
 import { getToken, saveToken, clearToken } from './authToken';
 
-// Absolute API base URL, e.g. http://localhost:5001/api (web dev), http://10.0.2.2:5001/api (Android
-// emulator) or https://api.example.com/api (release). Set NEXT_PUBLIC_API_URL at build time.
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
+import { apiBase, hasServer } from './server';
 
+// API base URL: NEXT_PUBLIC_API_URL at build time, or the server address saved in Account (lib/server.ts)
 export const api = axios.create({
-  baseURL: API_BASE,
+  baseURL: apiBase(),
   withCredentials: true, // web: send the session cookie
   headers: { 'Content-Type': 'application/json' },
-  timeout: 30000,
+  timeout: DEMO_MODE ? 8000 : 30000, // the demo app falls back to sample data quickly when the laptop is away
 });
+
+/** Point the app at another server (Account → Command center). */
+export const setApiBase = (base: string) => { api.defaults.baseURL = base; };
 
 // Mobile: send the stored token as a Bearer header (the web app has no token and relies on the cookie)
 api.interceptors.request.use((config) => {
@@ -34,7 +36,7 @@ api.interceptors.response.use(
 
     // Demo builds only: serve sample data when the backend is unreachable
     if (DEMO_MODE && (offline || error.response.status >= 500)) {
-      const demo = demoFallback(error, API_BASE);
+      const demo = demoFallback(error, String(api.defaults.baseURL));
       if (demo) return demo;
     }
 
@@ -176,6 +178,8 @@ export const adminApi = {
   getUsers: (params?: Record<string, any>) =>
     api.get('/admin/users', { params }).then(r => r.data),
 
+  getRides: () => api.get('/admin/rides').then(r => r.data.data.rides as any[]),
+
   getOffenders: () => api.get('/admin/offenders').then(r => r.data.data.offenders as Offender[]),
 
   /** Downloads the offenders list as a spreadsheet (CSV) */
@@ -250,7 +254,7 @@ const haversineKm = (a: [number, number], b: [number, number]) => {
 };
 
 const viaBackend = <T,>(call: () => Promise<T>, fallback: () => Promise<T>) =>
-  DEMO_MODE ? fallback() : call().catch(fallback);
+  DEMO_MODE && !hasServer() ? fallback() : call().catch(fallback);
 
 export const geoApi = {
   /** `near` ranks places close to the passenger first */

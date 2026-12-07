@@ -6,6 +6,7 @@ import { quickFix } from './location';
 import { tripApi } from './trip';
 import { AutoFairNative } from './autofairNative';
 import { isNative } from './native';
+import { Device } from '@capacitor/device';
 
 interface Person { name: string; emergencyContacts?: Array<{ name: string; phone: string }> }
 
@@ -16,9 +17,15 @@ export async function fireSos(user: Person, reason?: string): Promise<{ offline:
 
   let batteryPercent: number | undefined;
   try {
-    const battery = await (navigator as any).getBattery?.();
-    if (battery) batteryPercent = Math.round(battery.level * 100);
+    const info = await Device.getBatteryInfo(); // the phone's real battery level (also works in the app's web view)
+    if (info.batteryLevel != null && info.batteryLevel >= 0) batteryPercent = Math.round(info.batteryLevel * 100);
   } catch {}
+  if (batteryPercent == null) {
+    try {
+      const b = await (navigator as any).getBattery?.();
+      if (b) batteryPercent = Math.round(b.level * 100);
+    } catch {}
+  }
 
   const payload: SosPayload = { clientId: crypto.randomUUID(), location: { lat, lng, accuracy: fix.accuracy }, batteryPercent, reason };
 

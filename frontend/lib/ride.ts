@@ -1,7 +1,7 @@
 // Starting and ending a ride. On the phone the tracking runs natively in the background
 // (RideService: GPS every ~10 s, uploads every 30 s, stops itself after 10 idle minutes).
 // On the website it only runs while the page is open.
-import { API_BASE } from './api';
+import { apiBase } from './server';
 import { getToken } from './authToken';
 import { tripApi } from './trip';
 import { AutoFairNative } from './autofairNative';
@@ -19,7 +19,7 @@ export async function startRide(opts: { plate?: string; startedBy?: 'manual' | '
   setTrip({ id: trip._id, shareUrl: trip.shareUrl, plate: trip.plate, startedAt: trip.createdAt });
 
   if (isNative()) {
-    await AutoFairNative.startRide({ tripId: trip._id, apiBase: API_BASE, token: getToken(), gestures });
+    await AutoFairNative.startRide({ tripId: trip._id, apiBase: apiBase(), token: getToken(), gestures });
   } else if ('geolocation' in navigator && webWatch === null) {
     webWatch = navigator.geolocation.watchPosition(
       (p) => { if (p.coords.accuracy <= 50) webBuffer.push({ lat: p.coords.latitude, lng: p.coords.longitude, t: p.timestamp }); },

@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { FileText, AlertTriangle, CheckCircle, Clock, TrendingUp, ShieldAlert, BarChart3 } from 'lucide-react';
 import { adminApi } from '@/lib/api';
+import { LiveMap } from '@/components/admin/LiveMap';
 import { LoadingGrid, StatusBadge, PriorityBadge } from '@/components/shared/States';
 import { format } from 'date-fns';
 import {
@@ -60,6 +61,8 @@ export default function AdminDashboardPage() {
           Live Operational Metrics
         </p>
       </div>
+
+      <LiveMap />
 
       {/* Stat Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">

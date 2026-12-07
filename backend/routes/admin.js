@@ -25,6 +25,18 @@ router.patch('/sos/:id/status', ...adminGuard, updateSOSStatus);
 // Users
 router.get('/users', ...adminGuard, getAllUsers);
 
+// Rides going on now (and in the last hour), with the latest position, for the live map
+router.get('/rides', ...adminGuard, wrap(async (req, res) => {
+  const Trip = require('../models/Trip');
+  const trips = await Trip.find({ $or: [{ status: 'active' }, { endedAt: { $gte: new Date(Date.now() - 60 * 60 * 1000) } }] })
+    .sort({ createdAt: -1 }).limit(50).populate('userId', 'name phone').lean();
+  res.json({ success: true, data: { rides: trips.map((t) => ({
+    _id: t._id, status: t.status, plate: t.plate, sos: t.sos, startedAt: t.createdAt, endedAt: t.endedAt,
+    distanceKm: Math.round((t.distanceKm || 0) * 10) / 10, user: t.userId ? { name: t.userId.name, phone: t.userId.phone } : null,
+    last: t.points?.length ? t.points[t.points.length - 1] : null,
+  })) } });
+}));
+
 // Autos with repeated complaints (JSON, or ?format=csv)
 router.get('/offenders', ...adminGuard, wrap(offenders));
 
