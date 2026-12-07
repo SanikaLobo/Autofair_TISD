@@ -30,7 +30,7 @@ export function RideBar() {
     <div className="card-dark rounded-3xl p-3 pl-4 mb-5 flex items-center gap-3">
       <span className="w-2.5 h-2.5 rounded-full bg-success animate-pulse shrink-0" aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-primary truncate">{t('ride.onRide')}{trip.plate ? ` · ${prettyPlate(trip.plate)}` : ''}</p>
+        <p className="text-sm font-semibold text-primary truncate">{trip.plate ? prettyPlate(trip.plate) : t('ride.onRide')}</p>
         <p className="text-xs text-white/60">{t('ride.familyCanFollow')}</p>
       </div>
       <button onClick={share} className="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center shrink-0" aria-label={t('ride.share')}>

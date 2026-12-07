@@ -36,6 +36,11 @@ export function demoFallback(error: any, API_BASE: string): Promise<any> | null 
     // 1. Auth routes
     // auth/me: return 401 so the app shows login page (no more hardcoded Arjun)
     if (normUrl.includes('/auth/me')) {
+      // Keep the demo session across reloads: answer with the user signed in earlier, if any
+      try {
+        const user = JSON.parse(localStorage.getItem('autofair-auth') || 'null')?.state?.user;
+        if (user) return Promise.resolve({ data: { success: true, data: { user } } });
+      } catch {}
       return Promise.reject({ message: 'Not authenticated', status: 401 });
     }
     
@@ -44,6 +49,19 @@ export function demoFallback(error: any, API_BASE: string): Promise<any> | null 
       return Promise.reject({ message: 'Server offline. Please ensure the backend is running on port 5001.', status: 503 });
     }
     
+    if (normUrl.includes('/trips')) {
+      const trip = { _id: 'demo-trip', status: 'active', plate: requestData.plate, startedBy: requestData.startedBy || 'manual',
+        sos: !!requestData.sos, createdAt: new Date().toISOString(), shareUrl: 'http://localhost:5001/t/demo' };
+      if (normUrl.endsWith('/active')) return Promise.resolve({ data: { success: true, data: { trip: null } } });
+      if (normUrl.endsWith('/points')) return Promise.resolve({ data: { success: true, data: { distanceKm: 0 } } });
+      return Promise.resolve({ data: { success: true, data: { trip } } });
+    }
+    if (normUrl.includes('/insights/heatmap')) {
+      const spots = [[19.0544, 72.8406, 9, 4], [19.1197, 72.8468, 6, 7], [19.0176, 72.8562, 5, 2], [19.0728, 72.8826, 3, 3], [18.9402, 72.8356, 2, 1]];
+      const cells = spots.map(([lat, lng, o, r]) => ({ lat, lng, overcharge: o, refusal: r, sos: 0, other: 1, total: o + r + 1 }));
+      const hours = [1, 0, 0, 0, 0, 0, 1, 2, 4, 6, 3, 2, 2, 2, 3, 3, 4, 5, 8, 9, 7, 4, 3, 2];
+      return Promise.resolve({ data: { success: true, data: { cells, hours } } });
+    }
     if (normUrl.includes('/plates/refusal') || normUrl.match(/\/plates\/[^/]+\/reviews/)) {
       return Promise.resolve({ data: { success: true, data: {} } });
     }

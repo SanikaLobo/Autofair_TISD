@@ -175,7 +175,8 @@
     "saved": "Profile saved successfully",
     "maxContacts": "Maximum 3 emergency contacts allowed",
     "deleteContact": "Delete",
-    "noContacts": "No emergency contacts added yet"
+    "noContacts": "No emergency contacts added yet",
+    "details": "Your details"
   },
   "auth": {
     "login": "Login",

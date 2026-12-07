@@ -6,7 +6,8 @@ import { getToken } from './authToken';
 import { tripApi } from './trip';
 import { AutoFairNative } from './autofairNative';
 import { isNative } from './native';
-import { useRideStore } from '@/store';
+import { useRideStore, useFareStore } from '@/store';
+import { calculateFare } from './fare';
 
 let webWatch: number | null = null;
 let webTimer: number | null = null;
@@ -35,9 +36,22 @@ export async function startRide(opts: { plate?: string; startedBy?: 'manual' | '
   return trip;
 }
 
+/**
+ * Ends the ride. If the passenger never estimated a route, the distance the GPS tracked
+ * becomes the estimate, so the meter can still be checked without typing anything.
+ */
 export async function endRide() {
   const { trip, setTrip } = useRideStore.getState();
-  if (isNative()) await AutoFairNative.stopRide().catch(() => {});
+  let distanceKm = 0;
+  if (isNative()) distanceKm = (await AutoFairNative.stopRide().catch(() => ({ distanceKm: 0 }))).distanceKm;
+  const fare = useFareStore.getState();
+  if (!fare.estimatedFare && distanceKm >= 0.3 && trip) {
+    const input = { distance: Math.round(distanceKm * 100) / 100, departureTime: new Date(trip.startedAt) };
+    const result = calculateFare(input);
+    fare.setFareInput(input);
+    fare.setEstimate(result.totalFare, result.breakdown);
+    fare.setRoute('', '', input.distance);
+  }
   if (webWatch !== null) navigator.geolocation.clearWatch(webWatch);
   if (webTimer !== null) window.clearInterval(webTimer);
   webWatch = webTimer = null;

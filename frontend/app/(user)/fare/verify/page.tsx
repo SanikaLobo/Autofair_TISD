@@ -28,6 +28,7 @@ export default function VerifyPage() {
       <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-4 text-center">
         <h2 className="text-2xl font-normal">No fare to check yet</h2>
         <button onClick={() => router.push('/fare')} className="btn-primary">Go to Estimator</button>
+        {ridePlate && <div className="w-full pt-6 text-left"><RateRide plate={ridePlate} /></div>}
       </div>
     );
   }
