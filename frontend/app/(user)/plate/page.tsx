@@ -13,7 +13,8 @@ import { readPlate } from '@/lib/plateOcr';
 import { useFareStore } from '@/store';
 import { startRide } from '@/lib/ride';
 import { useToast } from '@/components/shared/Toast';
-import { RefusalButton } from '@/components/ride/RefusalButton';
+import { QuickReport } from '@/components/home/QuickReport';
+import { Ban } from 'lucide-react';
 
 const BADGE = {
   good: { cls: 'bg-success text-white', Icon: ShieldCheck },
@@ -39,6 +40,7 @@ export default function PlatePage() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState<'' | 'scan' | 'load'>('');
   const [profile, setProfile] = useState<PlateProfile | null>(null);
+  const [reporting, setReporting] = useState(false);
 
   const load = async (raw: string) => {
     const plate = normalizePlate(raw);
@@ -111,7 +113,8 @@ export default function PlatePage() {
 
           <div className="space-y-3">
             <button onClick={board} className="btn-dark w-full h-14">{t('plate.takingIt')}</button>
-            <RefusalButton plate={profile.plate} />
+            <button onClick={() => setReporting(true)} className="btn-ghost w-full h-14"><Ban className="w-5 h-5 text-danger" /> {t('plate.refused')}</button>
+            <QuickReport open={reporting} onClose={() => setReporting(false)} plate={profile.plate} />
           </div>
 
           <section>

@@ -1,14 +1,14 @@
 'use client';
 
 // Activity: every fare check and every report, newest first.
-import React from 'react';
-import Link from 'next/link';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { Flag, IndianRupee, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { userApi } from '@/lib/api';
 import { prettyPlate } from '@/lib/plate';
+import { QuickReport } from '@/components/home/QuickReport';
 
 const VERDICT: Record<string, { key: string; cls: string }> = {
   fair: { key: 'fair', cls: 'bg-success text-white' },
@@ -20,16 +20,17 @@ const VERDICT: Record<string, { key: string; cls: string }> = {
 
 export default function ActivityPage() {
   const { t } = useTranslation();
-  const { data, isLoading } = useQuery({ queryKey: ['ride-history'], queryFn: () => userApi.getRideHistory({ page: 1, limit: 30 }) });
+  const [reporting, setReporting] = useState(false);
+  const { data, isLoading, refetch } = useQuery({ queryKey: ['ride-history'], queryFn: () => userApi.getRideHistory({ page: 1, limit: 30 }) });
   const items: any[] = data?.data?.history || [];
 
   return (
     <div className="space-y-5">
       <div className="flex items-end justify-between gap-3">
         <h1 className="text-[30px] leading-tight">{t('activity.title')}</h1>
-        <Link href="/complaints/new" className="h-10 px-4 rounded-full bg-black text-white text-sm font-semibold flex items-center gap-1.5">
+        <button onClick={() => setReporting(true)} className="h-10 px-4 rounded-full bg-black text-white text-sm font-semibold flex items-center gap-1.5">
           <Plus className="w-4 h-4" /> {t('activity.report')}
-        </Link>
+        </button>
       </div>
 
       {isLoading && <div className="h-40 rounded-2xl bg-white animate-pulse" />}
@@ -39,6 +40,8 @@ export default function ActivityPage() {
           <p className="text-muted-foreground mt-1">{t('activity.emptyHint')}</p>
         </div>
       )}
+
+      <QuickReport open={reporting} onClose={() => { setReporting(false); refetch(); }} initial="overcharging" />
 
       <ul className="rounded-2xl bg-white divide-y divide-line">
         {items.map((e) => {
