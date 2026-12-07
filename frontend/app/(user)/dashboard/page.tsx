@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuthStore, useFareStore, usePlan, useRideStore } from '@/store';
 import { geoApi, insightsApi, plateApi } from '@/lib/api';
 import { calculateFare } from '@/lib/fare';
+import { DEMO_MODE } from '@/lib/demoData';
 import { lastKnownFix, locate, quickFix, type LatLon } from '@/lib/location';
 import { startRide, endRide } from '@/lib/ride';
 import { prettyPlate } from '@/lib/plate';
@@ -107,7 +108,10 @@ export default function Home() {
 
   const share = async () => {
     if (!trip) return;
-    const text = `${t('ride.shareText')} ${trip.shareUrl}`;
+    // The demo app has no server for live links, so it shares the current spot on Google Maps
+    const fix = DEMO_MODE ? await quickFix() : null;
+    const link = fix ? `https://maps.google.com/?q=${fix.position[0]},${fix.position[1]}` : trip.shareUrl;
+    const text = `${t('ride.shareText')} ${link}`;
     try { await navigator.share({ text }); } catch { window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank'); }
   };
 
