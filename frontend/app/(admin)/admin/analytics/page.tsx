@@ -3,7 +3,7 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { BarChart3, TrendingUp, AlertTriangle, FileText, Activity } from 'lucide-react';
+import { BarChart3, TrendingUp, AlertTriangle, FileText, Activity } from '@/components/icons';
 import { adminApi } from '@/lib/api';
 import { LoadingGrid, ErrorState } from '@/components/shared/States';
 import {
@@ -67,7 +67,7 @@ export default function AdminAnalyticsPage() {
             className={`card p-6 ${kpi.color} rounded-2xl relative overflow-hidden`}
           >
             <kpi.icon className="absolute -bottom-2 -right-2 w-16 h-16 opacity-20 text-foreground" />
-            <p className="text-[10px] font-semibold uppercase tracking-widest mb-1">{kpi.label}</p>
+            <p className="text-[10px] font-semibold mb-1">{kpi.label}</p>
             <p className="font-display text-4xl font-semibold">{kpi.value}</p>
           </motion.div>
         ))}
@@ -157,7 +157,7 @@ export default function AdminAnalyticsPage() {
                   <Cell fill="#10B981" /> {/* Resolved */}
                 </Pie>
                 <Tooltip contentStyle={{ background: '#fff', border: '3px solid #000', borderRadius: 0, boxShadow: '6px 6px 0px 0px #000', fontWeight: 900 }} />
-                <Legend verticalAlign="bottom" height={36} iconType="rect" formatter={(value) => <span className="font-semibold uppercase text-xs text-foreground">{value}</span>} />
+                <Legend verticalAlign="bottom" height={36} iconType="rect" formatter={(value) => <span className="font-semibold text-xs text-foreground">{value}</span>} />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -175,20 +175,20 @@ export default function AdminAnalyticsPage() {
           </div>
           <ul className="space-y-6">
             <li className="flex items-start gap-4">
-              <div className="w-8 h-8 bg-primary text-foreground border-2 border-white flex-shrink-0 flex items-center justify-center font-semibold shadow-soft">1</div>
-              <p className="text-sm font-semibold uppercase tracking-tight leading-relaxed">
+              <div className="w-8 h-8 bg-primary text-foreground border border-white flex-shrink-0 flex items-center justify-center font-semibold shadow-soft">1</div>
+              <p className="text-sm font-semibold tracking-tight leading-relaxed">
                 <span className="text-primary">{barData[0]?.name || 'Overcharging'}</span> is the dominant dispute vector on the platform currently.
               </p>
             </li>
             <li className="flex items-start gap-4">
-               <div className="w-8 h-8 bg-success text-foreground border-2 border-white flex-shrink-0 flex items-center justify-center font-semibold shadow-soft">2</div>
-              <p className="text-sm font-semibold uppercase tracking-tight leading-relaxed">
+               <div className="w-8 h-8 bg-success text-foreground border border-white flex-shrink-0 flex items-center justify-center font-semibold shadow-soft">2</div>
+              <p className="text-sm font-semibold tracking-tight leading-relaxed">
                 System efficiency is at <span className="text-success">{Math.round((overview?.resolvedComplaints / (overview?.totalComplaints || 1)) * 100)}%</span> resolution rate.
               </p>
             </li>
             <li className="flex items-start gap-4">
-               <div className="w-8 h-8 bg-danger text-white border-2 border-white flex-shrink-0 flex items-center justify-center font-semibold shadow-soft">3</div>
-              <p className="text-sm font-semibold uppercase tracking-tight leading-relaxed">
+               <div className="w-8 h-8 bg-danger text-white border border-white flex-shrink-0 flex items-center justify-center font-semibold shadow-soft">3</div>
+              <p className="text-sm font-semibold tracking-tight leading-relaxed">
                 <span className="text-danger">{overview?.totalSOS || 0} Critical SOS</span> events have been mitigated since deployment.
               </p>
             </li>

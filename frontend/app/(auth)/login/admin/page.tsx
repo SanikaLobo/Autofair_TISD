@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Mail, Lock, LogIn, ArrowLeft, ShieldAlert } from 'lucide-react';
+import { Mail, Lock, LogIn, ArrowLeft, ShieldAlert } from '@/components/icons';
 import { useAuthStore } from '@/store';
 import { useToast } from '@/components/shared/Toast';
 import { authApi } from '@/lib/api';
@@ -109,7 +109,7 @@ export default function AdminLoginPage() {
             >
               {isLoading ? (
                 <span className="flex items-center justify-center gap-2">
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <div className="w-5 h-5 border border-white border-t-transparent rounded-full animate-spin" />
                   AUTHENTICATING...
                 </span>
               ) : (

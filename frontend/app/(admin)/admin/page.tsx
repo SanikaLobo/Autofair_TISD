@@ -1,232 +1,142 @@
 'use client';
 
+// Command center overview: what needs a person right now (SOS first, with one-click "Send help"),
+// the live map, and the latest reports. Data refreshes on its own and instantly on new alerts.
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
-import { FileText, AlertTriangle, CheckCircle, Clock, TrendingUp, ShieldAlert, BarChart3 } from 'lucide-react';
+import Link from 'next/link';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatDistanceToNowStrict } from 'date-fns';
+import { Phone, Check, ChevronRight, Battery } from '@/components/icons';
 import { adminApi } from '@/lib/api';
 import { LiveMap } from '@/components/admin/LiveMap';
-import { LoadingGrid, StatusBadge, PriorityBadge } from '@/components/shared/States';
-import { format } from 'date-fns';
-import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  BarChart, Bar
-} from 'recharts';
+import { prettyPlate } from '@/lib/plate';
+import { useToast } from '@/components/shared/Toast';
 
-export default function AdminDashboardPage() {
-  const { data: analytics, isLoading } = useQuery({
-    queryKey: ['admin-analytics'],
-    queryFn: () => adminApi.getAnalytics(),
-    refetchInterval: 30000,
+const ago = (d: string) => `${formatDistanceToNowStrict(new Date(d))} ago`;
+const REASON: Record<string, string> = { unsafe: 'Feels unsafe', harassment: 'Harassment', overcharging: 'Overcharging', rash_driving: 'Rash driving', other: 'Other' };
+const KIND = (c: any) => c.categories?.includes('refusal_to_go') ? 'Refused to go' : c.type === 'fare' ? 'Overcharged' : 'Misconduct';
+
+function Stat({ label, value, alert }: { label: string; value: number | string; alert?: boolean }) {
+  return (
+    <div className="rounded-2xl bg-white px-5 py-4">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className={`wide tabular text-3xl font-bold mt-1 ${alert ? 'text-danger' : ''}`}>{value}</p>
+    </div>
+  );
+}
+
+export default function Overview() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const stats = useQuery({ queryKey: ['admin-analytics'], queryFn: adminApi.getAnalytics, refetchInterval: 30000 });
+  const sos = useQuery({ queryKey: ['admin-sos-open'], queryFn: () => adminApi.getSOS({ limit: 20 }), refetchInterval: 8000 });
+  const reports = useQuery({ queryKey: ['admin-reports-latest'], queryFn: () => adminApi.getComplaints({ limit: 8 }), refetchInterval: 15000 });
+  const rides = useQuery({ queryKey: ['admin-rides'], queryFn: adminApi.getRides, refetchInterval: 10000 });
+
+  const setStatus = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: string }) => adminApi.updateSOSStatus(id, { status }),
+    onSuccess: (_, v) => {
+      toast.success(v.status === 'acknowledged' ? 'Help sent' : 'Marked safe');
+      qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith('admin-') });
+    },
   });
 
-  const { data: complaintsData, isLoading: complaintsLoading } = useQuery({
-    queryKey: ['admin-complaints-live'],
-    queryFn: () => adminApi.getComplaints({ status: 'pending', limit: 5 }),
-    refetchInterval: 10000,
-  });
-
-  const { data: sosData } = useQuery({
-    queryKey: ['admin-sos-live'],
-    queryFn: () => adminApi.getSOS({ status: 'active', limit: 5 }),
-    refetchInterval: 10000,
-  });
-
-  const stats = analytics?.data?.overview;
-  const dailyTrend = analytics?.data?.dailyTrend || [];
-  const typeBreakdown = analytics?.data?.typeBreakdown || [];
-
-  const statCards = [
-    { label: 'Total Complaints', value: stats?.totalComplaints || 0, icon: FileText, color: 'bg-primary' },
-    { label: 'Active SOS', value: stats?.totalSOS || 0, icon: ShieldAlert, color: 'bg-danger text-white' },
-    { label: 'Pending Cases', value: stats?.pendingComplaints || 0, icon: Clock, color: 'bg-warning' },
-    { label: 'Resolved Cases', value: stats?.resolvedComplaints || 0, icon: CheckCircle, color: 'bg-success' },
-  ];
-
-  const chartData = dailyTrend.map((d: any) => ({
-    date: format(new Date(d._id), 'dd/MM'),
-    complaints: d.count,
-  }));
-
-  const barData = typeBreakdown.map((t: any) => ({
-    name: t._id.replace('_', ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()),
-    count: t.count,
-  }));
+  const alerts: any[] = (sos.data?.data?.alerts || []).filter((a: any) => a.status !== 'resolved');
+  const latest: any[] = reports.data?.data?.complaints || [];
+  const o = stats.data?.data?.overview;
+  const ridesNow = (rides.data || []).filter((r) => r.status === 'active').length;
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div>
-        <h1 className="font-display text-4xl font-semibold mb-1 text-foreground">System Overview</h1>
-        <p className="section-label">
-          Live Operational Metrics
-        </p>
+    <div className="space-y-6">
+      <header className="flex items-end justify-between">
+        <div>
+          <h1 className="text-[32px] leading-tight">Overview</h1>
+          <p className="text-muted-foreground flex items-center gap-2 mt-1">
+            <span className="w-2 h-2 rounded-full bg-success animate-pulse" aria-hidden="true" /> Live · Mumbai
+          </p>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-4 gap-4">
+        <Stat label="Open SOS" value={alerts.length} alert={alerts.length > 0} />
+        <Stat label="Open reports" value={o?.pendingComplaints ?? '–'} />
+        <Stat label="Rides now" value={ridesNow} />
+        <Stat label="Resolved" value={o?.resolvedComplaints ?? '–'} />
       </div>
 
-      <LiveMap />
+      <div className="grid grid-cols-[minmax(0,1fr)_400px] gap-6 items-start">
+        <LiveMap />
 
-      {/* Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-        {statCards.map((stat, i) => (
-          <motion.div
-            key={stat.label}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.05 }}
-            className={`card p-6 ${stat.color} rounded-2xl relative overflow-hidden`}
-          >
-            <stat.icon className="absolute -bottom-4 -right-4 w-24 h-24 opacity-20 text-foreground pointer-events-none" />
-            <p className="font-display font-semibold text-5xl mb-2">{stat.value}</p>
-            <p className="font-semibold uppercase text-xs tracking-wider border-t border-line/20 pt-2">{stat.label}</p>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* Charts Row */}
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* Daily Trend */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="card p-6"
-        >
-          <div className="flex items-center gap-2 mb-6 border-b border-line pb-2">
-            <TrendingUp className="w-6 h-6 text-primary" />
-            <p className="font-display font-semibold text-xl">Daily Trend (30d)</p>
+        <section className="rounded-2xl bg-white">
+          <div className="px-5 pt-4 pb-2 flex items-baseline justify-between">
+            <h2 className="text-xl">Needs attention</h2>
+            <Link href="/admin/sos" className="text-sm font-semibold">All SOS</Link>
           </div>
-          {chartData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
-              <LineChart data={chartData} margin={{ top: 5, right: 5, bottom: 5, left: -20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#000" vertical={false} />
-                <XAxis dataKey="date" tick={{ fill: '#000', fontSize: 10, fontWeight: 'bold' }} stroke="#000" strokeWidth={2} />
-                <YAxis tick={{ fill: '#000', fontSize: 10, fontWeight: 'bold' }} stroke="#000" strokeWidth={2} />
-                <Tooltip
-                  contentStyle={{ background: '#fff', border: '3px solid #000', borderRadius: 0, boxShadow: '4px 4px 0px 0px #000', fontWeight: 'bold' }}
-                />
-                <Line type="step" dataKey="complaints" stroke="#000" strokeWidth={4} dot={{ r: 4, fill: '#FFD700', stroke: '#000', strokeWidth: 2 }} />
-              </LineChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="h-[220px] flex items-center justify-center font-semibold uppercase text-muted-foreground border-2 border-dashed border-line/20">
-              No data available yet
-            </div>
-          )}
-        </motion.div>
-
-        {/* Type Breakdown */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.25 }}
-          className="card p-6"
-        >
-          <div className="flex items-center gap-2 mb-6 border-b border-line pb-2">
-            <BarChart3 className="w-6 h-6 text-primary" />
-            <p className="font-display font-semibold text-xl">Category Breakdown</p>
-          </div>
-          {barData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={barData} margin={{ top: 5, right: 5, bottom: 5, left: -20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#000" vertical={false} />
-                <XAxis dataKey="name" tick={{ fill: '#000', fontSize: 10, fontWeight: 'bold' }} stroke="#000" strokeWidth={2} />
-                <YAxis tick={{ fill: '#000', fontSize: 10, fontWeight: 'bold' }} stroke="#000" strokeWidth={2} />
-                <Tooltip
-                  contentStyle={{ background: '#fff', border: '3px solid #000', borderRadius: 0, boxShadow: '4px 4px 0px 0px #000', fontWeight: 'bold' }}
-                />
-                <Bar dataKey="count" fill="#FFD700" stroke="#000" strokeWidth={3} />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="h-[220px] flex items-center justify-center font-semibold uppercase text-muted-foreground border-2 border-dashed border-line/20">
-              No data available yet
-            </div>
-          )}
-        </motion.div>
-      </div>
-
-      {/* Live Feeds */}
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* Pending Complaints */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="card p-6"
-        >
-          <div className="flex items-center justify-between mb-6 border-b border-line pb-2">
-            <div className="flex items-center gap-3">
-              <div className="w-3 h-3 border border-line rounded-xl bg-warning animate-pulse" />
-              <p className="font-display font-semibold text-xl">Pending Cases</p>
-            </div>
-            <a href="/admin/complaints" className="font-semibold text-xs uppercase hover:bg-ink hover:text-white px-2 py-1 transition-colors border-2 border-transparent hover:border-muted-foreground/30">
-              View All →
-            </a>
-          </div>
-          {complaintsLoading ? (
-            <div className="space-y-3">{[1,2,3].map(i => <div key={i} className="h-16 bg-surface animate-pulse border border-line rounded-xl" />)}</div>
-          ) : (complaintsData?.data?.complaints || []).length === 0 ? (
-            <p className="text-sm font-semibold uppercase text-center py-8 bg-surface border border-line rounded-xl">No pending cases</p>
-          ) : (
-            <div className="space-y-3">
-              {(complaintsData?.data?.complaints || []).map((c: any) => (
-                <div key={c._id} className="flex items-center gap-4 p-3 bg-surface border border-line rounded-xl hover:bg-warning/20 transition-colors">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-xs font-semibold uppercase tracking-wider">{c.type}</span>
-                      <PriorityBadge priority={c.priority} />
-                    </div>
-                    <p className="text-xs font-semibold text-muted-foreground truncate">
-                      {c.userId?.name} · {format(new Date(c.createdAt), 'hh:mm a')}
+          {alerts.length === 0 && <p className="px-5 pb-5 text-muted-foreground">No open SOS alerts.</p>}
+          <ul className="divide-y divide-line">
+            {alerts.map((a) => (
+              <li key={a._id} className="px-5 py-4 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-bold flex items-center gap-2">
+                      {a.status === 'active' && <span className="w-2.5 h-2.5 rounded-full bg-danger animate-pulse shrink-0" aria-hidden="true" />}
+                      <span className="truncate">{a.userId?.name || 'Passenger'}</span>
+                    </p>
+                    <p className="text-sm text-muted-foreground truncate">
+                      {REASON[a.reason] || 'SOS'} · {a.location?.address || `${a.location?.lat?.toFixed(4)}, ${a.location?.lng?.toFixed(4)}`}
                     </p>
                   </div>
-                  <StatusBadge status={c.status} />
-                </div>
-              ))}
-            </div>
-          )}
-        </motion.div>
-
-        {/* Active SOS */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35 }}
-          className="card p-6 bg-danger/10 border border-danger"
-        >
-          <div className="flex items-center justify-between mb-6 border-b-2 border-danger pb-2">
-            <div className="flex items-center gap-3">
-              <div className="w-3 h-3 border border-line rounded-xl bg-danger animate-ping" />
-              <p className="font-display font-semibold text-xl text-danger">Active SOS Alerts</p>
-            </div>
-            <a href="/admin/sos" className="font-semibold text-xs uppercase text-danger hover:bg-danger hover:text-white px-2 py-1 transition-colors border-2 border-transparent hover:border-danger">
-              View All →
-            </a>
-          </div>
-          {(sosData?.data?.alerts || []).length === 0 ? (
-            <p className="text-sm font-semibold uppercase text-center py-8 bg-white border-2 border-danger text-danger">No active SOS alerts</p>
-          ) : (
-            <div className="space-y-3">
-              {(sosData?.data?.alerts || []).map((s: any) => (
-                <div key={s._id} className="flex items-center gap-4 p-3 bg-white border border-danger shadow-soft">
-                  <div className="p-2 bg-danger text-white border border-line rounded-xl">
-                    <AlertTriangle className="w-5 h-5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-sm font-semibold uppercase truncate">{s.userId?.name || 'Unknown'}</span>
-                      <PriorityBadge priority={s.priority} />
-                    </div>
-                    <p className="text-xs font-semibold text-danger">
-                      {s.batteryPercent !== undefined && `BATTERY: ${s.batteryPercent}% · `}
-                      {format(new Date(s.createdAt), 'hh:mm a')}
-                    </p>
+                  <div className="text-right shrink-0">
+                    <p className="text-sm text-muted-foreground">{ago(a.createdAt)}</p>
+                    {a.batteryPercent != null && (
+                      <p className={`text-sm font-semibold flex items-center justify-end gap-1 ${a.batteryPercent < 30 ? 'text-danger' : ''}`}>
+                        <Battery className="w-4 h-4" /> {a.batteryPercent}%
+                      </p>
+                    )}
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </motion.div>
+                {a.status === 'active' ? (
+                  <div className="grid grid-cols-[1fr_auto] gap-2">
+                    <button onClick={() => setStatus.mutate({ id: a._id, status: 'acknowledged' })} disabled={setStatus.isPending}
+                      className="h-11 rounded-xl bg-danger text-white font-semibold">Send help</button>
+                    {a.userId?.phone && <a href={`tel:+91${a.userId.phone}`} className="h-11 px-4 rounded-xl border border-line flex items-center gap-2 font-semibold"><Phone className="w-4 h-4" /> Call</a>}
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-success flex items-center gap-1.5"><Check className="w-4 h-4" /> Help on the way</p>
+                    <button onClick={() => setStatus.mutate({ id: a._id, status: 'resolved' })} className="h-9 px-3 rounded-lg border border-line text-sm font-semibold">Mark safe</button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
+
+      <section className="rounded-2xl bg-white">
+        <div className="px-5 pt-4 pb-2 flex items-baseline justify-between">
+          <h2 className="text-xl">Latest reports</h2>
+          <Link href="/admin/complaints" className="text-sm font-semibold flex items-center gap-1">All reports <ChevronRight className="w-4 h-4" /></Link>
+        </div>
+        <table className="w-full text-[15px]">
+          <thead className="text-left text-sm text-muted-foreground">
+            <tr><th className="px-5 py-2 font-medium">What</th><th className="px-5 py-2 font-medium">Auto</th><th className="px-5 py-2 font-medium">Where</th><th className="px-5 py-2 font-medium text-right">Fare</th><th className="px-5 py-2 font-medium">Status</th><th className="px-5 py-2 font-medium text-right">When</th></tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {latest.map((c) => (
+              <tr key={c._id}>
+                <td className="px-5 py-3 font-semibold">{KIND(c)}</td>
+                <td className="px-5 py-3 font-semibold tracking-wide whitespace-nowrap">{c.autoPlate ? prettyPlate(c.autoPlate) : '–'}</td>
+                <td className="px-5 py-3 text-muted-foreground truncate max-w-[220px]">{c.location?.address || c.route?.pickup || '–'}</td>
+                <td className="px-5 py-3 text-right tabular whitespace-nowrap">{c.actualFare ? `₹${c.actualFare} / ₹${c.expectedFare}` : '–'}</td>
+                <td className="px-5 py-3 capitalize">{String(c.status).replace('_', ' ')}</td>
+                <td className="px-5 py-3 text-right text-muted-foreground whitespace-nowrap">{ago(c.createdAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {latest.length === 0 && <p className="px-5 pb-5 text-muted-foreground">No reports yet.</p>}
+      </section>
     </div>
   );
 }

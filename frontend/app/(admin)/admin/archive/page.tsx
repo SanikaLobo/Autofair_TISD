@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Archive, Search, FileText } from 'lucide-react';
+import { Archive, Search, FileText } from '@/components/icons';
 import { adminApi } from '@/lib/api';
 import { LoadingGrid, StatusBadge, EmptyState } from '@/components/shared/States';
 import { format } from 'date-fns';
@@ -52,7 +52,7 @@ export default function AdminArchivePage() {
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left">
-              <thead className="bg-ink text-white text-[10px] uppercase font-semibold tracking-widest border-b border-line">
+              <thead className="bg-ink text-white text-[10px] font-semibold border-b border-line">
                 <tr>
                   <th className="px-6 py-4">Submission Date</th>
                   <th className="px-6 py-4">Dispute Category</th>

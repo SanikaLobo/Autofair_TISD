@@ -1,45 +1,43 @@
 'use client';
 
+// RTO command center shell: a quiet white sidebar, the page on a light grey ground.
+// Live alerts arrive over Socket.IO: a new SOS beeps, shows a toast and refreshes every admin view at once.
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import {
-  LayoutDashboard, FileText, AlertTriangle, Map,
-  BarChart3, Archive, Users, LogOut, Menu, X, ShieldAlert, Flag } from 'lucide-react';
+import { LayoutDashboard, FileText, AlertTriangle, Map, BarChart3, Archive, Users, LogOut, Flag } from '@/components/icons';
 import { useAuthStore } from '@/store';
 import { authApi } from '@/lib/api';
-import { useTranslation } from 'react-i18next';
-import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 import { useSocket } from '@/app/SocketProvider';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/shared/Toast';
 import { playAlertBeep } from '@/lib/alertSound';
 
+const NAV = [
+  { href: '/admin', icon: LayoutDashboard, label: 'Overview', exact: true },
+  { href: '/admin/sos', icon: AlertTriangle, label: 'SOS alerts' },
+  { href: '/admin/complaints', icon: FileText, label: 'Reports' },
+  { href: '/admin/offenders', icon: Flag, label: 'Repeat offenders' },
+  { href: '/admin/map', icon: Map, label: 'Hotspots' },
+  { href: '/admin/analytics', icon: BarChart3, label: 'Analytics' },
+  { href: '/admin/archive', icon: Archive, label: 'Closed cases' },
+  { href: '/admin/users', icon: Users, label: 'Passengers' },
+];
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { t } = useTranslation();
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout: storeLogout } = useAuthStore();
-  const [menuOpen, setMenuOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
   const { socket } = useSocket();
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  // Live admin alerts: refresh data and notify when new incidents arrive over Socket.IO
   useEffect(() => {
     if (!socket) return;
     const refresh = () => queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith('admin-') });
-    const onSOS = (d: any) => {
-      playAlertBeep(true);
-      toast.error('🚨 New SOS alert', d?.userName ? `From ${d.userName}` : undefined);
-      refresh();
-    };
-    const onComplaint = () => {
-      playAlertBeep(false);
-      toast.info('New complaint received');
-      refresh();
-    };
+    const onSOS = (d: any) => { playAlertBeep(true); toast.error('New SOS', d?.userName ? `${d.userName}${d.batteryPercent != null ? ` · battery ${d.batteryPercent}%` : ''}` : undefined); refresh(); };
+    const onComplaint = () => { playAlertBeep(false); toast.info('New report'); refresh(); };
     socket.on('new_sos', onSOS);
     socket.on('new_complaint', onComplaint);
     socket.on('sos_updated', refresh);
@@ -50,138 +48,51 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       socket.off('sos_updated', refresh);
       socket.off('complaint_updated', refresh);
     };
-  }, [socket]);
+  }, [socket]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const adminNav = [
-    { href: '/admin', icon: LayoutDashboard, label: t('nav.home'), exact: true },
-    { href: '/admin/complaints', icon: FileText, label: t('nav.complaints') },
-    { href: '/admin/sos', icon: AlertTriangle, label: t('nav.sos') },
-    { href: '/admin/map', icon: Map, label: t('admin.map') },
-    { href: '/admin/offenders', icon: Flag, label: 'Repeat offenders' },
-    { href: '/admin/analytics', icon: BarChart3, label: t('admin.analytics') },
-    { href: '/admin/archive', icon: Archive, label: t('admin.archive') },
-    { href: '/admin/users', icon: Users, label: t('admin.users') },
-  ];
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
+  useEffect(() => { setMounted(true); }, []);
   useEffect(() => {
     if (!mounted) return;
-    if (user && user.role !== 'admin') {
-      router.push('/dashboard');
-    } else if (!user) {
-      router.push('/login/admin');
-    }
+    if (user && user.role !== 'admin') router.push('/dashboard');
+    else if (!user) router.push('/login/admin');
   }, [user, mounted, router]);
 
-  const handleLogout = async () => {
+  const logout = async () => {
     try { await authApi.logout(); } catch {}
     storeLogout();
-    router.push('/');
+    router.push('/login/admin');
   };
 
-  if (!mounted) return null;
-  if (!user || user.role !== 'admin') return null;
+  if (!mounted || !user || user.role !== 'admin') return null;
 
   return (
-    <div className="min-h-screen bg-background flex font-sans">
-      {/* Admin Sidebar - Desktop */}
-      <aside className="hidden lg:flex flex-col fixed left-0 top-0 h-full w-64 bg-ink text-white border-r border-line z-40 shadow-soft">
-        <div className="flex items-center gap-3 p-6 border-b-4 border-white/20">
-          <div className="w-10 h-10 bg-danger border-2 border-white flex items-center justify-center">
-            <ShieldAlert className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <span className="font-display font-semibold text-xl">AutoFair</span>
-            <p className="text-xs font-semibold text-danger uppercase">{t('admin.portal')}</p>
-          </div>
+    <div className="min-h-screen bg-background">
+      <aside className="fixed left-0 top-0 h-full w-60 bg-white border-r border-line flex flex-col z-40">
+        <div className="px-6 pt-6 pb-5">
+          <p className="wide text-xl font-bold">AutoFair</p>
+          <p className="text-sm text-muted-foreground">RTO command center</p>
         </div>
-
-        <nav className="flex-1 py-6 px-4 space-y-2 overflow-y-auto">
-          {adminNav.map((item) => {
-            const active = item.exact ? pathname === item.href : pathname.startsWith(item.href) && item.href !== '/admin';
-            const isActive = active || (item.exact && pathname === '/admin');
-
+        <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto">
+          {NAV.map(({ href, icon: Icon, label, exact }) => {
+            const active = exact ? pathname.replace(/\/$/, '') === href : pathname.startsWith(href);
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-3 px-4 py-3 font-semibold uppercase transition-all ${
-                  isActive
-                  ? 'bg-primary text-black border-2 border-primary translate-x-2'
-                  : 'text-white hover:bg-white/10 border-2 border-transparent hover:border-white/20'
-                }`}
-              >
-                <item.icon className="w-5 h-5" />
-                <span className="text-sm tracking-wide">{item.label}</span>
+              <Link key={href} href={href}
+                className={`flex items-center gap-3 h-11 px-3 rounded-xl text-[15px] ${active ? 'bg-black text-white font-semibold' : 'text-foreground hover:bg-surface-2'}`}>
+                <Icon className="w-5 h-5" /> {label}
               </Link>
             );
           })}
         </nav>
-
-        <div className="border-t-4 border-white/20 p-4 space-y-4">
-          <div className="flex justify-center">
-             <LanguageSwitcher />
-          </div>
-          <div className="bg-white/10 p-3 border-2 border-white/20">
-            <p className="text-xs font-semibold uppercase truncate text-primary">{user.name}</p>
-            <p className="text-[10px] font-medium truncate opacity-70">{user.email}</p>
-          </div>
-          <button
-            onClick={handleLogout}
-            className="flex items-center justify-center gap-2 w-full py-3 bg-danger border-2 border-danger font-semibold uppercase text-sm hover:bg-red-700 transition-colors shadow-soft"
-          >
-            <LogOut className="w-4 h-4" />
-            {t('nav.logout')}
+        <div className="p-4 border-t border-line">
+          <p className="text-sm font-semibold truncate">{user.name}</p>
+          <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+          <button onClick={logout} className="mt-3 h-10 w-full rounded-xl border border-line flex items-center justify-center gap-2 text-sm font-semibold hover:bg-surface-2">
+            <LogOut className="w-4 h-4" /> Sign out
           </button>
         </div>
       </aside>
-
-      {/* Mobile Header */}
-      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-ink text-white border-b-4 border-line px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <ShieldAlert className="w-6 h-6 text-danger" />
-          <span className="font-display font-semibold text-lg">{t('admin.portal')}</span>
-        </div>
-        <button onClick={() => setMenuOpen(!menuOpen)} className="p-1 border-2 border-white">
-          {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
-      </header>
-
-      {/* Mobile Menu */}
-      {menuOpen && (
-        <div className="lg:hidden fixed inset-0 z-40 bg-ink pt-20 px-4 flex flex-col">
-          <div className="mb-6 flex justify-center">
-            <LanguageSwitcher />
-          </div>
-          <nav className="flex-1 space-y-2 overflow-y-auto">
-            {adminNav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-3 px-4 py-4 bg-white/5 border-2 border-white/20 text-white font-semibold uppercase text-sm"
-              >
-                <item.icon className="w-5 h-5" />
-                {item.label}
-              </Link>
-            ))}
-            <button onClick={handleLogout} className="w-full mt-4 py-4 bg-danger text-white border-2 border-danger font-semibold uppercase text-sm flex items-center justify-center gap-2">
-              <LogOut className="w-5 h-5" />
-              {t('nav.logout')}
-            </button>
-          </nav>
-        </div>
-      )}
-
-      {/* Main Content */}
-      <main className="lg:ml-64 flex-1 bg-background min-h-screen relative overflow-x-hidden">
-        <div className="absolute inset-0 opacity-50 pointer-events-none" />
-        <div className="max-w-7xl mx-auto px-6 pt-24 lg:pt-8 pb-12 relative z-10">
-          {children}
-        </div>
+      <main className="pl-60">
+        <div className="max-w-[1400px] mx-auto px-8 py-8">{children}</div>
       </main>
     </div>
   );

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { AlertTriangle, MapPin, Check, Battery, X, Clock, Navigation } from 'lucide-react';
+import { AlertTriangle, MapPin, Check, Battery, X, Clock, Navigation } from '@/components/icons';
 import { adminApi } from '@/lib/api';
 import { LoadingGrid, StatusBadge, PriorityBadge, EmptyState } from '@/components/shared/States';
 import { useToast } from '@/components/shared/Toast';
@@ -78,9 +78,9 @@ export default function AdminSOSPage() {
                     <div className="flex items-center gap-3">
                       <span className="font-display font-semibold text-xl">{sos.userId?.name || 'Unknown Subject'}</span>
                       <PriorityBadge priority={sos.priority} />
-                      {sos.status === 'active' && <span className="bg-danger text-white border border-line rounded-xl px-2 py-0.5 text-[10px] font-semibold uppercase tracking-tighter">IMMEDIATE ACTION</span>}
+                      {sos.status === 'active' && <span className="bg-danger text-white border border-line rounded-xl px-2 py-0.5 text-[10px] font-semibold tracking-tighter">IMMEDIATE ACTION</span>}
                     </div>
-                    <span className="text-[10px] font-semibold uppercase text-muted-foreground bg-black/5 px-2 py-1 border border-line/10">
+                    <span className="text-[10px] font-semibold text-muted-foreground bg-black/5 px-2 py-1 border border-line/10">
                       REC: {format(new Date(sos.createdAt), 'dd MMM · HH:mm:ss')}
                     </span>
                   </div>
@@ -88,7 +88,7 @@ export default function AdminSOSPage() {
                   <div className="flex flex-wrap gap-6 mt-4">
                     {sos.batteryPercent !== undefined && (
                       <div className="flex flex-col">
-                        <span className="text-[10px] font-semibold uppercase text-muted-foreground">Device Energy</span>
+                        <span className="text-[10px] font-semibold text-muted-foreground">Device Energy</span>
                         <div className="flex items-center gap-2 mt-0.5">
                           <Battery className={`w-4 h-4 ${sos.batteryPercent < 20 ? 'text-danger' : 'text-success'}`} />
                           <span className="text-sm font-semibold">{sos.batteryPercent}%</span>
@@ -97,7 +97,7 @@ export default function AdminSOSPage() {
                     )}
                     {sos.location && (
                       <div className="flex flex-col">
-                        <span className="text-[10px] font-semibold uppercase text-muted-foreground">GPS Grid</span>
+                        <span className="text-[10px] font-semibold text-muted-foreground">GPS Grid</span>
                         <div className="flex items-center gap-2 mt-0.5">
                           <MapPin className="w-4 h-4 text-primary" />
                           <span className="text-sm font-mono font-semibold tracking-tighter">{sos.location.lat.toFixed(4)}, {sos.location.lng.toFixed(4)}</span>
@@ -106,8 +106,8 @@ export default function AdminSOSPage() {
                     )}
                     {sos.reason && (
                       <div className="flex flex-col">
-                        <span className="text-[10px] font-semibold uppercase text-muted-foreground">Dispatch Reason</span>
-                        <span className="text-sm font-semibold uppercase tracking-tight text-danger mt-0.5">{sos.reason.replace('_', ' ')}</span>
+                        <span className="text-[10px] font-semibold text-muted-foreground">Dispatch Reason</span>
+                        <span className="text-sm font-semibold tracking-tight text-danger mt-0.5">{sos.reason.replace('_', ' ')}</span>
                       </div>
                     )}
                   </div>
@@ -184,7 +184,7 @@ export default function AdminSOSPage() {
                       className="btn-primary bg-primary text-foreground border-white shadow-soft px-4 py-2 text-xs font-semibold flex items-center gap-2"
                     >
                       <Navigation className="w-4 h-4" />
-                      DEPLOY MAPS
+                      Open in Google Maps
                     </a>
                   </div>
                 </div>
@@ -196,16 +196,16 @@ export default function AdminSOSPage() {
                     <button
                       disabled={isPending}
                       onClick={() => updateStatus({ id: selectedSOS._id, status: 'acknowledged' })}
-                      className="btn-neo bg-primary flex-1 h-16 text-sm"
+                      className="btn-danger flex-1 h-14"
                     >
-                      ACKNOWLEDGE
+                      Send help
                     </button>
                     <button
                       disabled={isPending}
                       onClick={() => updateStatus({ id: selectedSOS._id, status: 'resolved' })}
-                      className="btn-success flex-1 h-16 text-sm"
+                      className="btn-ghost flex-1 h-14"
                     >
-                      RESOLVE THREAT
+                      Mark safe
                     </button>
                   </div>
                 ) : (
@@ -214,7 +214,7 @@ export default function AdminSOSPage() {
                     onClick={() => updateStatus({ id: selectedSOS._id, status: 'active' })}
                     className="btn-danger w-full h-16 text-sm"
                   >
-                    RE-ACTIVATE EMERGENCY
+                    Reopen alert
                   </button>
                 )}
               </div>

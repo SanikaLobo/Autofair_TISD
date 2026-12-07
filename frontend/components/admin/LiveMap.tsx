@@ -6,6 +6,7 @@ import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '@/lib/api';
+import { addBaseTiles } from '@/components/map/AutoMap';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
@@ -23,13 +24,13 @@ export function LiveMap() {
   const layer = useRef<L.LayerGroup | null>(null);
   const fitted = useRef(false);
 
-  const points = useQuery({ queryKey: ['admin-map'], queryFn: () => adminApi.getMapData(), refetchInterval: 5000 });
-  const rides = useQuery({ queryKey: ['admin-rides'], queryFn: adminApi.getRides, refetchInterval: 5000 });
+  const points = useQuery({ queryKey: ['admin-map'], queryFn: () => adminApi.getMapData(), refetchInterval: 10000 });
+  const rides = useQuery({ queryKey: ['admin-rides'], queryFn: adminApi.getRides, refetchInterval: 10000 });
 
   useEffect(() => {
     if (!box.current) return;
     const m = L.map(box.current, { center: [19.076, 72.8777], zoom: 11.5, zoomSnap: 0.5 });
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 19, attribution: '© OpenStreetMap © CARTO' }).addTo(m);
+    addBaseTiles(m);
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
     return () => { m.remove(); map.current = null; };
@@ -62,12 +63,12 @@ export function LiveMap() {
 
   const active = (rides.data || []).filter((r) => r.status === 'active');
   return (
-    <section className="card overflow-hidden">
-      <div className="flex items-center justify-between px-5 py-4">
+    <section className="rounded-2xl bg-white overflow-hidden">
+      <div className="flex items-baseline justify-between px-5 pt-4 pb-3">
         <h2 className="text-xl">Live map</h2>
-        <p className="text-sm text-muted-foreground">{active.length} ride{active.length === 1 ? '' : 's'} now · updates every 5 s</p>
+        <p className="text-sm text-muted-foreground">{active.length} ride{active.length === 1 ? '' : 's'} now</p>
       </div>
-      <div ref={box} className="h-[420px] w-full relative z-0 isolate" />
+      <div ref={box} className="h-[520px] w-full relative z-0 isolate" />
     </section>
   );
 }

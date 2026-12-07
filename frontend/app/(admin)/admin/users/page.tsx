@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Users, Search, UserCheck } from 'lucide-react';
+import { Users, Search, UserCheck } from '@/components/icons';
 import { adminApi } from '@/lib/api';
 import { LoadingGrid, EmptyState, StatusBadge } from '@/components/shared/States';
 import { format } from 'date-fns';
@@ -68,23 +68,23 @@ export default function AdminUsersPage() {
 
               <div className="space-y-2 border-t border-line/10 pt-4">
                 <div className="flex flex-col">
-                  <span className="text-[10px] font-semibold uppercase text-muted-foreground">Contact Email</span>
+                  <span className="text-[10px] font-semibold text-muted-foreground">Contact Email</span>
                   <span className="text-xs font-semibold truncate">{user.email}</span>
                 </div>
                 {user.phone && (
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-semibold uppercase text-muted-foreground">Phone Line</span>
+                    <span className="text-[10px] font-semibold text-muted-foreground">Phone Line</span>
                     <span className="text-xs font-semibold">{user.phone}</span>
                   </div>
                 )}
                 <div className="flex flex-col">
-                  <span className="text-[10px] font-semibold uppercase text-muted-foreground">Joined Platform</span>
+                  <span className="text-[10px] font-semibold text-muted-foreground">Joined Platform</span>
                   <span className="text-xs font-semibold">{format(new Date(user.createdAt), 'dd MMM yyyy')}</span>
                 </div>
               </div>
 
               {user.role === 'admin' && (
-                <div className="mt-4 flex items-center gap-2 text-[10px] font-semibold uppercase bg-ink text-white p-2 rounded-2xl">
+                <div className="mt-4 flex items-center gap-2 text-[10px] font-semibold bg-ink text-white p-2 rounded-2xl">
                   <UserCheck className="w-3 h-3 text-primary" /> Verified System Admin
                 </div>
               )}

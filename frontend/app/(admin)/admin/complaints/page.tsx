@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { FileText, Filter, Search, ChevronDown, AlertTriangle, X } from 'lucide-react';
+import { FileText, Filter, Search, ChevronDown, AlertTriangle, X } from '@/components/icons';
 import { adminApi } from '@/lib/api';
 import { LoadingGrid, StatusBadge, PriorityBadge, EmptyState } from '@/components/shared/States';
 import { useToast } from '@/components/shared/Toast';
@@ -71,7 +71,7 @@ export default function AdminComplaintsPage() {
           <select
             value={filters.type}
             onChange={(e) => setFilters({ ...filters, type: e.target.value })}
-            className="field py-2 text-sm w-full md:w-40 font-semibold uppercase"
+            className="field py-2 text-sm w-full md:w-40 font-semibold"
           >
             <option value="">All Types</option>
             {TYPE_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
@@ -80,7 +80,7 @@ export default function AdminComplaintsPage() {
           <select
             value={filters.status}
             onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-            className="field py-2 text-sm w-full md:w-40 font-semibold uppercase"
+            className="field py-2 text-sm w-full md:w-40 font-semibold"
           >
             <option value="">All Status</option>
             {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
@@ -90,7 +90,7 @@ export default function AdminComplaintsPage() {
         {(filters.type || filters.status || filters.search) && (
           <button 
             onClick={() => setFilters({ type: '', status: '', search: '' })} 
-            className="btn-neo bg-danger text-white px-4 py-2 text-xs h-11"
+            className="btn-dark bg-danger text-white px-4 py-2 text-xs h-11"
           >
             <X className="w-4 h-4" /> Reset
           </button>
@@ -139,36 +139,36 @@ export default function AdminComplaintsPage() {
 
                   <div className="grid md:grid-cols-3 gap-4 mb-2">
                     <div className="flex flex-col">
-                      <span className="text-[10px] font-semibold uppercase text-muted-foreground">User</span>
+                      <span className="text-[10px] font-semibold text-muted-foreground">User</span>
                       <span className="text-sm font-semibold truncate">{complaint.userId?.name || 'Anonymous'}</span>
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-[10px] font-semibold uppercase text-muted-foreground">Vehicle</span>
+                      <span className="text-[10px] font-semibold text-muted-foreground">Vehicle</span>
                       <span className="text-sm font-mono font-semibold">{complaint.autoPlate || 'N/A'}</span>
                     </div>
                     {complaint.actualFare && (
                       <div className="flex flex-col">
-                        <span className="text-[10px] font-semibold uppercase text-muted-foreground">Fare Delta</span>
+                        <span className="text-[10px] font-semibold text-muted-foreground">Fare Delta</span>
                         <span className="text-sm font-semibold text-danger">₹{complaint.expectedFare} → ₹{complaint.actualFare}</span>
                       </div>
                     )}
                   </div>
 
-                  <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground mt-2">
+                  <p className="text-[11px] font-semibold text-muted-foreground mt-2">
                     Reported: {format(new Date(complaint.createdAt), 'dd MMM yyyy · hh:mm a')}
                   </p>
                 </div>
 
                 <div className="hidden sm:flex flex-col items-end gap-2">
                   {complaint.verdict && (
-                    <span className={`pill border-2 px-3 py-1 text-[10px] ${
+                    <span className={`pill border px-3 py-1 text-[10px] ${
                       complaint.verdict === 'fair' ? 'bg-success' :
                       complaint.verdict === 'slightly_high' ? 'bg-primary' : 'bg-danger text-white'
                     }`}>
                       VERDICT: {complaint.verdict.replace('_', ' ')}
                     </span>
                   )}
-                  <div className="btn-neo p-2 bg-ink text-white group-hover:bg-primary group-hover:text-black transition-colors">
+                  <div className="btn-dark p-2 bg-ink text-white group-hover:bg-primary group-hover:text-black transition-colors">
                     <ChevronDown className="w-4 h-4" />
                   </div>
                 </div>
@@ -197,7 +197,7 @@ export default function AdminComplaintsPage() {
 
             <div className="mb-8 border-b-4 border-line pb-4">
               <h2 className="font-display font-semibold text-3xl">Incident Details</h2>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mt-1">Ref: {selectedComplaint._id}</p>
+              <p className="text-xs font-semibold text-muted-foreground mt-1">Ref: {selectedComplaint._id}</p>
             </div>
 
             <div className="space-y-6">
@@ -209,7 +209,7 @@ export default function AdminComplaintsPage() {
                     {selectedComplaint.userId?.name?.charAt(0)}
                   </div>
                   <div>
-                    <p className="text-lg font-semibold uppercase leading-tight">{selectedComplaint.userId?.name}</p>
+                    <p className="text-lg font-semibold leading-tight">{selectedComplaint.userId?.name}</p>
                     <p className="text-xs font-semibold text-muted-foreground">{selectedComplaint.userId?.email}</p>
                   </div>
                 </div>
@@ -221,15 +221,15 @@ export default function AdminComplaintsPage() {
                   <p className="section-label mb-3 text-primary">Financial Discrepancy</p>
                   <div className="grid grid-cols-3 gap-4">
                     <div className="border-r border-line/10">
-                      <p className="text-[10px] font-semibold uppercase text-muted-foreground">Expected</p>
+                      <p className="text-[10px] font-semibold text-muted-foreground">Expected</p>
                       <p className="text-xl font-semibold">₹{selectedComplaint.expectedFare}</p>
                     </div>
                     <div className="border-r border-line/10">
-                      <p className="text-[10px] font-semibold uppercase text-muted-foreground">Actual</p>
+                      <p className="text-[10px] font-semibold text-muted-foreground">Actual</p>
                       <p className="text-xl font-semibold text-danger">₹{selectedComplaint.actualFare}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] font-semibold uppercase text-muted-foreground">Overcharge</p>
+                      <p className="text-[10px] font-semibold text-muted-foreground">Overcharge</p>
                       <p className="text-xl font-semibold text-danger">+₹{selectedComplaint.difference}</p>
                     </div>
                   </div>
@@ -249,11 +249,11 @@ export default function AdminComplaintsPage() {
                 
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <label className="text-xs font-semibold uppercase text-white/70">Update Resolution Status</label>
+                    <label className="text-xs font-semibold text-white/70">Update Resolution Status</label>
                     <select
                       value={newStatus}
                       onChange={(e) => setNewStatus(e.target.value)}
-                      className="w-full bg-white text-foreground border-2 border-primary p-3 font-semibold uppercase text-sm focus:ring-0"
+                      className="w-full bg-white text-foreground border border-primary p-3 font-semibold text-sm focus:ring-0"
                     >
                       {STATUS_OPTIONS.map(s => (
                         <option key={s} value={s}>{s.replace('_', ' ')}</option>
@@ -262,13 +262,13 @@ export default function AdminComplaintsPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-semibold uppercase text-white/70">Resolution Notes</label>
+                    <label className="text-xs font-semibold text-white/70">Resolution Notes</label>
                     <textarea
                       value={adminNotes}
                       onChange={(e) => setAdminNotes(e.target.value)}
                       placeholder="Enter resolution details..."
                       rows={4}
-                      className="w-full bg-white text-foreground border-2 border-primary p-3 font-medium text-sm resize-none focus:ring-0"
+                      className="w-full bg-white text-foreground border border-primary p-3 font-medium text-sm resize-none focus:ring-0"
                     />
                   </div>
 
@@ -281,7 +281,7 @@ export default function AdminComplaintsPage() {
                     })}
                     className="btn-primary w-full h-14 text-lg border-white shadow-soft active:shadow-none translate-y-0 active:translate-y-1 active:translate-x-1"
                   >
-                    {isPending ? 'PROCESSING...' : 'COMMIT RESOLUTION'}
+                    {isPending ? 'Saving…' : 'Save'}
                   </button>
                 </div>
               </div>

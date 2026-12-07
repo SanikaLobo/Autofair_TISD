@@ -4,7 +4,7 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { Download } from 'lucide-react';
+import { Download } from '@/components/icons';
 import { adminApi } from '@/lib/api';
 import { LoadingGrid, EmptyState } from '@/components/shared/States';
 import { prettyPlate } from '@/lib/plate';
