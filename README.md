@@ -454,6 +454,27 @@ cd android && ./gradlew assembleDebug
 
 Debug builds allow plain `http` to the local backend; release builds are https-only and need the backend hosted online.
 
+### Phone login (Firebase) — needed before the app will open
+
+Passengers sign in with their phone number and an SMS OTP (Firebase phone auth, free tier).
+
+1. Create a project at [console.firebase.google.com](https://console.firebase.google.com), add an Android app with package `com.autofair.mumbai`.
+2. Add the debug SHA-1 and SHA-256 (`cd frontend/android && ./gradlew signingReport`).
+3. Download `google-services.json` into `frontend/android/app/` (it is git-ignored; the app crashes on start without it).
+4. Authentication → Sign-in method → enable **Phone**. For testing without real SMS, add test numbers (e.g. `+91 9999999999` → `123456`).
+5. Set `FIREBASE_PROJECT_ID` in `backend/.env`.
+
+Without `FIREBASE_PROJECT_ID` (development only) the backend accepts the OTP `123456` for any number, which is what the browser version uses.
+
+### Native features (`frontend/android/app/src/main/java/com/autofair/mumbai`)
+
+| File | What it does |
+|---|---|
+| `AutoFairNativePlugin.java` | Bridge to the web app (`lib/autofairNative.ts`): SOS SMS, start/stop ride, ride detection switch, app-open actions |
+| `RideService.java` | Foreground service during a ride: GPS every ~10 s (15 m minimum), uploads every 30 s, stops after 10 idle minutes; SOS by shaking 3× or pressing power 5× |
+| `AutoDetect.java` | Activity recognition (motion sensors, no GPS): "In an auto?" when you get into a vehicle, "Ride over?" when you get out |
+| `QuickWidget.java` | Home-screen widget: Check auto · Fare · SOS (SOS always opens the 5-second cancel countdown) |
+
 ---
 
 ## ⚙️ Environment Variables

@@ -156,3 +156,15 @@ Still open after commit 6: haptics, background GPS for the trip tracker (icon, s
 ## Next step
 
 Release build setup: signing config (keystore.properties, never committed), https API URL, release APK/AAB, README mobile section.
+
+## Features round (Dec 2026, branch `features`)
+
+- [x] Passenger app is mobile-only; landing screen and driver-script button removed
+- [x] Phone number + OTP login (Firebase); email login kept for admins only
+- [x] Plate check: scan/type a plate → rating, reviews, complaints, good/avoid badge; ratings after the ride
+- [x] One-tap "driver refused to go"
+- [x] SOS texts every emergency contact with a live ride link (`/t/<token>` page on the backend)
+- [x] Background ride tracking, "In an auto?" / "Ride over?" detection, shake / power-button SOS with a 5 s cancel countdown
+- [x] Overcharge heatmap (passengers) and repeat offenders with CSV export (admin)
+- [x] Home-screen widget, voice input (EN/HI/MR) with on-device English translation, offline Mumbai map
+- [ ] Not yet run on a device: needs `google-services.json`, then `npm run android:sync` and a Gradle build
